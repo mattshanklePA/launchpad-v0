@@ -87,4 +87,8 @@ jobs:
           # headless run (no interactive approval is possible in CI). Includes
           # `pnpm build` so the agent verifies the production build, not just
           # typecheck/lint/test — the gap that let CC-STYLE fail CI.
-          claude_args: '--allowed-tools "Bash(pnpm typecheck),Bash(pnpm lint),Bash(pnpm test),Bash(pnpm build),Bash(pnpm install*)"'
+          # The git commands let it save and push its own branch: without them the
+          # headless run is refused at the commit step after every check passes
+          # (BOT-1; seen on #365, 30 Nov). Read, stage, commit and push only;
+          # nothing that resets or deletes branches.
+          claude_args: '--allowed-tools "Bash(pnpm typecheck),Bash(pnpm lint),Bash(pnpm test),Bash(pnpm build),Bash(pnpm install*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git add:*),Bash(git rm:*),Bash(git commit:*),Bash(git push:*)"'

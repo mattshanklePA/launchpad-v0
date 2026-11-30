@@ -22,15 +22,31 @@ on:
   workflow_run:
     workflows: ["CI"]
     types: [completed]
+  # Also wake the queue when a person adds `cc-queue` to an issue, and on a
+  # manual run. Before this, the queue only woke after a merge to doc, so the
+  # first issue of a new round never started by itself (seen 30 Nov, #365).
+  # A label added with the default GITHUB_TOKEN does not fire this (GitHub's
+  # recursion guard), so the queue's own label swap cannot loop.
+  issues:
+    types: [labeled]
+  workflow_dispatch:
 
 jobs:
   trigger-next:
     # Only after a *successful* CI run on doc or redesign (i.e. a merge landed).
     # CI also runs on PR branches; those are filtered out by head_branch.
     if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'issues' && github.event.label.name == 'cc-queue') ||
+      (github.event_name == 'workflow_run' &&
       github.event.workflow_run.conclusion == 'success' &&
       (github.event.workflow_run.head_branch == 'doc' ||
-      github.event.workflow_run.head_branch == 'redesign')
+      github.event.workflow_run.head_branch == 'redesign'))
+    # Two wakes at once (for example several issues labeled together) must
+    # not start two builds.
+    concurrency:
+      group: queue-orchestrator
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
       - name: Find and start the next queued story
@@ -64,4 +80,4 @@ jobs:
           gh issue edit "$NEXT" --repo "$REPO" \
             --remove-label cc-queue --add-label cc-building
           gh issue comment "$NEXT" --repo "$REPO" \
-            --body "@claude Please build this and open a PR against \`$BASE\`."
+            --body "@claude Please build this and open a PR against \`$BASE\`. Run \`pnpm typecheck\`, \`pnpm lint\`, \`pnpm test\` and \`pnpm build\` exactly as written, one at a time. Commit and push your branch when the checks pass."
