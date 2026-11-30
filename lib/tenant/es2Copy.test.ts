@@ -37,6 +37,8 @@ const BANNED: { name: string; re: RegExp }[] = [
   { name: "Rationalize", re: /\bRationalize\b/i },
   { name: "Consolidated (Inventory)", re: /Consolidated \(/ },
   { name: "duplicate clusters", re: /duplicate clusters/i },
+  // WORD-1 (#367)
+  { name: "purpose-built", re: /purpose-built/i },
 ]
 
 function leaves(value: unknown, out: string[] = []): string[] {
@@ -102,6 +104,10 @@ describe("ES2 copy and credibility sweep (#269)", () => {
     expect(getGlossary(es2).highImpactDetermination.definition).toBe(
       "High-impact: an AI use whose output is a main basis for a decision with a legal, material or significant effect on people's rights or safety. Keystone uses the federal civilian definition as its standard. It is not a Department of War rule.",
     )
+  })
+
+  it("WORD-1: the landing features sentence reads Built for one job", () => {
+    expect(tenantCopy(es2).featuresSubtitle).toBe("Built for one job: the AI use case pipeline, from first idea to inventory.")
   })
 
   it("NL-13: the model prompt says line up with, not must satisfy", () => {

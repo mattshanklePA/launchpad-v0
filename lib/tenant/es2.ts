@@ -315,7 +315,7 @@ Use the submitter's own words. Never invent facts, figures, program names, or do
   copy: {
     heroCta: "See how it works",
     intakeStepDescription: "{assistant} walks a submitter through a short intake, asking the follow-up questions a reviewer would.",
-    featuresSubtitle: "Purpose-built for the AI use case pipeline, from first idea to inventory.",
+    featuresSubtitle: "Built for one job: the AI use case pipeline, from first idea to inventory.",
     featureInventoryDescription:
       "Every field in the {inventory} has a home in the data model, so the record is filled in as a use case is vetted rather than backfilled at year end.",
     featureExportDescription: "Generates the {inventory} export in the field set the inventory uses, no manual reformatting.",
