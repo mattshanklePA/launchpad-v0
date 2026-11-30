@@ -80,4 +80,4 @@ jobs:
           gh issue edit "$NEXT" --repo "$REPO" \
             --remove-label cc-queue --add-label cc-building
           gh issue comment "$NEXT" --repo "$REPO" \
-            --body "@claude Please build this and open a PR against \`$BASE\`. Run \`pnpm typecheck\`, \`pnpm lint\`, \`pnpm test\` and \`pnpm build\` exactly as written, one at a time. Commit and push your branch when the checks pass."
+            --body "@claude Please build this and open a PR against \`$BASE\`. Run \`pnpm typecheck\`, \`pnpm lint\`, \`pnpm test\` and \`pnpm build\` exactly as written, one at a time. When they pass, save your work with separate commands, one per call, never joined with \`&&\` or \`;\`: \`git add -A\`, then \`git commit\`, then \`git push origin HEAD\`."
