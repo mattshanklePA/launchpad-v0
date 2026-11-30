@@ -58,39 +58,44 @@ async function saveSubmission(formData: FormData): Promise<Submission> {
     submittedAt: new Date().toISOString(),
     formData: withRmf,
   }
+  // FIX-8 (#384): a write the server did not accept must not look like a send.
+  // Throw, so the form keeps the draft and says so, instead of clearing it and
+  // opening a sent page for an idea that was never stored.
+  let res: Response
   try {
-    const res = await fetch("/api/submissions", {
+    res = await fetch("/api/submissions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(submission),
     })
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}))
-      console.error("Save submission failed:", body)
-    } else {
-      // Put the new record in the cache the detail page reads synchronously.
-      // Without this the page the submitter lands on next says "Submission
-      // not found" until something refetches (issue #268). Mirrors the
-      // owner/unit/office columns the server derives from the same fields.
-      const fd = withRmf as Record<string, unknown>
-      setCachedSubmissions(
-        [
-          {
-            id: submission.id,
-            submittedAt: submission.submittedAt,
-            formData: withRmf as Record<string, unknown>,
-            ownerEmail: fd.submitterEmail ? String(fd.submitterEmail).toLowerCase() : undefined,
-            businessUnit: (fd.submitterOffice as string) || undefined,
-            office: (fd.submitterSubOffice as string) || undefined,
-          },
-          ...getCachedSubmissions(),
-        ],
-        isSubmissionsTruncated(),
-      )
-    }
   } catch (error) {
     console.error("Save submission threw:", error)
+    throw error instanceof Error ? error : new Error("Save submission failed")
   }
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    console.error("Save submission failed:", body)
+    throw new Error(`Save submission failed (${res.status})`)
+  }
+  // Put the new record in the cache the detail page reads synchronously.
+  // Without this the page the submitter lands on next says "Submission
+  // not found" until something refetches (issue #268). Mirrors the
+  // owner/unit/office columns the server derives from the same fields.
+  const fd = withRmf as Record<string, unknown>
+  setCachedSubmissions(
+    [
+      {
+        id: submission.id,
+        submittedAt: submission.submittedAt,
+        formData: withRmf as Record<string, unknown>,
+        ownerEmail: fd.submitterEmail ? String(fd.submitterEmail).toLowerCase() : undefined,
+        businessUnit: (fd.submitterOffice as string) || undefined,
+        office: (fd.submitterSubOffice as string) || undefined,
+      },
+      ...getCachedSubmissions(),
+    ],
+    isSubmissionsTruncated(),
+  )
   return submission
 }
 
