@@ -8,10 +8,13 @@
 
 import type { Submission } from "@/lib/submissions"
 import type { SessionClaims } from "@/lib/session/token"
-import { getOwnerEmail, visibleSubmissions } from "@/lib/reviewWorkflow"
+import { getOwnerEmail, getStatus, visibleSubmissions } from "@/lib/reviewWorkflow"
 import { isDecisionLocked, lockedWritableKeys } from "@/lib/decisionLock"
 import { departmentFinalApprovalEnabled, hasDepartmentTransparency } from "@/lib/bureauSignoff"
 import { tenantHasBureauTier } from "@/lib/rationalization"
+import { getTenant } from "@/lib/tenant"
+import type { ToolInUse } from "@/lib/tenant/types"
+import { buildReuseCheck } from "@/lib/reuseCheck"
 import { hasEnoughWords, readReviewerStep, reviewerDecidesEnabled, REASON_REQUIRED_MESSAGE } from "@/lib/reviewerDecision"
 
 export function viewerFromSession(session: SessionClaims) {
@@ -135,6 +138,30 @@ function stampReviewerAnswers(incoming: Json, prev: Json, source: Json, session:
   return undefined
 }
 
+// F9-2a (#371): the owner may set `reuseCheck` only while the idea is a draft or
+// waiting for information. A reviewer or admin never changes it; after sending,
+// nobody does. A changed value is rebuilt here (titles from the server's own
+// lookup, time from `now`); an unchanged one is kept as stored.
+function applyReuseCheck(
+  incoming: Json,
+  prev: Json,
+  opts: { ownerMayEdit: boolean; toolsInUse: ToolInUse[]; approvedIdeas: Submission[]; now: string },
+): WriteDecision | undefined {
+  if (same(incoming.reuseCheck, prev.reuseCheck)) return undefined
+  if (!opts.ownerMayEdit) return deny("That answer can no longer be changed")
+  if (incoming.reuseCheck === undefined) { delete incoming.reuseCheck; return undefined }
+  const built = buildReuseCheck({
+    sent: incoming.reuseCheck,
+    toolsInUse: opts.toolsInUse,
+    approvedIdeas: opts.approvedIdeas,
+    now: opts.now,
+    isApproved: (s) => getStatus(s) === "approved",
+  })
+  if (!built.ok) return { ok: false, status: 422, error: built.error }
+  incoming.reuseCheck = built.value
+  return undefined
+}
+
 export function authorizeWrite(args: {
   session: SessionClaims
   existing: Submission | null
@@ -146,6 +173,10 @@ export function authorizeWrite(args: {
   departmentFinalApproval?: boolean
   /** Defaults to the active tenant's `reviewerDecides`; injectable for tests. */
   reviewerDecides?: boolean
+  /** Defaults to the active tenant's `toolsInUse`; injectable for tests. */
+  toolsInUse?: ToolInUse[]
+  /** Approved ideas the server loaded, for checking `reuseCheck` ids. */
+  approvedIdeas?: Submission[]
 }): WriteDecision {
   const { session, existing, now } = args
   const incoming: Json = { ...args.formData }
@@ -184,6 +215,14 @@ export function authorizeWrite(args: {
       : to === "draft" || to === "submitted"
     if (!allowed) return deny("Only a reviewer can change the status")
 
+    const reuse = applyReuseCheck(incoming, prev, {
+      ownerMayEdit: ["draft", "needs_info"].includes(from),
+      toolsInUse: args.toolsInUse ?? getTenant().toolsInUse ?? [],
+      approvedIdeas: args.approvedIdeas ?? [],
+      now,
+    })
+    if (reuse) return reuse
+
     const prevComments = Array.isArray(prev.comments) ? (prev.comments as Json[]) : []
     const nextComments = Array.isArray(incoming.comments) ? (incoming.comments as Json[]) : []
     if (nextComments.length < prevComments.length || !same(nextComments.slice(0, prevComments.length), prevComments)) {
@@ -203,6 +242,8 @@ export function authorizeWrite(args: {
     formData: incoming as Submission["formData"],
   }
   if (visibleToSession([candidate], session).length === 0) return deny("That submission is outside your scope")
+
+  if (!same(incoming.reuseCheck, prev.reuseCheck)) return deny("Only the owner can change that")
 
   const bs = incoming.bureauSignoff
   if (bs !== undefined && !same(bs, prev.bureauSignoff)) {

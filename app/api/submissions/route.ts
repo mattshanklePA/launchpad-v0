@@ -14,6 +14,7 @@ import { errToDetail } from "@/lib/errToDetail"
 import { fetchAllSubmissionRows } from "@/lib/fetchAllSubmissionRows"
 import { requireSession } from "@/lib/session/guard"
 import { authorizeWrite, visibleToSession } from "@/lib/serverAccess"
+import { getStatus } from "@/lib/reviewWorkflow"
 import type { Submission } from "@/lib/submissions"
 
 export const dynamic = "force-dynamic" // never cache list reads
@@ -91,7 +92,15 @@ export async function POST(req: Request) {
       .limit(1)
     if (lookupErr) throw lookupErr
     const existingRow = (existingRows || [])[0] as DbSubmissionRow | undefined
+    // Only when the write carries a `reuseCheck` (F9-2a): load the approved ideas
+    // so the server can look up each id itself.
+    let approvedIdeas: Submission[] | undefined
+    if ((formData as Record<string, unknown>).reuseCheck !== undefined) {
+      const { rows } = await fetchAllSubmissionRows(supabase)
+      approvedIdeas = rows.map((r) => fromRow(r) as Submission).filter((s) => getStatus(s) === "approved")
+    }
     const decision = authorizeWrite({
+      approvedIdeas,
       session: guard.session,
       existing: existingRow ? (fromRow(existingRow) as Submission) : null,
       formData: formData as Record<string, unknown>,
