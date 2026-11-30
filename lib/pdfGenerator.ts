@@ -4,6 +4,7 @@
 // focus-area chips, and a readiness assessment banner.
 
 import { jsPDF } from "jspdf"
+import { impactedUsersLabel } from "@/lib/impactedUsersLabel"
 import { DISPLAY_TIME_ZONE } from "@/lib/dateFormat"
 import { getSubmitterRoleLabels, type FormData } from "@/lib/steps"
 import { getTenant, getOrgNameForUnit, tenantFilePrefix } from "@/lib/tenant"
@@ -197,7 +198,7 @@ export function generateSubmissionPDF(formData: FormData) {
 
   // Body sections
   section("Target Users", fmt(formData.targetUserSummary || formData.targetUserContext),
-    formData.impactedUsersCount ? `${formData.impactedUsersCount.replace(/_/g, "–")} users impacted` : undefined)
+    formData.impactedUsersCount ? `${impactedUsersLabel(formData.impactedUsersCount)} impacted` : undefined)
   section("Problem Statement", fmt(formData.problemDefinition || formData.coreProblem),
     formData.severity ? `${formData.severity.charAt(0).toUpperCase() + formData.severity.slice(1)} severity` : undefined)
   section("Proposed Solution", fmt(formData.solutionSummary || formData.proposedSolution))

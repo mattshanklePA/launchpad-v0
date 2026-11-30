@@ -5,6 +5,7 @@ import { generateObjectResilient } from "@/lib/aiResilience"
 import { getModel } from "@/lib/modelProvider"
 import { REVIEWER_UP, requireActionSession } from "@/lib/session/guard"
 import { z } from "zod"
+import { impactedUsersLabel } from "@/lib/impactedUsersLabel"
 import { getFormSteps, type FormData } from "@/lib/steps"
 import {
   getFocusAreasForUnit,
@@ -291,7 +292,7 @@ export async function assessReadiness(
 
   // Enabled-and-present quantitative signals the exec summary may cite verbatim.
   const dataPoints: string[] = []
-  if (on("impactedUsersCount") && formData.impactedUsersCount) dataPoints.push(`- Estimated users impacted: ${formData.impactedUsersCount}`)
+  if (on("impactedUsersCount") && formData.impactedUsersCount) dataPoints.push(`- Estimated users impacted: ${impactedUsersLabel(formData.impactedUsersCount)}`)
   if (dataPoints.length) sections.push(`### Key Data Points\n${dataPoints.join("\n")}`)
 
   // Technical constraints are a light, optional submitter note (issue #162)

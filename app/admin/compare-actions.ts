@@ -10,6 +10,7 @@ import { generateObjectResilient } from "@/lib/aiResilience"
 import { getModel } from "@/lib/modelProvider"
 import { REVIEWER_UP, requireActionSession } from "@/lib/session/guard"
 import { z } from "zod"
+import { impactedUsersLabel } from "@/lib/impactedUsersLabel"
 import type { Submission } from "@/lib/submissions"
 import { getTenant } from "@/lib/tenant"
 
@@ -118,7 +119,7 @@ Withheld from public reporting: ${fmt(d.isWithheld)}
 
 Target users:
   - Audience: ${fmt(d.targetAudience)}
-  - Impacted count: ${fmt(d.impactedUsersCount)}
+  - Impacted count: ${fmt(impactedUsersLabel(d.impactedUsersCount))}
   - Pain points: ${fmt(d.painPoints)}
   - User profile: ${fmt(d.targetUserContext)}
   - Refined summary: ${fmt(d.targetUserSummary)}
