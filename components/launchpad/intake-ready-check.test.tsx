@@ -146,6 +146,30 @@ describe("IntakeReadyCheckPanel (F6-2, ES2)", () => {
     })
   })
 
+  // FIX-6 (#365): a guided idea keeps its text in problemDefinition / solutionSummary;
+  // the blank is reported under coreProblem / proposedSolution.
+  for (const [draft, alias, label] of [
+    ["problemDefinition", "coreProblem", "problem"],
+    ["solutionSummary", "proposedSolution", "solution"],
+  ] as const) {
+    it(`guided ${label}: only ${draft} filled, the card shows it, Save writes it back to ${draft}, and the blank is gone`, () => {
+      const onFieldChange = vi.fn()
+      const fd = { ...complete, coreProblem: "", proposedSolution: "", [draft]: "Costs [NUMBER] hours." } as FormData
+      expect(getGuidedSubmitGate(fd, es2).placeholders[0].field).toBe(alias)
+      const el = render(panel(fd, { onFieldChange, guessFor: () => "5" }))
+      expect(el.querySelectorAll('[data-testid="fill-card"]')).toHaveLength(1)
+      expect(el.querySelector("mark")?.textContent).toBe("[NUMBER]")
+      click(byText(el, "Use 5"))
+      expect(onFieldChange).toHaveBeenCalledTimes(1)
+      expect(onFieldChange).toHaveBeenCalledWith({ [draft]: "Costs 5 hours." })
+      // Applying the patch: the blank no longer counts and the card closes.
+      const after = { ...fd, ...onFieldChange.mock.calls[0][0] } as FormData
+      expect(getGuidedSubmitGate(after, es2).placeholders).toHaveLength(0)
+      act(() => root!.render(panel(after)))
+      expect(el.querySelector('[data-testid="fill-card"]')).toBeNull()
+    })
+  }
+
   it("when the gate passes, the button is enabled and sends once", () => {
     const onSubmit = vi.fn()
     const el = render(panel(complete, { onSubmit }))

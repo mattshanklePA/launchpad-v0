@@ -13,7 +13,7 @@ import { fetchAllSubmissionRows } from "@/lib/fetchAllSubmissionRows"
 import { getBusinessUnit } from "@/lib/reviewWorkflow"
 import { officeDecisionTime, type OfficeDecisionTime } from "@/lib/officeDecisionTime"
 
-export type SentDecisionTime = OfficeDecisionTime | { status: "refused" }
+export type SentDecisionTime = OfficeDecisionTime | { status: "refused" } | { status: "failed" }
 
 const REFUSED: SentDecisionTime = { status: "refused" }
 
@@ -34,6 +34,6 @@ export async function getOfficeDecisionTime(submissionId: string): Promise<SentD
     return officeDecisionTime(rows.map(submissionFromRow), getBusinessUnit(idea), Date.now())
   } catch (error) {
     console.error("getOfficeDecisionTime: could not work out the time:", error)
-    return { status: "not-enough" }
+    return { status: "failed" }
   }
 }

@@ -88,6 +88,20 @@ describe("the sent page", () => {
     expect((await mount()).textContent).toContain("Not enough decisions yet")
   })
 
+  it("a failed read shows the could-not-load line, not 'Not enough decisions yet'", async () => {
+    answer = { status: "failed" }
+    const t = (await mount()).textContent || ""
+    expect(t).toContain("Could not load. Try again later.")
+    expect(t).not.toContain("Not enough decisions yet")
+  })
+
+  it("a call that throws also shows the could-not-load line", async () => {
+    ask.mockRejectedValueOnce(new Error("boom"))
+    const t = (await mount()).textContent || ""
+    expect(t).toContain("Could not load. Try again later.")
+    expect(t).not.toContain("Not enough decisions yet")
+  })
+
   it("has no record code and no mention of email", async () => {
     const t = (await mount()).textContent || ""
     expect(t).not.toMatch(/email/i)
@@ -130,10 +144,14 @@ describe("F6-3 tenant parity", () => {
     for (const t of [uspto, doc, dow]) {
       expect(t.features.sentPage).toBeFalsy()
       const c = tenantCopy(t)
-      for (const k of ["sentThanks", "sentTag", "sentOfficeLabel", "sentNextLabel", "sentTimeLabel", "sentNowLabel", "sentNowBody", "sentSee", "sentAnother", "sentNotEnough", "sentMissing"] as const) {
+      for (const k of ["sentThanks", "sentTag", "sentOfficeLabel", "sentNextLabel", "sentTimeLabel", "sentNowLabel", "sentNowBody", "sentSee", "sentAnother", "sentNotEnough", "sentMissing", "sentLoadFailed", "sentToastTitle", "profileSample"] as const) {
         expect(c[k], `${t.id} ${k}`).toBe("")
       }
     }
     expect(tenantCopy(es2).sentThanks).toBe("Thank you. Your idea is in.")
+    // FIX-6 (#365): the toast after sending reads "Sent for review" on ES2 only; empty elsewhere keeps today's "Idea submitted".
+    expect(tenantCopy(es2).sentToastTitle).toBe("Sent for review")
+    expect(tenantCopy(es2).sentLoadFailed).toBe("Could not load. Try again later.")
+    expect(tenantCopy(es2).profileSample).toBe("Sample profile data")
   })
 })

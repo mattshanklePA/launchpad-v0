@@ -288,6 +288,9 @@ export type TenantCopy = {
   sentSee: string  // button
   sentAnother: string  // button
   sentNotEnough: string  // shown when the office has under three decisions in 90 days
+  sentLoadFailed: string  // ES2 only: shown when the office decision time could not be read
+  sentToastTitle: string  // ES2 only: toast title after a guided idea is sent; empty keeps the default
+  profileSample: string  // ES2 only: note under the profile table heading
   sentMissing: string  // shown if the saved record is not in the signed-in list
   // F7-2 (#345): inventory fields where the reviewer decides. Read only where `features.reviewerDecides` is on; empty elsewhere.
   fieldsSuggests: string  // "{assistant}" suggests: (label before the suggestion)

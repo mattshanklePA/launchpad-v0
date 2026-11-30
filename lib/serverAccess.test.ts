@@ -188,7 +188,8 @@ describe("authorizeWrite: decided records are locked", () => {
       bureauTier: true,
       reviewerDecides: true,
     })
-    expect(r.ok).toBe(false)
+    // Pinned: the refusal is a 422 with the plain message, not just "not ok".
+    expect(r).toMatchObject({ ok: false, status: 422, error: "Add a one-line reason when your answer differs from Plumb's." })
   })
   it("allows the approving write itself (in review -> approved)", () => {
     expect(edit(rec("in_review"), { reviewStatus: "approved", bureauSignoff: signoff }).ok).toBe(true)
@@ -375,6 +376,33 @@ describe("authorizeWrite: reviewer decides (F7-1)", () => {
   })
   it("a reviewer from another office is refused", () => {
     expect(write({ highImpact: "high_impact" }, otherOffice).ok).toBe(false)
+  })
+
+  // FIX-6 (#365): the lock and the reopen with the setting on.
+  describe("a decided, signed-off record", () => {
+    const signoff = { bureau: "noaa", decision: "approved", signedOffByName: "R", signedOffByEmail: "r@x.gov", signedOffAt: "t" }
+    const decided = () => {
+      const existing = base()
+      existing.formData = { ...(existing.formData as object), reviewStatus: "approved", bureauSignoff: signoff, highImpact: "high_impact" } as any
+      return existing
+    }
+    it("stays locked: changing the high-impact answer while it stays decided is refused with 409", () => {
+      const r = write({ highImpact: "not_high_impact", highImpactReview: { reason: "No decisions about people" } }, admin, true, decided())
+      expect(r).toMatchObject({ ok: false, status: 409 })
+    })
+    it("reopen with a reason: changing the high-impact answer is allowed", () => {
+      const r = write(
+        { reviewStatus: "in_review", highImpact: "not_high_impact", highImpactReview: { reason: "No decisions about people" } },
+        admin,
+        true,
+        decided(),
+      )
+      expect(r.ok).toBe(true)
+    })
+    it("reopen without a reason: refused with 422 and the plain message", () => {
+      const r = write({ reviewStatus: "in_review", highImpact: "not_high_impact" }, admin, true, decided())
+      expect(r).toMatchObject({ ok: false, status: 422, error: REFUSAL })
+    })
   })
 
   // F7-2 (#345): the fields save.

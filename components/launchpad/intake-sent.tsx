@@ -36,6 +36,7 @@ export function IntakeSent({ submission, time }: { submission: Submission; time:
 
   let timeText = ""
   if (time?.status === "days") timeText = `${formatDays(time.days)}, last ${DECISION_WINDOW_DAYS} days`
+  else if (time?.status === "failed") timeText = copy.sentLoadFailed
   else if (time) timeText = copy.sentNotEnough
 
   return (
