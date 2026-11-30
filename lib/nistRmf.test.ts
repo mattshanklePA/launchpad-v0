@@ -435,3 +435,31 @@ describe("badge helpers", () => {
     expect(rmfFunctionStatusBadgeClass("not_yet_applicable")).toMatch(/neutral/)
   })
 })
+
+describe("computeRmfProfile — Govern reason wording (WORD-3)", () => {
+  const cases: Array<[string, string]> = [
+    ["draft", "Draft"],
+    ["submitted", "Submitted"],
+    ["in_review", "In review"],
+    ["needs_info", "Needs info"],
+    ["rejected", "Rejected"],
+  ]
+
+  it("shows the plain label for an in-review idea, not the raw status", () => {
+    const { functions } = computeRmfProfile(
+      fd({ stageOfDevelopment: "pre_deployment", reviewStatus: "in_review" }),
+      noDeptTier,
+    )
+    expect(functions.govern.reasons[0]).toContain("In review")
+    expect(functions.govern.reasons[0]).not.toContain("in_review")
+  })
+
+  it.each(cases)("prints the label for %s, with no underscore status value", (status, label) => {
+    const { functions, flags } = computeRmfProfile(
+      fd({ stageOfDevelopment: "pre_deployment", reviewStatus: status as never }),
+      noDeptTier,
+    )
+    expect(functions.govern.reasons[0]).toBe(`Review is not yet approved (current status: "${label}").`)
+    for (const line of [...functions.govern.reasons, ...flags]) expect(line).not.toMatch(/\b[a-z]+_[a-z]+\b/)
+  })
+})
