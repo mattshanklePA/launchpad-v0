@@ -343,6 +343,7 @@ Use the submitter's own words. Never invent facts, figures, program names, or do
   // art unexplained. Wording for the other tenants is untouched; their strings
   // are the defaults in lib/tenant/copy.ts.
   copy: {
+    clusterAdviceLabel: "Plumb's advice",
     heroCta: "See how it works",
     intakeStepDescription: "{assistant} walks a submitter through a short intake, asking the follow-up questions a reviewer would.",
     featuresSubtitle: "Built for one job: the AI use case pipeline, from first idea to inventory.",

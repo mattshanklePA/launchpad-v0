@@ -16,27 +16,8 @@ import { submissionFromRow } from "@/lib/submissionFromRow"
 import { visibleToSession } from "@/lib/serverAccess"
 import type { Submission } from "@/lib/submissions"
 import { getTenant } from "@/lib/tenant"
-import { businessUnitLabel } from "@/lib/reviewWorkflow"
+import { clusterMemberSummary } from "@/lib/clusterPrompt"
 import { clusterFallback, type ClusterAssessment } from "@/lib/clusterFallback"
-
-function fmt(v: string | string[] | undefined): string {
-  if (Array.isArray(v)) return v.length > 0 ? v.join(", ") : "(not provided)"
-  return v && v.trim() !== "" ? v : "(not provided)"
-}
-
-function summarizeMember(s: Submission, idx: number): string {
-  const d = s.formData
-  return `
-=== USE CASE ${idx + 1}: ${d.useCaseTitle || "Untitled"} (id: ${s.id}) ===
-Program office: ${fmt(d.submitterOffice ? businessUnitLabel(d.submitterOffice) : undefined)}
-Problem: ${fmt(d.problemDefinition || d.coreProblem)}
-Solution: ${fmt(d.solutionSummary || d.proposedSolution)}
-Target audience: ${fmt(d.targetAudience)}
-Users impacted: ${fmt(d.impactedUsersCount)}
-Value to users: ${fmt(d.userValue)}
-Value to the business: ${fmt(d.businessValue)}
-`
-}
 
 // Answers are kept by every member id plus a fingerprint of the content the
 // prompt is built from (FIX-5, #352) — so revisiting is instant, but a different
@@ -73,7 +54,7 @@ export async function assessCluster(memberIds: string[]): Promise<ClusterAssessm
   const members = await loadScopedMembers(memberIds, session)
   if (!members) return clusterFallback()
 
-  const dossier = members.map((s, i) => summarizeMember(s, i)).join("\n")
+  const dossier = members.map((s, i) => clusterMemberSummary(s, i)).join("\n")
   const key = cacheKey(members, dossier)
   const cached = cache.get(key)
   if (cached) return cached

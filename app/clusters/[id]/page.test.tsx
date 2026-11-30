@@ -227,7 +227,7 @@ describe("/clusters/[id]", () => {
   it("renders Plumb's recommendation from assessCluster", async () => {
     const el = await flush(render(<ClusterPage />))
     expect(assessCluster).toHaveBeenCalled()
-    expect(el.textContent).toContain("Plumb recommends")
+    expect(el.textContent).toContain("Plumb recommends") // doc fixture: default wording
     expect(el.textContent).toContain("Keep them separate, and link them.")
   })
   // F8-2 (#354)

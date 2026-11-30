@@ -8,6 +8,7 @@
 // their own.
 
 import { createHash } from "node:crypto"
+import { impactedUsersLabel } from "@/lib/impactedUsersLabel"
 
 export type PlumbRead = {
   verdict: string
@@ -39,7 +40,7 @@ Problem: ${f.problemDefinition || f.coreProblem || "[Not provided]"}
 Solution: ${f.solutionSummary || f.proposedSolution || "[Not provided]"}
 Business value: ${f.businessValueSummary || f.businessValue || "[Not provided]"}
 Cost/time savings: ${f.costSavings || "[Not provided]"}
-Users impacted: ${f.impactedUsersCount || "[Not provided]"}
+Users impacted: ${impactedUsersLabel(f.impactedUsersCount) || "[Not provided]"}
 Strategic alignment: ${f.alignmentSummary || f.relevantOkrs || (Array.isArray(f.usptoFocusArea) ? f.usptoFocusArea.join(", ") : "") || "[Not provided]"}
 Implementation complexity: ${f.implementationComplexity || "[Not provided]"}
 Success metrics: ${f.metricsSummary || f.successMetrics || "[Not provided]"}
