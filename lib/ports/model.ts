@@ -13,7 +13,7 @@
  */
 export interface ModelProvider {
   /** The model instance passed to `generateObject({ model })`. */
-  model: ReturnType<typeof import("@ai-sdk/anthropic").anthropic>
+  model: import("ai").LanguageModel
   /** Identifier for logging and AI use-case inventory reporting. */
   id: string
 }
