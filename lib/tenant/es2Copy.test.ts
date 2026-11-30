@@ -37,6 +37,8 @@ const BANNED: { name: string; re: RegExp }[] = [
   { name: "Rationalize", re: /\bRationalize\b/i },
   { name: "Consolidated (Inventory)", re: /Consolidated \(/ },
   { name: "duplicate clusters", re: /duplicate clusters/i },
+  // WORD-1 (#367)
+  { name: "purpose-built", re: /purpose-built/i },
 ]
 
 function leaves(value: unknown, out: string[] = []): string[] {
@@ -67,6 +69,15 @@ describe("ES2 copy and credibility sweep (#269)", () => {
     expect(hits).toEqual([])
   })
 
+  // F8-1 (#353): the program profile texts are swept with the rest of the tenant.
+  it("includes the program profile texts in the sweep", () => {
+    const swept = new Set(es2Strings())
+    expect(es2.programProfiles?.length).toBeGreaterThan(0)
+    for (const p of es2.programProfiles ?? []) {
+      for (const text of [p.runsOn, p.builtOn, p.mainData, p.owner]) expect(swept.has(text), text).toBe(true)
+    }
+  })
+
   it("uses the plain-word replacements", () => {
     const c = tenantCopy(es2)
     expect(c.rmfAtRiskLabel).toBe("Risk framework needs attention")
@@ -93,6 +104,10 @@ describe("ES2 copy and credibility sweep (#269)", () => {
     expect(getGlossary(es2).highImpactDetermination.definition).toBe(
       "High-impact: an AI use whose output is a main basis for a decision with a legal, material or significant effect on people's rights or safety. Keystone uses the federal civilian definition as its standard. It is not a Department of War rule.",
     )
+  })
+
+  it("WORD-1: the landing features sentence reads Built for one job", () => {
+    expect(tenantCopy(es2).featuresSubtitle).toBe("Built for one job: the AI use case pipeline, from first idea to inventory.")
   })
 
   it("NL-13: the model prompt says line up with, not must satisfy", () => {
@@ -180,7 +195,10 @@ describe("F5-2 (#319): portfolio report copy", () => {
     expect(c.reportDecisionsQuestion).toBe("Are leaders deciding, and how fast?")
     expect(c.reportOverlapQuestion).toBe("Are offices building the same thing twice?")
     expect(c.reportLeaderEmpty).toBe("Nothing is waiting on a leader today.")
-    expect(c.reportNoteWriting).toBe("Plumb is writing. Every number above is ready and does not depend on Plumb.")
+    expect(c.reportNoteExplainer).toBe("Plumb can read this report and point out what stands out. Advice only.")
+    expect(c.reportNoteAsk).toBe("Ask Plumb for a read")
+    expect(c.reportNoteReading).toBe("Reading the report")
+    expect(c.reportNoteAskAgain).toBe("Ask again")
     expect(c.reportNoteError).toBe("Plumb's read is not available right now. The numbers above are complete.")
     expect(c.reportNoteLabel).toBe("Plumb's read of the portfolio · advice, not a decision · written {when}")
     expect(c.reportBriefingTitle).toBe("Executive briefing from the Decision Center")

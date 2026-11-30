@@ -18,6 +18,31 @@ export type SelectOption = { value: string; label: string }
 // present, bureau-scoped views and the Strategic Alignment Scout use these
 // instead of the tenant-level `TenantConfig.focusAreas`; absent elsewhere so
 // USPTO/DoW are unaffected.
+// F8-1 (#353): a few sample facts about where an office, or one of its programs,
+// runs and what it is built on. `office` is a `unit.options` value; `program` is
+// an `offices` value under it and is left off for an office with no programs.
+// Sample data in generic words, never a statement about a real program.
+export type ProgramProfile = {
+  office: string
+  program?: string
+  runsOn: string     // where it runs
+  builtOn: string    // what it is built on
+  mainData: string   // its main data
+  owner: string      // who owns it
+}
+// F9-1 (#370): a tool the portfolio already runs, checked against a new idea.
+// `office` is a `unit.options` value; `program` is an `offices` value under it.
+// `since` is a month, "YYYY-MM". `matchWords` are plain words an idea about the
+// same job would use. Sample data in generic words, never a real program or product.
+export type ToolInUse = {
+  id: string
+  name: string
+  office: string
+  program?: string
+  since: string
+  whatItDoes: string  // one plain sentence
+  matchWords: string[]
+}
 export type UnitOption = { value: string; label: string; offices?: OfficeOption[]; focusAreas?: FocusArea[] }
 
 // One illustrative row in the public landing page's Command Center preview.
@@ -199,10 +224,12 @@ export type TenantCopy = {
   reportNoteTitle: string
   reportNoteContext: string
   reportNoteLabel: string
-  reportNoteWriting: string
+  reportNoteExplainer: string
+  reportNoteAsk: string
+  reportNoteReading: string
+  reportNoteAskAgain: string
   reportNoteError: string
   reportNoteRetry: string
-  reportNoteRewrite: string
   reportBriefingAdd: string
   reportBriefingAdded: string
   reportBriefingTitle: string
@@ -238,6 +265,108 @@ export type TenantCopy = {
   submitStepLabels: string              // the six step names on the one step line, "|" between them
   submitSentEyebrow: string             // band eyebrow on the page shown after sending
   overlapColLead: string                // overlap group table: heading over the lead / "Make lead" cell
+  // F8-2 (#354): "Could they share one solution?" on the overlap group. Read only where `features.programProfiles` is on (ES2); empty elsewhere.
+  profileTitle: string
+  profileContext: string
+  profileRowRuns: string
+  profileRowBuilt: string
+  profileRowData: string
+  profileRowOwner: string
+  profileSame: string                   // "{office}" = the first column's short office name
+  profileDifferent: string
+  profileNone: string
+  profileThisOne: string
+  decisionClearsHold: string            // decision toast, "{count}" = ideas in the group
+  // F6-2 (#342): guided intake ready check. Read only where `features.readyCheck` is on (ES2); empty elsewhere.
+  readyIdeaTitle: string                // top panel heading
+  readyFillTitle: string                // heading of the one card for the first blank
+  readyGuess: string                    // "{guess}" = the assistant's suggested fill
+  readyUse: string                      // button, "{guess}" = the suggested fill
+  readyTypeIt: string
+  readySave: string                     // button that applies what was typed
+  readyBeforeTitle: string              // second panel heading
+  readyDone: string                     // row state word
+  readyMissing: string                  // row state word
+  readyFix: string                      // link on a missing row
+  readySendLabel: string                // send button
+  readySendingLabel: string             // send button while sending
+  // F6-3 (#343): the page after an idea is sent. Read only where `features.sentPage` is on (ES2); empty elsewhere.
+  sentThanks: string  // band title
+  sentTag: string  // tag
+  sentOfficeLabel: string  // label
+  sentNextLabel: string  // label
+  sentTimeLabel: string  // label
+  sentNowLabel: string  // label
+  sentNowBody: string  // sentence
+  sentSee: string  // button
+  sentAnother: string  // button
+  sentNotEnough: string  // shown when the office has under three decisions in 90 days
+  sentLoadFailed: string  // ES2 only: shown when the office decision time could not be read
+  sentToastTitle: string  // ES2 only: toast title after a guided idea is sent; empty keeps the default
+  profileSample: string  // ES2 only: note under the profile table heading
+  sentMissing: string  // shown if the saved record is not in the signed-in list
+  // F9-2b (#372): "Something similar may already exist" in guided intake. Read only where `features.alreadyHave` is on (ES2); empty elsewhere.
+  alreadyHaveTitle: string  // panel title
+  alreadyHaveSample: string  // small line under the panel title
+  alreadyHaveOwnedBy: string  // "{office}" = program office
+  alreadyHaveWhatItDoes: string  // tool matches only
+  alreadyHaveQuestion: string  // question over the three choices
+  alreadyHaveUseThat: string  // choice
+  alreadyHaveDifferent: string  // choice
+  alreadyHaveNotSure: string  // choice
+  alreadyHaveHow: string  // required box label
+  alreadyHaveRow: string  // extra row in Before you send
+  alreadyHaveNone: string  // no matches
+  alreadyHaveCouldNot: string  // read failed
+  // F9-3 (#373): the read-only section on the review step screen and the record page. Empty outside ES2.
+  alreadyHaveSectionTitle: string  // "Similar work found at intake"
+  alreadyHaveChose: string  // "The submitter chose:"
+  alreadyHaveChoseUseThat: string  // what the submitter chose, short
+  alreadyHaveChoseDifferent: string
+  alreadyHaveChoseNotSure: string
+  alreadyHaveNotChecked: string  // no reuseCheck on the record
+  // F7-2 (#345): inventory fields where the reviewer decides. Read only where `features.reviewerDecides` is on; empty elsewhere.
+  fieldsSuggests: string  // "{assistant}" suggests: (label before the suggestion)
+  fieldsUse: string  // button that puts the suggestion in the field
+  fieldsLeftEmpty: string  // "{count}" = number of fields still empty
+  // F7-3 (#346): the review step screen. Read only where `features.reviewerDecides` is on (ES2); empty elsewhere.
+  stepAdviceTag: string  // tag over the advice box
+  stepSuggests: string  // label before the suggestion
+  stepNotSure: string  // label before the doubt
+  stepNoAdvice: string  // shown when there is no advice
+  stepYourAnswer: string  // box title
+  stepNothingSelected: string  // line under the box title
+  stepReasonLabel: string  // label of the one-line reason
+  // F7-4 (#347): the waiting state in the advice box. Read only where `features.reviewerDecides` is on (ES2); empty elsewhere.
+  waitTitle: string  // accessible name of the advice box while Plumb reads
+  waitReading: string  // first line of the waiting box
+  waitDraftLine: string  // the inventory-fields call
+  waitAdviceLine: string  // the advice call
+  waitWorking: string
+  waitDone: string
+  waitNoNeedTitle: string  // panel title
+  waitNoNeedBody: string  // panel body, {assistant}
+  waitReadSubmission: string  // panel button
+  waitUnavailable: string  // shown in the box when a call failed or took too long, {assistant}
+  stepSaveGo: string  // button, {n} = next step number
+  stepBack: string  // button, {n} = previous step number
+  stepYourReview: string  // title of the one step list
+  stepDone: string  // step state word
+  stepCurrent: string  // step state word
+  stepToDo: string  // step state word
+  stepSubmissionTitle: string  // title of the record summary
+  stepReadFull: string  // link under the record summary
+  stepNeedsAttention: string  // label before what needs attention
+  stepTitleCluster: string  // step question
+  stepTitleHighImpact: string  // step question
+  stepTitleRmf: string  // step question
+  stepTitleFields: string  // step question
+  stepTitleDecide: string  // step question
+  stepWordCluster: string  // short name in the step list
+  stepWordHighImpact: string  // short name in the step list
+  stepWordRmf: string  // short name in the step list
+  stepWordFields: string  // short name in the step list
+  stepWordDecide: string  // short name in the step list
 }
 
 export type HeroPreviewItem = { label: string; status: "needs_work" | "ready" | "early" }
@@ -403,6 +532,14 @@ export type TenantConfig = {
 
   // Per-tenant wording overrides; see TenantCopy. Unset keys use the defaults.
   copy?: Partial<TenantCopy>
+
+  // F8-1 (#353): sample program profiles for the "could they share?" comparison.
+  // Read only where `features.programProfiles` is on (ES2). Missing means none.
+  programProfiles?: ProgramProfile[]
+
+  // F9-1 (#370): tools already in use, for the "Do we already have this?" check.
+  // Read only where `features.alreadyHave` is on. Missing means none.
+  toolsInUse?: ToolInUse[]
 
   // Per-tenant feature toggles
   features: Record<string, boolean>

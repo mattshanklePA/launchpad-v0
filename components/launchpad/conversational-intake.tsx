@@ -42,6 +42,8 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { PlumbMark } from "@/components/branding/plumb-mark"
 import { fieldLabel } from "@/components/launchpad/chat-panel"
 import { IntakeRecordPanel } from "@/components/launchpad/intake-record-panel"
+import { IntakeReadyCheckPanel } from "@/components/launchpad/intake-ready-check"
+import type { ReuseChange } from "@/components/launchpad/similar-work"
 import { getFormConfig } from "@/lib/formConfig"
 import { getTenant } from "@/lib/tenant"
 import { saveSubmission } from "@/lib/submissions"
@@ -120,11 +122,20 @@ export function ConversationalIntake({ modeToggle }: { modeToggle?: React.ReactN
   const [isLoading, setIsLoading] = useState(false)
   const [chatInput, setChatInput] = useState("")
   const [otherInputOpen, setOtherInputOpen] = useState(false)
+  // "Fix" on a row with no field in the details form: the cursor goes to the typing box (opened first if shut), else the history.
+  const focusChatInput = () => {
+    const box = document.getElementById("intake-chat-input")
+    if (box) return box.focus()
+    setOtherInputOpen(true)
+    setTimeout(() => (document.getElementById("intake-chat-input") ?? document.getElementById("intake-chat-log"))?.focus(), 0)
+  }
   const [multiSelectDraft, setMultiSelectDraft] = useState<string[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
 
   const gate = getGuidedSubmitGate(formData, tenant)
+  // F9-2b (#372): the answer about similar work, from the ready check panel (ES2).
+  const reuseRef = useRef<ReuseChange>({ sent: null, blocking: false })
 
   const startedTopics = useRef<Set<IntakeTopicId>>(new Set())
   const reviewAnnounced = useRef(false)
@@ -249,6 +260,10 @@ export function ConversationalIntake({ modeToggle }: { modeToggle?: React.ReactN
       toast({ variant: "destructive", title: `${tenant.assistantName} can't submit this yet`, description: current.message })
       return
     }
+    if (reuseRef.current.blocking) {
+      toast({ variant: "destructive", title: `${tenant.assistantName} can't submit this yet`, description: tenantCopy(tenant).alreadyHaveRow })
+      return
+    }
     setIsSubmitting(true)
     try {
       // `findings` comes back under its own name from the action and is stored
@@ -257,6 +272,8 @@ export function ConversationalIntake({ modeToggle }: { modeToggle?: React.ReactN
       const aliased = withGuidedAliases(formData)
       const { findings, ...readiness } = await assessReadiness(aliased, getFormConfig().enabled)
       const finalData: FormData = { ...aliased, ...readiness, readinessFindings: findings, intakeMode: "guided" }
+      // F9-2b: the choice, the text and the ids only; the server rebuilds the rest.
+      if (reuseRef.current.sent) (finalData as Record<string, unknown>).reuseCheck = reuseRef.current.sent
       // The AI quality verdict blocks here exactly as it does in form mode.
       const final = getSubmissionReadiness(finalData, tenant)
       if (!final.canSubmit) {
@@ -271,8 +288,8 @@ export function ConversationalIntake({ modeToggle }: { modeToggle?: React.ReactN
       const saved = await saveSubmission(finalData)
       setSubmitted(true)
       resetForm()
-      toast({ title: "Idea submitted", description: "Your idea was submitted for vetting." })
-      router.push(`/submissions/${saved.id}`)
+      toast({ title: tenantCopy(tenant).sentToastTitle || "Idea submitted", description: "Your idea was submitted for vetting." })
+      router.push(tenant.features.sentPage ? `/submit/sent/${saved.id}` : `/submissions/${saved.id}`)
     } catch (error) {
       handleError(error)
       setIsSubmitting(false)
@@ -284,6 +301,8 @@ export function ConversationalIntake({ modeToggle }: { modeToggle?: React.ReactN
   // progress line as the form, built from this flow's own topics (its own
   // count, not the form's six).
   const cockpit = tenant.features.cockpitLook
+  // F6-2 (#342): ES2 only. A missing setting means off.
+  const readyCheck = tenant.features.readyCheck === true
   const guided = guidedStepProgress(formData)
   const stepLabels = submitStepLabels(tenantCopy(tenant).submitStepLabels)
 
@@ -327,6 +346,7 @@ export function ConversationalIntake({ modeToggle }: { modeToggle?: React.ReactN
 
               <ScrollArea className="flex-1 p-4">
                 <div
+                  {...(readyCheck ? { id: "intake-chat-log", tabIndex: -1 } : {})}
                   className="space-y-4"
                   role="log"
                   aria-live="polite"
@@ -462,6 +482,7 @@ export function ConversationalIntake({ modeToggle }: { modeToggle?: React.ReactN
                             {isLast && otherInputOpen && (
                               <form onSubmit={(e) => handleOtherSubmit(e, topic)} className="mt-3 flex items-end gap-2">
                                 <Textarea
+                                  id="intake-chat-input"
                                   value={chatInput}
                                   onChange={(e) => setChatInput(e.target.value)}
                                   placeholder="Type your own answer..."
@@ -524,13 +545,25 @@ export function ConversationalIntake({ modeToggle }: { modeToggle?: React.ReactN
           </div>
 
           <div className="lg:col-span-5">
-            <IntakeRecordPanel
-              formData={formData}
-              onFieldChange={handleFieldChange}
-              gate={gate}
-              isSubmitting={isSubmitting}
-              onSubmit={handleSubmit}
-            />
+            {readyCheck ? (
+              <IntakeReadyCheckPanel
+                formData={formData}
+                onFieldChange={handleFieldChange}
+                gate={gate}
+                isSubmitting={isSubmitting}
+                onSubmit={handleSubmit}
+                onFixInChat={focusChatInput}
+                onReuseChange={(c) => { reuseRef.current = c }}
+              />
+            ) : (
+              <IntakeRecordPanel
+                formData={formData}
+                onFieldChange={handleFieldChange}
+                gate={gate}
+                isSubmitting={isSubmitting}
+                onSubmit={handleSubmit}
+              />
+            )}
           </div>
         </div>
       </TooltipProvider>

@@ -4,7 +4,7 @@
 //            of 5,000 logs a warning and returns truncated: true)
 //   POST   → insert/update one (body: { id, submittedAt, formData }); authorized
 //            and decision-time-stamped on the server (lib/serverAccess.ts)
-//   DELETE → wipe all (used by the admin "Clear All Submissions" button)
+//   DELETE → wipe all, and the saved Plumb reads with them (admin "Clear All Submissions" / Reset Demo Data)
 //
 // All operations use the server-side admin client which bypasses RLS.
 
@@ -14,6 +14,7 @@ import { errToDetail } from "@/lib/errToDetail"
 import { fetchAllSubmissionRows } from "@/lib/fetchAllSubmissionRows"
 import { requireSession } from "@/lib/session/guard"
 import { authorizeWrite, visibleToSession } from "@/lib/serverAccess"
+import { getStatus } from "@/lib/reviewWorkflow"
 import type { Submission } from "@/lib/submissions"
 
 export const dynamic = "force-dynamic" // never cache list reads
@@ -91,7 +92,15 @@ export async function POST(req: Request) {
       .limit(1)
     if (lookupErr) throw lookupErr
     const existingRow = (existingRows || [])[0] as DbSubmissionRow | undefined
+    // Only when the write carries a `reuseCheck` (F9-2a): load the approved ideas
+    // so the server can look up each id itself.
+    let approvedIdeas: Submission[] | undefined
+    if ((formData as Record<string, unknown>).reuseCheck !== undefined) {
+      const { rows } = await fetchAllSubmissionRows(supabase)
+      approvedIdeas = rows.map((r) => fromRow(r) as Submission).filter((s) => getStatus(s) === "approved")
+    }
     const decision = authorizeWrite({
+      approvedIdeas,
       session: guard.session,
       existing: existingRow ? (fromRow(existingRow) as Submission) : null,
       formData: formData as Record<string, unknown>,
@@ -158,6 +167,14 @@ export async function DELETE(req: Request) {
     // requires a WHERE clause on DELETE so .neq("id", "") matches all rows.
     const { error } = await supabase.from("submissions").delete().neq("id", "")
     if (error) throw error
+    // FIX-5 (#352): saved Plumb reads go with the ideas they belong to. A site
+    // where the plumb_reads table does not exist yet is not an error.
+    try {
+      const { error: readsErr } = await supabase.from("plumb_reads").delete().neq("submission_id", "")
+      if (readsErr) console.warn("[plumbRead] clear skipped:", readsErr.message)
+    } catch (e) {
+      console.warn("[plumbRead] clear skipped:", e instanceof Error ? e.message : e)
+    }
     return NextResponse.json({ ok: true })
   } catch (error) {
     console.error("DELETE /api/submissions failed:", error)

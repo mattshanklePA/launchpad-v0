@@ -4,6 +4,7 @@
 // Decided.dc.html`): the submission summary + the activity timeline,
 // visible on every tab regardless of which one is open.
 
+import { SimilarWorkAtIntake } from "@/components/submissions/similar-work-at-intake"
 import { useState } from "react"
 import { ChevronDown } from "lucide-react"
 import type { Submission } from "@/lib/submissions"
@@ -63,7 +64,7 @@ export function ReviewerRail({
 
   return (
     <div className="flex flex-col gap-[18px]">
-      <div className="flex flex-col gap-3">
+      <div id="review-submission" className="flex flex-col gap-3">
         <span className="ks-microlabel">The submission</span>
         <div className="flex flex-col gap-3">
           <RailField eyebrow="Problem" value={problem} />
@@ -80,6 +81,7 @@ export function ReviewerRail({
           {expanded ? "Hide the full submission" : "Read the full submission"}
           <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", expanded && "rotate-180")} aria-hidden="true" />
         </button>
+        <SimilarWorkAtIntake formData={fd} tenant={tenant} />
         {expanded && (
           <div className="flex flex-col gap-3 border-t border-border-subtle pt-3">
             {fullFields.map(([label, value]) => (

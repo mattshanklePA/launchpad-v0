@@ -83,8 +83,11 @@ import { ChecklistItem } from "@/components/submissions/checklist-item"
 import { DecisionTab } from "@/components/submissions/decision-tab"
 import { ComplianceGrid, type ComplianceGridItem } from "@/components/submissions/compliance-grid"
 import { ReviewerHeader } from "@/components/submissions/reviewer-header"
+import { SimilarWorkAtIntake } from "@/components/submissions/similar-work-at-intake"
 import { ReviewerRail } from "@/components/submissions/reviewer-rail"
 import { ReviewProcess } from "@/components/submissions/review-process"
+import { ReviewStepList } from "@/components/submissions/review-step-list"
+import { reviewerDecidesEnabled } from "@/lib/reviewerDecision"
 import { ReviewProcessRail } from "@/components/submissions/review-process-rail"
 import { ReviewProcessLoading } from "@/components/submissions/review-process-loading"
 import { buildReviewSteps, defaultReviewStep, type ReviewStepKey } from "@/lib/reviewSteps"
@@ -96,6 +99,7 @@ import { STATUS_BADGE_CLASS } from "@/lib/statusTokens"
 import { PRIMARY_COLUMN_CLASS } from "@/lib/layoutTokens"
 import { formatDays, timeToDecision } from "@/lib/timeToDecision"
 import { formatKeystoneDate, recordPlaceShortLabel, shortBusinessUnitLabel, uniqueSlugTail } from "@/components/dashboard/command-center-data"
+import { isJustSubmitted } from "@/lib/dateFormat"
 import {
   ArrowLeft, ArrowRight, Check, X, ShieldCheck, AlertTriangle, Copy, ChevronDown,
 } from "lucide-react"
@@ -112,6 +116,8 @@ const HIGH_IMPACT_BADGE_LABELS: Record<string, string> = {
 // item 5): overrides components/ui/tabs.tsx's default pill/bg-muted look for
 // this page only — every other Tabs usage (app/admin/page.tsx) keeps the
 // shared default, so the base component itself isn't touched.
+// F7-4 (#347), ES2: how long the waiting state may last before it gives up on a call that has not come back.
+const WAIT_LIMIT_MS = 90_000
 const TABS_LIST_CLASS = "h-auto w-full items-center justify-start gap-1 rounded-none border-b border-border bg-transparent p-0"
 const TAB_TRIGGER_CLASS = "h-auto shrink-0 rounded-none border-b-2 border-transparent px-4 py-2.5 font-heading text-[14px] font-semibold text-muted-foreground shadow-none data-[state=active]:border-keystone-activeBlue data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
 
@@ -184,6 +190,9 @@ export function SubmissionDetail({ id }: { id: string }) {
   const [assist, setAssist] = useState<Assist | null>(null)
   const [assisting, setAssisting] = useState(false)
   const [assistSavedAt, setAssistSavedAt] = useState<string | null>(null)
+  // F7-4 (#347), ES2: the read failed or returned nothing, or a call ran past WAIT_LIMIT_MS.
+  const [readFailed, setReadFailed] = useState(false)
+  const [waitedTooLong, setWaitedTooLong] = useState(false)
   const [comment, setComment] = useState("")
   const [busy, setBusy] = useState(false)
   const [rmfOverrideNote, setRmfOverrideNote] = useState("")
@@ -234,11 +243,13 @@ export function SubmissionDetail({ id }: { id: string }) {
     if (!sub || ranRef.current || !isReviewer) return
     ranRef.current = true
     setAssisting(true)
-    getPlumbRead(sub.id, sub.formData)
+    getPlumbRead(sub.id)
       .then((r) => {
         setAssist(r.read)
         setAssistSavedAt(r.savedAt)
+        if (!r.read) setReadFailed(true)
       })
+      .catch(() => setReadFailed(true))
       .finally(() => setAssisting(false))
   }, [sub, isReviewer])
 
@@ -246,7 +257,7 @@ export function SubmissionDetail({ id }: { id: string }) {
   const produceRead = () => {
     if (!sub) return
     setAssisting(true)
-    getPlumbRead(sub.id, sub.formData, true)
+    getPlumbRead(sub.id, true)
       .then((r) => {
         setAssist(r.read)
         setAssistSavedAt(r.savedAt)
@@ -255,16 +266,29 @@ export function SubmissionDetail({ id }: { id: string }) {
   }
 
   // RD-6 (issue #207): drives PlumbProgress's "drafting governance fields"
-  // stage on the pre-resolution loading page independently of
-  // GovernanceCapturePanel's own draft call (step 4 hasn't mounted yet while
-  // loading). The panel re-drafts again once the reviewer actually reaches
-  // step 4 (its own inputs are unchanged, issue #218) — this copy is only
-  // read for the "N drafted by Plumb" counts shown before that panel mounts.
+  // stage on the pre-resolution loading page, and (FIX-2, #338) is the one
+  // draft for this open: GovernanceCapturePanel is handed it instead of asking
+  // again. A decided record is not drafted on open (the inventory is settled);
+  // the locked checklist then shows 0 drafted by Plumb.
+  const subStatus = sub ? getStatus(sub) : null
+  const subDecided = subStatus === "approved" || subStatus === "rejected"
   useEffect(() => {
-    if (!sub || govDraftRanRef.current || !isReviewer) return
+    if (!sub || govDraftRanRef.current || !isReviewer || subDecided) return
     govDraftRanRef.current = true
-    draftGovernanceFields(sub.formData).then(setGovernanceDraft)
-  }, [sub, isReviewer])
+    draftGovernanceFields(sub.formData)
+      .then(setGovernanceDraft)
+      // A failed draft call hands the panel an empty draft, not an endless wait.
+      .catch(() => setGovernanceDraft({}))
+  }, [sub, isReviewer, subDecided])
+
+  // F7-4 (#347), ES2: a call that never comes back must not hold the waiting
+  // state for ever. Nothing on screen counts toward this; it only ends the wait.
+  const waitingOnCalls = isReviewer && !subDecided && (assisting || (!!sub && governanceDraft === null))
+  useEffect(() => {
+    if (!waitingOnCalls) return
+    const t = setTimeout(() => setWaitedTooLong(true), WAIT_LIMIT_MS)
+    return () => clearTimeout(t)
+  }, [waitingOnCalls])
 
   // When a reviewer opens a still-"submitted" idea, move it into review.
   const movedRef = useRef(false)
@@ -422,7 +446,13 @@ export function SubmissionDetail({ id }: { id: string }) {
   // hatch (`forceShowSteps`, wired to "Read the submission" in
   // ReviewProcessLoading and to the rail's step rows) lets a reviewer start
   // working the steps immediately, per "you don't have to wait."
-  const awaitingPlumb = isReviewer && !decided && assisting && !forceShowSteps
+  // F7-4 (#347), ES2: the wait ends only when both calls have finished or failed
+  // (or taken too long), and "Read the submission" does not end it: the screen
+  // is already live, so that button takes the reviewer to the submission.
+  const plumbCallsPending = (assisting || governanceDraft === null) && !waitedTooLong
+  const awaitingPlumb = isReviewer && !decided && (tenant.features.cockpitLook ? plumbCallsPending : assisting && !forceShowSteps)
+  const showReadFailed = tenant.features.cockpitLook && !awaitingPlumb && (readFailed || (waitedTooLong && (assisting || governanceDraft === null)))
+  const readSubmission = () => document.getElementById("review-submission")?.scrollIntoView({ behavior: "smooth", block: "start" })
 
   const postComment = async (nextStatus?: Parameters<typeof setSubmissionStatus>[1]) => {
     if (!comment.trim()) return
@@ -492,6 +522,36 @@ export function SubmissionDetail({ id }: { id: string }) {
     await patchSubmissionFormData(sub.id, { highImpact: next })
     await reload()
     setBusy(false)
+  }
+
+  // F7-3 (#346), ES2 only: the step screen saves the answer and, when it differs from Plumb's, the reason.
+  const saveHighImpactAnswer = async (next: "high_impact" | "presumed_not_high_impact" | "not_high_impact", reason?: string): Promise<boolean> => {
+    setBusy(true)
+    try {
+      const ok = await patchSubmissionFormData(sub.id, { highImpact: next, ...(reason ? { highImpactReview: { reason } } : {}) })
+      await reload()
+      return ok
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const saveRmfAnswer = async (level: RmfRiskLevel, reason?: string): Promise<boolean> => {
+    if (!resolvedRmf) return false
+    setBusy(true)
+    try {
+      const who = { byName: session?.name || session?.email || "Reviewer", byEmail: session?.email || "", at: new Date().toISOString() }
+      const ok = await patchSubmissionFormData(
+        sub.id,
+        level === resolvedRmf.profile.overall
+          ? buildRmfProfileReviewPatch("confirmed", resolvedRmf.profile, who)
+          : buildRmfProfileReviewPatch("overridden", resolvedRmf.profile, { ...who, overriddenOverall: level, notes: reason }),
+      )
+      await reload()
+      return ok
+    } finally {
+      setBusy(false)
+    }
   }
 
   const confirmRmfProfile = async () => {
@@ -596,6 +656,7 @@ export function SubmissionDetail({ id }: { id: string }) {
         placeLabel={recordPlaceShortLabel(getBusinessUnit(sub), getOffice(sub))}
         status={status}
         title={fd.useCaseTitle || "Untitled idea"}
+        justSubmitted={isJustSubmitted(sub.submittedAt)}
       />
       <KeyFacts facts={keyFacts} />
     </>
@@ -698,7 +759,8 @@ export function SubmissionDetail({ id }: { id: string }) {
               reading={awaitingPlumb}
               governanceDone={governanceDraft !== null}
               recommendationDone={!assisting}
-              onSkipToSteps={() => setForceShowSteps(true)}
+              readFailed={showReadFailed}
+              onSkipToSteps={tenant.features.cockpitLook ? readSubmission : () => setForceShowSteps(true)}
               cluster={cluster}
               clusterAllMembers={clusterSubmissionsForPanel}
               rationalizationDecision={rationalizationDecision}
@@ -713,12 +775,15 @@ export function SubmissionDetail({ id }: { id: string }) {
               setRmfOverrideNote={setRmfOverrideNote}
               onConfirmRmf={confirmRmfProfile}
               onOverrideRmf={overrideRmfProfile}
+              onSaveHighImpactAnswer={saveHighImpactAnswer}
+              onSaveRmfAnswer={saveRmfAnswer}
               governanceApplicableCount={governanceDisplayApplicable.length}
               draftedByPlumb={draftedByPlumb}
               confirmedByReviewer={confirmedByReviewer}
               byName={session?.name || session?.email || "Reviewer"}
               byEmail={session?.email || ""}
               onGovernanceSaved={reload}
+              governanceDraft={governanceDraft}
               blockReason={blockReason}
               onApprove={() => setStatus("approved")}
               onRequestInfo={() => document.getElementById("comment-box")?.focus()}
@@ -847,6 +912,7 @@ export function SubmissionDetail({ id }: { id: string }) {
                       <p className="text-sm text-muted-foreground whitespace-pre-wrap">{v}</p>
                     </div>
                   ))}
+                  <SimilarWorkAtIntake formData={fd} tenant={tenant} />
                 </div>
 
                 <div className="rounded-lg border bg-card p-4 space-y-3">
@@ -906,7 +972,7 @@ export function SubmissionDetail({ id }: { id: string }) {
               <LockedGovernanceChecklist
                   decision={decision!}
                   highImpact={fd.highImpact}
-                  fieldsSentence={governanceFieldCountsSentence(governanceCounts, tenant.assistantName)}
+                  fieldsSentence={governanceFieldCountsSentence(governanceCounts, tenant.assistantName, true)}
                 assistantName={tenant.assistantName}
                 examples={governanceExamples.map((e) => ({
                   key: e.field,
@@ -958,7 +1024,7 @@ export function SubmissionDetail({ id }: { id: string }) {
                       </button>
                     </div>
                     <p className="text-[13px] text-muted-foreground">
-                      {governanceFieldCountsSentence(governanceCounts, tenant.assistantName)}
+                      {governanceFieldCountsSentence(governanceCounts, tenant.assistantName, true)}
                       {governanceExamples.length > 0 ? " Two examples:" : ""}
                     </p>
                     {governanceExamples.map((entry) => (
@@ -990,6 +1056,7 @@ export function SubmissionDetail({ id }: { id: string }) {
                           busy={busy}
                           setBusy={setBusy}
                           onSaved={reload}
+                          initialDraft={subDecided ? undefined : governanceDraft}
                         />
                       </div>
                     )}
@@ -1329,7 +1396,16 @@ export function SubmissionDetail({ id }: { id: string }) {
       </div>
 
       <div className="w-full shrink-0 lg:w-[300px]">
-        {isReviewer && !decided ? (
+        {isReviewer && !decided && reviewerDecidesEnabled(tenant) ? (
+          <ReviewStepList
+            steps={reviewSteps}
+            currentStepKey={currentReviewStepKey}
+            onNavigateStep={navigateToStep}
+            tenant={tenant}
+            submission={sub}
+            status={status}
+          />
+        ) : isReviewer && !decided ? (
           <ReviewProcessRail
             submission={sub}
             tenant={tenant}
