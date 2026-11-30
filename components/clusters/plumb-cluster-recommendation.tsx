@@ -20,6 +20,8 @@ import { clusterSignals } from "@/lib/similarity"
 import { assessCluster } from "@/app/cluster-actions"
 import { clusterFallback, type ClusterAssessment } from "@/lib/clusterFallback"
 import { cn } from "@/lib/utils"
+import { getTenant } from "@/lib/tenant"
+import { tenantCopy } from "@/lib/tenant/copy"
 
 function ClusterRecommendationSkeleton() {
   return (
@@ -99,7 +101,7 @@ export function PlumbClusterRecommendation({
     <div className={`flex flex-1 flex-col gap-3.5 rounded-md border border-border-subtle border-l-[3px] border-l-primary bg-card p-6 shadow-sm ${className || ""}`}>
       <div className="flex items-center gap-2">
         <PlumbMark className="h-4 w-4" />
-        <p className="ks-microlabel">Plumb recommends</p>
+        <p className="ks-microlabel">{tenantCopy(getTenant()).clusterAdviceLabel}</p>
         <AdvisoryTag glossary />
       </div>
 

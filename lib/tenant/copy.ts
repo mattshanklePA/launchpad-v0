@@ -62,6 +62,7 @@ export const DEFAULT_COPY: TenantCopy = {
   recordColWho: "Who",
   recordColWhen: "When",
   overlapColLead: "Lead",
+  clusterAdviceLabel: "Plumb recommends", // WORD-2: overlap group card heading; ES2 overrides
   // F8-2 (#354): read only by the ES2 (programProfiles) overlap screen.
   profileTitle: "",
   profileContext: "",

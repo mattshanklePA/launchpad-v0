@@ -16,6 +16,7 @@ import { tenantCopy } from "@/lib/tenant/copy"
 import { departmentFinalApprovalEnabled } from "@/lib/bureauSignoff"
 import type { BureauSignoff, DepartmentApproval } from "@/lib/bureauSignoff"
 import { STATUS_BADGE_CLASS } from "@/lib/statusTokens"
+import { STATUS_LABEL, type SubmissionStatus } from "@/lib/reviewWorkflow"
 
 export type RmfFunctionKey = "govern" | "map" | "measure" | "manage"
 
@@ -74,6 +75,11 @@ type FieldCheck = { label: string; ok: boolean; note?: string }
 /** Placeholder answer states that mean "not yet a final answer" across the OMB minimum-practice fields. */
 const PLACEHOLDER_VALUES = new Set(["in_progress", "waived"])
 
+/** Plain status label (same source as the page STATUS field); never prints a raw status value. */
+function statusLabel(status: string): string {
+  return STATUS_LABEL[status as SubmissionStatus] ?? status.replace(/_/g, " ")
+}
+
 function isDecided(v: string | undefined): boolean {
   return !!v && !PLACEHOLDER_VALUES.has(v)
 }
@@ -107,7 +113,7 @@ function governStatus(fd: RmfInputs, tenant: TenantConfig): RmfFunctionResult {
 
   const missing: string[] = []
   if (reviewStatus !== "approved") {
-    missing.push(`Review is not yet approved (current status: "${reviewStatus}").`)
+    missing.push(`Review is not yet approved (current status: "${statusLabel(reviewStatus)}").`)
   } else {
     if (!fd.bureauSignoff) missing.push(`Approved with no ${tiers.unit.toLowerCase()} sign-off on file.`)
     if (departmentTierEnabled && !fd.departmentApproval) {

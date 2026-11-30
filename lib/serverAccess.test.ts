@@ -548,3 +548,73 @@ describe("authorizeWrite: reviewer decides (F7-1)", () => {
     }
   })
 })
+
+// FIX-9 (#388): the server, not the browser, picks the reviewer for a sent idea.
+describe("authorizeWrite: the server routes the reviewer on a submitter send (FIX-9)", () => {
+  const submitter = sess({ role: "submitter", email: "dana@x.gov" })
+  const nora = { name: "Nora Quist", email: "nora@x.gov" }
+  const route = (unit: string) => (unit === "atr" ? nora : null)
+  const send = (existing: Submission | null, fd: Record<string, unknown>) =>
+    authorizeWrite({ session: submitter, existing, formData: fd, now: NOW, reviewerForUnit: route })
+  const idea = { submitterEmail: "dana@x.gov", submitterOffice: "atr", highImpact: "" }
+  const stored = (status: string, extra: Record<string, unknown> = {}) =>
+    sub("s", { ownerEmail: "dana@x.gov", fd: { ...idea, reviewStatus: status, ...extra } })
+
+  it("a first send of a new idea is accepted and carries the routed reviewer", () => {
+    const r = send(null, { ...idea, reviewStatus: "submitted" })
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(r.formData).toMatchObject({ assignedReviewerName: "Nora Quist", assignedReviewerEmail: "nora@x.gov" })
+  })
+  it("a new idea with no status (the guided send) is routed too", () => {
+    const r = send(null, { ...idea })
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(r.formData.assignedReviewerEmail).toBe("nora@x.gov")
+  })
+  it("moving a draft or needs_info record to submitted routes the reviewer", () => {
+    for (const from of ["draft", "needs_info"]) {
+      const r = send(stored(from), { ...idea, reviewStatus: "submitted" })
+      expect(r.ok).toBe(true)
+      if (r.ok) expect(r.formData.assignedReviewerEmail).toBe("nora@x.gov")
+    }
+  })
+  it("a draft save is not routed", () => {
+    const r = send(null, { ...idea, reviewStatus: "draft" })
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(r.formData.assignedReviewerEmail).toBeUndefined()
+  })
+  it("a unit with no reviewer on file sends without one", () => {
+    const r = send(null, { ...idea, submitterOffice: "none", reviewStatus: "submitted" })
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(r.formData.assignedReviewerEmail).toBeUndefined()
+  })
+  it("a reviewer already on the record is kept on a resend", () => {
+    const keep = { assignedReviewerName: "Other", assignedReviewerEmail: "other@x.gov" }
+    const r = send(stored("needs_info", keep), { ...idea, ...keep, reviewStatus: "submitted" })
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(r.formData.assignedReviewerEmail).toBe("other@x.gov")
+  })
+  it("a submitter who sends assignedReviewerEmail or Name is still refused", () => {
+    expect(send(null, { ...idea, reviewStatus: "submitted", assignedReviewerEmail: "me@x.gov" })).toMatchObject({ ok: false, status: 403 })
+    expect(send(null, { ...idea, reviewStatus: "submitted", assignedReviewerName: "Me" })).toMatchObject({ ok: false, status: 403 })
+    expect(send(stored("draft"), { ...idea, reviewStatus: "submitted", assignedReviewerEmail: "me@x.gov" })).toMatchObject({ ok: false, status: 403 })
+  })
+  it("a reviewer can still reassign", () => {
+    const reviewer = sess({ role: "reviewer", email: "nora@x.gov" })
+    const existing = stored("submitted", { assignedReviewerEmail: "nora@x.gov" })
+    const r = authorizeWrite({ session: reviewer, existing, formData: { ...idea, reviewStatus: "submitted", assignedReviewerEmail: "z@x.gov" }, now: NOW, reviewerForUnit: route })
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(r.formData.assignedReviewerEmail).toBe("z@x.gov")
+  })
+  for (const t of ["uspto", "doc", "dow", "es2"]) {
+    it(`${t}: the same first send is accepted`, () => {
+      const prev = process.env.NEXT_PUBLIC_TENANT
+      process.env.NEXT_PUBLIC_TENANT = t
+      try {
+        expect(send(null, { ...idea, reviewStatus: "submitted" }).ok).toBe(true)
+      } finally {
+        if (prev === undefined) delete process.env.NEXT_PUBLIC_TENANT
+        else process.env.NEXT_PUBLIC_TENANT = prev
+      }
+    })
+  }
+})

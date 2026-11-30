@@ -177,6 +177,11 @@ export function authorizeWrite(args: {
   toolsInUse?: ToolInUse[]
   /** Approved ideas the server loaded, for checking `reuseCheck` ids. */
   approvedIdeas?: Submission[]
+  /**
+   * FIX-9 (#388): the reviewer on file for a business unit. The server uses it to
+   * route a submitter's send; the browser no longer sends a reviewer.
+   */
+  reviewerForUnit?: (unit: string) => { name: string; email: string } | null
 }): WriteDecision {
   const { session, existing, now } = args
   const incoming: Json = { ...args.formData }
@@ -232,6 +237,23 @@ export function authorizeWrite(args: {
       incoming.comments = stampComments(incoming.comments, prev.comments, session, now, "submitter")
     }
     incoming.submitterEmail = session.email
+
+    // FIX-9 (#388): a send (a new idea, or a draft / needs_info record moving to
+    // submitted) is routed to the reviewer on file for the idea's unit. The
+    // submitter never sets it (refused above); a reviewer already on the record
+    // is kept.
+    // A new record with no status is stored as "submitted" (the route's default), which is how both intake paths send.
+    const sending = existing
+      ? to === "submitted" && ["draft", "needs_info"].includes(from)
+      : (incoming.reviewStatus || "submitted") === "submitted"
+    const unit = typeof incoming.submitterOffice === "string" ? incoming.submitterOffice : ""
+    if (sending && unit && !prev.assignedReviewerEmail && args.reviewerForUnit) {
+      const reviewer = args.reviewerForUnit(unit)
+      if (reviewer) {
+        incoming.assignedReviewerName = reviewer.name
+        incoming.assignedReviewerEmail = reviewer.email
+      }
+    }
     return { ok: true, formData: incoming }
   }
 

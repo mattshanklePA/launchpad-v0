@@ -264,6 +264,7 @@ export type TenantCopy = {
   reportRetry: string
   submitStepLabels: string              // the six step names on the one step line, "|" between them
   submitSentEyebrow: string             // band eyebrow on the page shown after sending
+  clusterAdviceLabel: string            // overlap group card: heading over Plumb's advice
   overlapColLead: string                // overlap group table: heading over the lead / "Make lead" cell
   // F8-2 (#354): "Could they share one solution?" on the overlap group. Read only where `features.programProfiles` is on (ES2); empty elsewhere.
   profileTitle: string
