@@ -318,6 +318,13 @@ export type TenantCopy = {
   alreadyHaveRow: string  // extra row in Before you send
   alreadyHaveNone: string  // no matches
   alreadyHaveCouldNot: string  // read failed
+  // F9-3 (#373): the read-only section on the review step screen and the record page. Empty outside ES2.
+  alreadyHaveSectionTitle: string  // "Similar work found at intake"
+  alreadyHaveChose: string  // "The submitter chose:"
+  alreadyHaveChoseUseThat: string  // what the submitter chose, short
+  alreadyHaveChoseDifferent: string
+  alreadyHaveChoseNotSure: string
+  alreadyHaveNotChecked: string  // no reuseCheck on the record
   // F7-2 (#345): inventory fields where the reviewer decides. Read only where `features.reviewerDecides` is on; empty elsewhere.
   fieldsSuggests: string  // "{assistant}" suggests: (label before the suggestion)
   fieldsUse: string  // button that puts the suggestion in the field

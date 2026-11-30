@@ -83,6 +83,7 @@ import { ChecklistItem } from "@/components/submissions/checklist-item"
 import { DecisionTab } from "@/components/submissions/decision-tab"
 import { ComplianceGrid, type ComplianceGridItem } from "@/components/submissions/compliance-grid"
 import { ReviewerHeader } from "@/components/submissions/reviewer-header"
+import { SimilarWorkAtIntake } from "@/components/submissions/similar-work-at-intake"
 import { ReviewerRail } from "@/components/submissions/reviewer-rail"
 import { ReviewProcess } from "@/components/submissions/review-process"
 import { ReviewStepList } from "@/components/submissions/review-step-list"
@@ -911,6 +912,7 @@ export function SubmissionDetail({ id }: { id: string }) {
                       <p className="text-sm text-muted-foreground whitespace-pre-wrap">{v}</p>
                     </div>
                   ))}
+                  <SimilarWorkAtIntake formData={fd} tenant={tenant} />
                 </div>
 
                 <div className="rounded-lg border bg-card p-4 space-y-3">

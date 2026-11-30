@@ -1331,6 +1331,30 @@ const PLAIN_REASON: Record<string, string> = {
   "es2-atis-instructor-feedback-themes": "Groups comments for course owners; no decisions about people.",
 }
 
+// ─── F9-3 (#373): two sample ideas carry the "Do we already have this?" answer ─
+// Keyed by record; no idea is added or removed. Titles are the ES2 `toolsInUse`
+// names, ids are real ones. Needs Reset Demo Data once on a live site to show.
+const REUSE_CHECKS: Record<string, { choice: "use_that" | "mine_different"; matches: { id: string; title: string }[]; differenceText?: string; hoursAgo: number }> = {
+  "es2-acws-closeout-completeness": {
+    choice: "use_that",
+    matches: [{ id: "tool-closeout-checker", title: "Contract file closeout checker" }],
+    hoursAgo: 200,
+  },
+  "es2-hrfm-meeting-transcription": {
+    choice: "mine_different",
+    matches: [{ id: "tool-meeting-notes", title: "Meeting notes capture" }],
+    differenceText: "The existing tool keeps the whole recording. Ours removes names before anything is shared outside the room.",
+    hoursAgo: 150,
+  },
+}
+
+function withReuseCheck(s: Submission): Submission {
+  const r = REUSE_CHECKS[s.id]
+  if (!r) return s
+  const { hoursAgo: h, ...rest } = r
+  return { ...s, formData: { ...s.formData, reuseCheck: { ...rest, at: hoursAgo(h) } } as unknown as FormData }
+}
+
 // ─── NL-15 (#335): a plain way to measure success on every idea ─────────────
 // Added in one place, keyed by record, so the two seed files stay as written.
 // A record that already names its own measure keeps it. Three are left blank on
@@ -1450,3 +1474,4 @@ export const es2SeedSubmissions: Submission[] = [...BASE_SEED.map(reschedule), .
   .map(withDeciderConfirmations)
   .map(withPlainReason)
   .map(withSuccessMeasure)
+  .map(withReuseCheck)

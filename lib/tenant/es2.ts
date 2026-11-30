@@ -455,6 +455,12 @@ Use the submitter's own words. Never invent facts, figures, program names, or do
     alreadyHaveRow: "You said what to do about similar work",
     alreadyHaveNone: "Nothing similar found in approved ideas or tools in use.",
     alreadyHaveCouldNot: "Could not check for similar work. You can still send your idea.",
+    alreadyHaveSectionTitle: "Similar work found at intake",
+    alreadyHaveChose: "The submitter chose:",
+    alreadyHaveChoseUseThat: "Use that instead",
+    alreadyHaveChoseDifferent: "Mine is different",
+    alreadyHaveChoseNotSure: "Not sure, let the reviewer decide",
+    alreadyHaveNotChecked: "Not checked at intake",
     // F6-3 (#343): the page after an idea is sent.
     sentThanks: "Thank you. Your idea is in.",
     sentTag: "Sent for review",
