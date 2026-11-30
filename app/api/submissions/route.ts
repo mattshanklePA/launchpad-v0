@@ -99,8 +99,26 @@ export async function POST(req: Request) {
       const { rows } = await fetchAllSubmissionRows(supabase)
       approvedIdeas = rows.map((r) => fromRow(r) as Submission).filter((s) => getStatus(s) === "approved")
     }
+    // FIX-9 (#388): the reviewer on file for the idea's unit (the first reviewer
+    // created for it, the same one the browser used to pick). Looked up only for
+    // a submitter's send; authorizeWrite decides whether to use it.
+    let reviewerForUnit: ((unit: string) => { name: string; email: string } | null) | undefined
+    const unit = (formData as Record<string, unknown>).submitterOffice
+    if (guard.session.role === "submitter" && typeof unit === "string" && unit) {
+      const { data: reviewers, error: reviewerErr } = await supabase
+        .from("users")
+        .select("name,email")
+        .eq("role", "reviewer")
+        .eq("business_unit", unit)
+        .order("created_at", { ascending: true })
+        .limit(1)
+      if (reviewerErr) throw reviewerErr
+      const r = (reviewers || [])[0] as { name: string; email: string } | undefined
+      reviewerForUnit = (u) => (r && u === unit ? { name: r.name, email: r.email } : null)
+    }
     const decision = authorizeWrite({
       approvedIdeas,
+      reviewerForUnit,
       session: guard.session,
       existing: existingRow ? (fromRow(existingRow) as Submission) : null,
       formData: formData as Record<string, unknown>,
@@ -148,7 +166,10 @@ export async function POST(req: Request) {
       console.warn("workflow column sync threw:", e)
     }
 
-    return NextResponse.json({ ok: true })
+    const assignedReviewer = authorizedFormData.assignedReviewerEmail
+      ? { name: authorizedFormData.assignedReviewerName, email: authorizedFormData.assignedReviewerEmail }
+      : undefined
+    return NextResponse.json({ ok: true, assignedReviewer })
   } catch (error) {
     console.error("POST /api/submissions failed:", error)
     return NextResponse.json(

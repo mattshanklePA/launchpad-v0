@@ -8,7 +8,6 @@ import type { Submission } from "@/lib/submissions"
 import type { SubmissionStore } from "@/lib/ports/store"
 import { getCachedSubmissions, setCachedSubmissions, isSubmissionsTruncated } from "@/lib/dataCache"
 import type { SubmissionComment, SubmissionStatus } from "@/lib/reviewWorkflow"
-import { assigneeForBusinessUnit } from "@/lib/reviewWorkflow"
 import { migrateFormData } from "@/lib/formDataMigrations"
 import { getTenant } from "@/lib/tenant"
 import { buildRmfProfileSnapshotPatch } from "@/lib/rmfProfileReview"
@@ -36,12 +35,9 @@ function getSubmissions(): Submission[] {
 }
 
 async function saveSubmission(formData: FormData): Promise<Submission> {
-  // Auto-assign the reviewer for this submission's business unit (set at submit).
-  const office = (formData as Record<string, unknown>).submitterOffice as string | undefined
-  const reviewer = office ? assigneeForBusinessUnit(office) : null
-  const withAssignee: FormData = reviewer
-    ? { ...formData, assignedReviewerName: reviewer.name, assignedReviewerEmail: reviewer.email }
-    : formData
+  // FIX-9 (#388): the server picks the reviewer (lib/serverAccess.ts). The
+  // browser sends none; a submitter who sends one is refused.
+  const withAssignee: FormData = formData
 
   // NIST AI RMF profile propose-then-confirm (lib/rmfProfileReview.ts,
   // Roadmap #22 story 4) — computed once here, at submission, and shown to
@@ -81,13 +77,18 @@ async function saveSubmission(formData: FormData): Promise<Submission> {
   // Without this the page the submitter lands on next says "Submission
   // not found" until something refetches (issue #268). Mirrors the
   // owner/unit/office columns the server derives from the same fields.
-  const fd = withRmf as Record<string, unknown>
+  const routed = await res.json().catch(() => ({}))
+  const reviewer = routed?.assignedReviewer
+  const cachedFormData: Record<string, unknown> = reviewer?.email
+    ? { ...(withRmf as Record<string, unknown>), assignedReviewerName: reviewer.name, assignedReviewerEmail: reviewer.email }
+    : (withRmf as Record<string, unknown>)
+  const fd = cachedFormData
   setCachedSubmissions(
     [
       {
         id: submission.id,
         submittedAt: submission.submittedAt,
-        formData: withRmf as Record<string, unknown>,
+        formData: cachedFormData,
         ownerEmail: fd.submitterEmail ? String(fd.submitterEmail).toLowerCase() : undefined,
         businessUnit: (fd.submitterOffice as string) || undefined,
         office: (fd.submitterSubOffice as string) || undefined,

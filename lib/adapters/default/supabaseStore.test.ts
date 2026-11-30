@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { supabaseStore } from "@/lib/adapters/default/supabaseStore"
-import { setCachedSubmissions } from "@/lib/dataCache"
+import { setCachedSubmissions, setCachedUsers } from "@/lib/dataCache"
 import { initialFormData } from "@/lib/steps"
 
 // Issue #268: after a successful submit the detail page reads the submissions
@@ -38,6 +38,28 @@ describe("supabaseStore.saveSubmission — cache", () => {
   // FIX-8 (#384): a failed server write used to be logged and then returned as if
   // it had saved, so the form cleared the draft and opened a sent page for an idea
   // that was never stored. It must throw so the caller can keep the draft.
+  // FIX-9 (#388): the server picks the reviewer. A browser that sends one is refused.
+  it("does not send an assigned reviewer, even when a reviewer is on file for the unit", async () => {
+    setCachedUsers([{ id: "r", email: "r@x.gov", name: "Rita", role: "reviewer", businessUnit: "census", createdAt: "t" } as any])
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) })
+    vi.stubGlobal("fetch", fetchMock)
+
+    await supabaseStore.saveSubmission(idea)
+    const sent = JSON.parse(fetchMock.mock.calls[0][1].body).formData
+    expect(sent).not.toHaveProperty("assignedReviewerName")
+    expect(sent).not.toHaveProperty("assignedReviewerEmail")
+  })
+
+  it("shows the reviewer the server chose on the saved record", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ ok: true, assignedReviewer: { name: "Rita", email: "r@x.gov" } }),
+    }))
+    const saved = await supabaseStore.saveSubmission(idea)
+    const found = supabaseStore.getSubmissions().find((s) => s.id === saved.id)
+    expect(found?.formData).toMatchObject({ assignedReviewerName: "Rita", assignedReviewerEmail: "r@x.gov" })
+  })
+
   it("throws, and caches nothing, when the server rejects the write", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({}) }))
     vi.spyOn(console, "error").mockImplementation(() => {})
