@@ -121,6 +121,13 @@ export function ConversationalIntake({ modeToggle }: { modeToggle?: React.ReactN
   const [isLoading, setIsLoading] = useState(false)
   const [chatInput, setChatInput] = useState("")
   const [otherInputOpen, setOtherInputOpen] = useState(false)
+  // "Fix" on a row with no field in the details form: the cursor goes to the typing box (opened first if shut), else the history.
+  const focusChatInput = () => {
+    const box = document.getElementById("intake-chat-input")
+    if (box) return box.focus()
+    setOtherInputOpen(true)
+    setTimeout(() => (document.getElementById("intake-chat-input") ?? document.getElementById("intake-chat-log"))?.focus(), 0)
+  }
   const [multiSelectDraft, setMultiSelectDraft] = useState<string[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
@@ -272,7 +279,7 @@ export function ConversationalIntake({ modeToggle }: { modeToggle?: React.ReactN
       const saved = await saveSubmission(finalData)
       setSubmitted(true)
       resetForm()
-      toast({ title: "Idea submitted", description: "Your idea was submitted for vetting." })
+      toast({ title: tenantCopy(tenant).sentToastTitle || "Idea submitted", description: "Your idea was submitted for vetting." })
       router.push(tenant.features.sentPage ? `/submit/sent/${saved.id}` : `/submissions/${saved.id}`)
     } catch (error) {
       handleError(error)
@@ -466,6 +473,7 @@ export function ConversationalIntake({ modeToggle }: { modeToggle?: React.ReactN
                             {isLast && otherInputOpen && (
                               <form onSubmit={(e) => handleOtherSubmit(e, topic)} className="mt-3 flex items-end gap-2">
                                 <Textarea
+                                  id="intake-chat-input"
                                   value={chatInput}
                                   onChange={(e) => setChatInput(e.target.value)}
                                   placeholder="Type your own answer..."
@@ -535,7 +543,7 @@ export function ConversationalIntake({ modeToggle }: { modeToggle?: React.ReactN
                 gate={gate}
                 isSubmitting={isSubmitting}
                 onSubmit={handleSubmit}
-                onFixInChat={() => document.getElementById("intake-chat-log")?.focus()}
+                onFixInChat={focusChatInput}
               />
             ) : (
               <IntakeRecordPanel

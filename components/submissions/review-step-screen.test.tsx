@@ -135,12 +135,14 @@ describe("ES2 review step screen: the frame", () => {
     const el = render(<ReviewProcess {...withIdea} />)
     expect(el.textContent).toContain("Could they share one solution?")
     expect(el.textContent).toContain("BTS · this one")
+    expect(el.textContent).toContain("Sample profile data")
     // The classic guided process (no step handlers) draws the same section.
     const classic = render(<ReviewProcess {...{ ...withIdea, onSaveHighImpactAnswer: undefined, onSaveRmfAnswer: undefined }} />)
     expect(classic.textContent).toContain("Could they share one solution?")
     for (const t of [doc, dow, uspto]) {
       const other = render(<ReviewProcess {...{ ...withIdea, tenant: t }} />)
       expect(other.textContent).not.toContain("Could they share one solution?")
+      expect(other.textContent).not.toContain("Sample profile data")
     }
   })
 
@@ -320,7 +322,43 @@ describe("ES2 review step screen: the decision step", () => {
   })
 })
 
+describe("ES2 review step screen: Reject asks first (FIX-6)", () => {
+  const dialogButton = (text: string) => Array.from(document.querySelectorAll("button")).find((b) => b.textContent?.trim() === text)
+
+  it("Reject saves nothing until Confirm reject; the early button's words are shown", () => {
+    const onReject = vi.fn()
+    const el = render(<ReviewProcess {...props(es2, "disposition", { onReject })} />)
+    click(button(el, "Reject"))
+    expect(onReject).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain("Rejects the submission now — reversible until sign-off, the same as approving.")
+    click(dialogButton("Confirm reject")!)
+    expect(onReject).toHaveBeenCalledTimes(1)
+  })
+
+  it("Cancel leaves the record unchanged", () => {
+    const onReject = vi.fn()
+    const el = render(<ReviewProcess {...props(es2, "disposition", { onReject })} />)
+    click(button(el, "Reject"))
+    click(dialogButton("Cancel")!)
+    expect(onReject).not.toHaveBeenCalled()
+    expect(dialogButton("Confirm reject")).toBeUndefined()
+  })
+
+  it("Request info is unchanged: it acts at once", () => {
+    const onRequestInfo = vi.fn()
+    const el = render(<ReviewProcess {...props(es2, "disposition", { onRequestInfo })} />)
+    click(button(el, "Request info"))
+    expect(onRequestInfo).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe("ES2 review step screen: one step list", () => {
+  it("has the element 'Read the submission' scrolls to (#review-submission)", () => {
+    const el = render(<ReviewStepList steps={steps(false)} currentStepKey="high_impact" onNavigateStep={() => {}} tenant={es2} submission={submission} status="in_review" />)
+    expect(el.querySelector("#review-submission")).toBeTruthy()
+    expect(el.querySelector("#review-submission")?.textContent).toContain("The submission")
+  })
+
   const render2 = (hasCluster: boolean, current: ReviewStepKey = "high_impact") =>
     render(<ReviewStepList steps={steps(hasCluster)} currentStepKey={current} onNavigateStep={() => {}} tenant={es2} submission={submission} status="in_review" />)
 

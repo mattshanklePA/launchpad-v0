@@ -14,7 +14,7 @@ import { IntakeDetailsEditor } from "@/components/launchpad/intake-details-edito
 import { fieldLabel } from "@/components/launchpad/chat-panel"
 import { SectionTitle } from "@/components/cockpit"
 import { getBeforeYouSend, type BeforeYouSendBlank } from "@/lib/guidedSubmitGate"
-import type { GuidedSubmitGate } from "@/lib/guidedSubmitGate"
+import { withGuidedAliases, type GuidedSubmitGate } from "@/lib/guidedSubmitGate"
 import { tenantCopy } from "@/lib/tenant/copy"
 import { getTenant } from "@/lib/tenant"
 import type { FormData } from "@/lib/steps"
@@ -33,6 +33,8 @@ type Props = {
 }
 
 const PANEL = "min-w-0 rounded-lg border border-[var(--ks-line,#D6CEBE)] bg-white p-5"
+/** The form field the gate reads, and the guided draft that holds its text. */
+const GUIDED_DRAFT_FOR: Record<string, string> = { coreProblem: "problemDefinition", proposedSolution: "solutionSummary" }
 const BLANK_TOKEN = /(\[[^\][a-z]*[A-Z]{2}[^\][a-z]*\])/
 
 function fill(template: string, vars: Record<string, string>): string {
@@ -143,7 +145,9 @@ export function IntakeReadyCheckPanel({ formData, onFieldChange, gate, isSubmitt
   const before = getBeforeYouSend(formData, tenant)
   const ready = before.ready && gate.canSubmit
   const first = before.blanks[0]
-  const firstValue = first ? (formData[first.field as keyof FormData] as string | undefined) : undefined
+  // The gate reads a guided draft (problemDefinition, solutionSummary) as the form field it stands in for, so the text is read the same way here.
+  const aliased = withGuidedAliases(formData)
+  const firstValue = first ? (aliased[first.field as keyof FormData] as string | undefined) : undefined
 
   // The summary text: the description. If the first blank sits in another
   // field, that field's text is shown under its own label, so the blank is
@@ -163,8 +167,13 @@ export function IntakeReadyCheckPanel({ formData, onFieldChange, gate, isSubmitt
     const patch: Record<string, string> = {}
     // Every field holding this same text (a guided draft and the form field it
     // stands in for) is filled together, so the blank does not come back.
-    for (const [key, v] of Object.entries(formData)) {
-      if (typeof v === "string" && v === firstValue && v.includes(token)) patch[key] = replaceFirst(v, token, value)
+    for (const [key, v] of Object.entries(aliased)) {
+      if (typeof v === "string" && v === firstValue && v.includes(token)) {
+        // An aliased field that holds no text of its own is saved to the draft that holds it.
+        const own = formData[key as keyof FormData]
+        const target = own === v ? key : GUIDED_DRAFT_FOR[key] ?? key
+        patch[target] = replaceFirst(v, token, value)
+      }
     }
     if (Object.keys(patch).length) onFieldChange(patch as Partial<FormData>)
   }

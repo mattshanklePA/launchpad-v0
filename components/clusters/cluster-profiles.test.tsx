@@ -76,6 +76,13 @@ describe("ClusterProfiles (ES2)", () => {
     expect(el.textContent).not.toMatch(/es2-|KS-\d|anthropic|claude|openai|gpt|gemini/i)
   })
 
+  it("ES2: a 'Sample profile data' note sits under the heading", () => {
+    const el = render(<ClusterProfiles members={SUPPLIER} tenant={es2} />)
+    const note = el.querySelector('[data-testid="profile-sample"]')
+    expect(note?.textContent).toBe("Sample profile data")
+    expect(el.querySelector("h2")!.compareDocumentPosition(note!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it.each([
     ["uspto", uspto],
     ["doc", doc],

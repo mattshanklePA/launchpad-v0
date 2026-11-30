@@ -32,7 +32,7 @@ export default function SentPage() {
     let live = true
     getOfficeDecisionTime(sub.id)
       .then((r) => live && setTime(r.status === "refused" ? { status: "not-enough" } : r))
-      .catch(() => live && setTime({ status: "not-enough" }))
+      .catch(() => live && setTime({ status: "failed" }))
     return () => {
       live = false
     }

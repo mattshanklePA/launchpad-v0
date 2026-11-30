@@ -198,7 +198,12 @@ describe("Plumb reads it before you do (F7-4, #347)", () => {
     draftCall = () => new Promise(() => {})
     const el = await open("es2")
     const btn = Array.from(el.querySelectorAll("button")).find((b) => b.textContent === "Read the submission")!
+    // jsdom has no scrollIntoView; the target now exists, so the button really scrolls.
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
     await act(async () => btn.click())
+    expect(scroll).toHaveBeenCalled()
+    expect((scroll.mock.contexts[0] as Element).id).toBe("review-submission")
     expect(el.textContent).toContain("Plumb is reading this idea. Advice, not a gate.")
   })
 

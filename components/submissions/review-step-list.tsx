@@ -110,7 +110,7 @@ export function ReviewStepList({
         </ol>
       </section>
 
-      <section aria-label={copy.stepSubmissionTitle} className="flex flex-col gap-3 border border-[var(--ks-limestone-dark)] bg-white p-5">
+      <section id="review-submission" aria-label={copy.stepSubmissionTitle} className="flex flex-col gap-3 border border-[var(--ks-limestone-dark)] bg-white p-5">
         <SectionTitle title={copy.stepSubmissionTitle} />
         <div className="flex flex-wrap items-center gap-1.5">
           <StatusTag status={status} />

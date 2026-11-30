@@ -14,12 +14,14 @@ vi.mock("next/headers", () => ({
 
 type Row = { id: string; submitted_at: string; form_data: Record<string, unknown>; status: string | null; owner_email: string | null; business_unit: string | null; office: string | null }
 let rows: Row[] = []
+let failList = false
 vi.mock("@/lib/supabaseClient", () => ({
   getSupabaseAdmin: () => ({
     from: () => ({
       select: () => ({
         eq: (_c: string, id: string) => ({ limit: async () => ({ data: rows.filter((r) => r.id === id), error: null }) }),
-        order: () => ({ range: async (from: number, to: number) => ({ data: rows.slice(from, to + 1), error: null }) }),
+        order: () => ({ range: async (from: number, to: number) =>
+          failList ? { data: null, error: new Error("read failed") } : { data: rows.slice(from, to + 1), error: null } }),
       }),
     }),
   }),
@@ -53,6 +55,7 @@ beforeEach(() => {
   process.env.KEYSTONE_SESSION_SECRET = "actions-secret-actions-secret"
   jar = as("submitter", { email: "me@x.gov", businessUnit: "patents" })
   rows = [mine()]
+  failList = false
 })
 
 describe("getOfficeDecisionTime", () => {
@@ -91,6 +94,14 @@ describe("getOfficeDecisionTime", () => {
 
   it("gives an unknown id the same refusal", async () => {
     expect(await getOfficeDecisionTime("nope")).toEqual({ status: "refused" })
+  })
+
+  it("returns failed, not not-enough, when the read throws", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
+    failList = true
+    const r = await getOfficeDecisionTime("mine")
+    spy.mockRestore()
+    expect(r).toEqual({ status: "failed" })
   })
 
   it("rejects a call with no session", async () => {

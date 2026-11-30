@@ -12,6 +12,7 @@ import { useRef, useState, type ReactNode } from "react"
 import { AlertTriangle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { PlumbMark } from "@/components/branding/plumb-mark"
 import { PlumbClusterRecommendation } from "@/components/clusters/plumb-cluster-recommendation"
 import { ClusterMembers } from "@/components/clusters/cluster-members"
@@ -288,6 +289,7 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
 
   const copy = tenantCopy(tenant)
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null)
+  const [confirmReject, setConfirmReject] = useState(false)
   const saveFieldsRef = useRef<(() => Promise<void>) | null>(null)
 
   const current = steps.find((s) => s.key === currentStepKey) ?? steps[0]
@@ -443,8 +445,27 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
             neutralUntilChosen
             onApprove={onApprove}
             onRequestInfo={onRequestInfo}
-            onReject={onReject}
+            onReject={() => setConfirmReject(true)}
           />
+          {/* Same words as the early Reject button; nothing saves until the reviewer confirms. */}
+          <Dialog open={confirmReject} onOpenChange={setConfirmReject}>
+            <DialogContent className="max-w-md">
+              <DialogHeader>
+                <DialogTitle>Reject</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">Rejects the submission now — reversible until sign-off, the same as approving.</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button variant="destructive" size="sm" disabled={busy} onClick={() => { onReject(); setConfirmReject(false) }}>
+                    Confirm reject
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => setConfirmReject(false)}>
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
           {blockReason && (
             <p className="m-0 flex flex-wrap items-center gap-1.5 text-[13px] text-attention-foreground">
               <AlertTriangle className="h-3.5 w-3.5 flex-none" aria-hidden="true" />

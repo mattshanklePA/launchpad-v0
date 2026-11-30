@@ -56,6 +56,11 @@ export function ClusterProfiles({
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <SectionTitle title={copy.profileTitle} context={copy.profileContext} />
+      {copy.profileSample ? (
+        <p data-testid="profile-sample" className="m-0 text-[12px] italic text-[var(--ks-ink-700)]">
+          {copy.profileSample}
+        </p>
+      ) : null}
       <div
         data-profile-scroll=""
         role="region"
