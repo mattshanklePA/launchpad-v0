@@ -43,6 +43,7 @@ import { PlumbMark } from "@/components/branding/plumb-mark"
 import { fieldLabel } from "@/components/launchpad/chat-panel"
 import { IntakeRecordPanel } from "@/components/launchpad/intake-record-panel"
 import { IntakeReadyCheckPanel } from "@/components/launchpad/intake-ready-check"
+import type { ReuseChange } from "@/components/launchpad/similar-work"
 import { getFormConfig } from "@/lib/formConfig"
 import { getTenant } from "@/lib/tenant"
 import { saveSubmission } from "@/lib/submissions"
@@ -133,6 +134,8 @@ export function ConversationalIntake({ modeToggle }: { modeToggle?: React.ReactN
   const [submitted, setSubmitted] = useState(false)
 
   const gate = getGuidedSubmitGate(formData, tenant)
+  // F9-2b (#372): the answer about similar work, from the ready check panel (ES2).
+  const reuseRef = useRef<ReuseChange>({ sent: null, blocking: false })
 
   const startedTopics = useRef<Set<IntakeTopicId>>(new Set())
   const reviewAnnounced = useRef(false)
@@ -257,6 +260,10 @@ export function ConversationalIntake({ modeToggle }: { modeToggle?: React.ReactN
       toast({ variant: "destructive", title: `${tenant.assistantName} can't submit this yet`, description: current.message })
       return
     }
+    if (reuseRef.current.blocking) {
+      toast({ variant: "destructive", title: `${tenant.assistantName} can't submit this yet`, description: tenantCopy(tenant).alreadyHaveRow })
+      return
+    }
     setIsSubmitting(true)
     try {
       // `findings` comes back under its own name from the action and is stored
@@ -265,6 +272,8 @@ export function ConversationalIntake({ modeToggle }: { modeToggle?: React.ReactN
       const aliased = withGuidedAliases(formData)
       const { findings, ...readiness } = await assessReadiness(aliased, getFormConfig().enabled)
       const finalData: FormData = { ...aliased, ...readiness, readinessFindings: findings, intakeMode: "guided" }
+      // F9-2b: the choice, the text and the ids only; the server rebuilds the rest.
+      if (reuseRef.current.sent) (finalData as Record<string, unknown>).reuseCheck = reuseRef.current.sent
       // The AI quality verdict blocks here exactly as it does in form mode.
       const final = getSubmissionReadiness(finalData, tenant)
       if (!final.canSubmit) {
@@ -544,6 +553,7 @@ export function ConversationalIntake({ modeToggle }: { modeToggle?: React.ReactN
                 isSubmitting={isSubmitting}
                 onSubmit={handleSubmit}
                 onFixInChat={focusChatInput}
+                onReuseChange={(c) => { reuseRef.current = c }}
               />
             ) : (
               <IntakeRecordPanel

@@ -305,6 +305,19 @@ export type TenantCopy = {
   sentToastTitle: string  // ES2 only: toast title after a guided idea is sent; empty keeps the default
   profileSample: string  // ES2 only: note under the profile table heading
   sentMissing: string  // shown if the saved record is not in the signed-in list
+  // F9-2b (#372): "Something similar may already exist" in guided intake. Read only where `features.alreadyHave` is on (ES2); empty elsewhere.
+  alreadyHaveTitle: string  // panel title
+  alreadyHaveSample: string  // small line under the panel title
+  alreadyHaveOwnedBy: string  // "{office}" = program office
+  alreadyHaveWhatItDoes: string  // tool matches only
+  alreadyHaveQuestion: string  // question over the three choices
+  alreadyHaveUseThat: string  // choice
+  alreadyHaveDifferent: string  // choice
+  alreadyHaveNotSure: string  // choice
+  alreadyHaveHow: string  // required box label
+  alreadyHaveRow: string  // extra row in Before you send
+  alreadyHaveNone: string  // no matches
+  alreadyHaveCouldNot: string  // read failed
   // F7-2 (#345): inventory fields where the reviewer decides. Read only where `features.reviewerDecides` is on; empty elsewhere.
   fieldsSuggests: string  // "{assistant}" suggests: (label before the suggestion)
   fieldsUse: string  // button that puts the suggestion in the field

@@ -6,7 +6,7 @@
 // for the first bracketed blank) and "Before you send" (the F6-1 list). The
 // send button calls the same submit handler, which checks the gate again.
 
-import { useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -15,6 +15,8 @@ import { fieldLabel } from "@/components/launchpad/chat-panel"
 import { SectionTitle } from "@/components/cockpit"
 import { getBeforeYouSend, type BeforeYouSendBlank } from "@/lib/guidedSubmitGate"
 import { withGuidedAliases, type GuidedSubmitGate } from "@/lib/guidedSubmitGate"
+import { SimilarWorkPanel, reuseIsDone, useSimilarWork, type ReuseChange } from "@/components/launchpad/similar-work"
+import type { ReuseChoice } from "@/lib/reuseCheck"
 import { tenantCopy } from "@/lib/tenant/copy"
 import { getTenant } from "@/lib/tenant"
 import type { FormData } from "@/lib/steps"
@@ -30,6 +32,8 @@ type Props = {
   onFixInChat: (field: string) => void
   /** The assistant's suggested fill for a blank, when it has one. */
   guessFor?: (blank: BeforeYouSendBlank, token: string) => string | undefined
+  /** F9-2b: the choice about similar work (choice, text, ids only) and whether it still blocks Send. */
+  onReuseChange?: (change: ReuseChange) => void
 }
 
 const PANEL = "min-w-0 rounded-lg border border-[var(--ks-line,#D6CEBE)] bg-white p-5"
@@ -139,10 +143,38 @@ function Mark({ done }: { done: boolean }): ReactNode {
   )
 }
 
-export function IntakeReadyCheckPanel({ formData, onFieldChange, gate, isSubmitting, onSubmit, onFixInChat, guessFor }: Props) {
+export function IntakeReadyCheckPanel({ formData, onFieldChange, gate, isSubmitting, onSubmit, onFixInChat, guessFor, onReuseChange }: Props) {
   const tenant = getTenant()
   const copy = tenantCopy(tenant)
-  const before = getBeforeYouSend(formData, tenant)
+  const base = getBeforeYouSend(formData, tenant)
+
+  // F9-2b (#372): similar work. ES2 only; a missing setting means off.
+  const similarOn = tenant.features.alreadyHave === true
+  const similar = useSimilarWork(similarOn, formData.useCaseTitle, formData.useCaseDescription)
+  const [choice, setChoice] = useState<ReuseChoice | null>(null)
+  const [differenceText, setDifferenceText] = useState("")
+  const matches = similar.status === "ok" ? similar.matches : []
+  const reuseDone = reuseIsDone(choice, differenceText)
+  const blocking = matches.length > 0 && !reuseDone
+  const ids = matches.map((m) => m.id).join("|")
+  const before = (() => {
+    if (matches.length === 0) return base
+    const rows: Array<{ id: string; label: string; done: boolean; fixField?: string }> = [...base.rows, { id: "reuse", label: copy.alreadyHaveRow, done: reuseDone }]
+    const left = rows.filter((r) => !r.done)
+    const ready = left.length === 0 && base.ready
+    const summary = ready
+      ? "Ready to send"
+      : `${left.length} ${left.length === 1 ? "thing" : "things"} left: ${left.map((r) => r.label.toLowerCase()).join(", ")}.`
+    return { ...base, rows, ready, summary }
+  })()
+  useEffect(() => {
+    if (!similarOn || !onReuseChange) return
+    const sent = matches.length > 0 && choice
+      ? { choice, ids: ids.split("|"), ...(choice === "mine_different" ? { differenceText: differenceText.trim() } : {}) }
+      : null
+    onReuseChange({ sent, blocking })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [similarOn, ids, choice, differenceText, blocking])
   const ready = before.ready && gate.canSubmit
   const first = before.blanks[0]
   // The gate reads a guided draft (problemDefinition, solutionSummary) as the form field it stands in for, so the text is read the same way here.
@@ -210,6 +242,18 @@ export function IntakeReadyCheckPanel({ formData, onFieldChange, gate, isSubmitt
           <IntakeDetailsEditor formData={formData} onFieldChange={onFieldChange} />
         </div>
       </section>
+
+      {similarOn ? (
+        <SimilarWorkPanel
+          state={similar}
+          copy={copy}
+          tenant={tenant}
+          choice={choice}
+          text={differenceText}
+          onChoice={setChoice}
+          onText={setDifferenceText}
+        />
+      ) : null}
 
       <section className={PANEL} aria-label={copy.readyBeforeTitle}>
         <SectionTitle title={copy.readyBeforeTitle} />
