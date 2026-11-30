@@ -231,7 +231,7 @@ Use the submitter's own words. Never invent facts, figures, program names, or do
 
   // F9-1 (#370): sample tools already in use, for "Do we already have this?".
   // Generic wording only, and sample data, never a statement about a real
-  // program or tool. Not read anywhere until F9-2b turns `features.alreadyHave` on.
+  // program or tool. Read only where `features.alreadyHave` is on (ES2).
   toolsInUse: [
     { id: "tool-closeout-checker", name: "Contract file closeout checker", office: "atr", program: "acws", since: "2026-06",
       whatItDoes: "Compares a contract file with the closeout checklist and lists what is missing or unsigned.",
@@ -442,6 +442,19 @@ Use the submitter's own words. Never invent facts, figures, program names, or do
     readyFix: "Fix",
     readySendLabel: "Send for review",
     readySendingLabel: "Sending...",
+    // F9-2b (#372): the similar-work panel in guided intake.
+    alreadyHaveTitle: "Something similar may already exist",
+    alreadyHaveSample: "Tools shown are sample data.",
+    alreadyHaveOwnedBy: "Owned by {office}",
+    alreadyHaveWhatItDoes: "What it does: {sentence}",
+    alreadyHaveQuestion: "What do you want to do?",
+    alreadyHaveUseThat: "Use that instead. Your idea goes to the reviewer as a request to reuse it.",
+    alreadyHaveDifferent: "Mine is different.",
+    alreadyHaveNotSure: "Not sure. Let the reviewer decide.",
+    alreadyHaveHow: "How is it different?",
+    alreadyHaveRow: "You said what to do about similar work",
+    alreadyHaveNone: "Nothing similar found in approved ideas or tools in use.",
+    alreadyHaveCouldNot: "Could not check for similar work. You can still send your idea.",
     // F6-3 (#343): the page after an idea is sent.
     sentThanks: "Thank you. Your idea is in.",
     sentTag: "Sent for review",
@@ -551,5 +564,7 @@ Use the submitter's own words. Never invent facts, figures, program names, or do
     reviewerDecides: true,
     // F8-1 (#353): program profiles for the "could they share?" comparison. ES2 only.
     programProfiles: true,
+    // F9-2b (#372): "Something similar may already exist" in guided intake. ES2 only.
+    alreadyHave: true,
   },
 }

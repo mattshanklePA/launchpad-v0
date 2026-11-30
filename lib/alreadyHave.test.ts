@@ -154,8 +154,8 @@ describe("ES2 sample tools", () => {
     }
   })
 
-  it("leaves the alreadyHave setting off", () => {
-    expect(es2.features.alreadyHave).toBeUndefined()
+  it("F9-2b turns the alreadyHave setting on for ES2 only", () => {
+    expect(es2.features.alreadyHave).toBe(true)
   })
 
   it("uses no product, vendor, cloud brand or AI model names", () => {
