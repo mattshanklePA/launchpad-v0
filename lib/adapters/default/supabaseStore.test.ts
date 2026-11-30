@@ -35,13 +35,23 @@ describe("supabaseStore.saveSubmission — cache", () => {
     expect(supabaseStore.getSubmissions().map((s) => s.id)).toContain("old")
   })
 
-  it("does not cache a record the server rejected", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, json: async () => ({}) }))
+  // FIX-8 (#384): a failed server write used to be logged and then returned as if
+  // it had saved, so the form cleared the draft and opened a sent page for an idea
+  // that was never stored. It must throw so the caller can keep the draft.
+  it("throws, and caches nothing, when the server rejects the write", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({}) }))
     vi.spyOn(console, "error").mockImplementation(() => {})
 
-    const saved = await supabaseStore.saveSubmission(idea)
+    await expect(supabaseStore.saveSubmission(idea)).rejects.toThrow()
+    expect(supabaseStore.getSubmissions()).toHaveLength(0)
+  })
 
-    expect(supabaseStore.getSubmissions().find((s) => s.id === saved.id)).toBeUndefined()
+  it("throws, and caches nothing, when the request itself fails", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")))
+    vi.spyOn(console, "error").mockImplementation(() => {})
+
+    await expect(supabaseStore.saveSubmission(idea)).rejects.toThrow()
+    expect(supabaseStore.getSubmissions()).toHaveLength(0)
   })
 })
 

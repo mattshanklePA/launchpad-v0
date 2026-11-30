@@ -9,7 +9,11 @@ const setCurrentStep = vi.fn()
 const setFormData = vi.fn()
 const mockUseForm = vi.fn()
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
+const push = vi.fn()
+const toast = vi.fn()
+const resetForm = vi.fn()
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: vi.fn() }) }))
+vi.mock("@/components/ui/use-toast", () => ({ useToast: () => ({ toast }) }))
 vi.mock("@/context/form-context", () => ({
   useForm: () => mockUseForm(),
 }))
@@ -190,5 +194,35 @@ describe("Step10ReviewSubmit — vetting readiness + submit gate (RD-2)", () => 
     click(step2Expand)
 
     expect(el.textContent).toContain("Contract closeout files are checked by hand.")
+  })
+})
+
+// FIX-8 (#384): a send the server did not store must say so and keep the draft.
+describe("Step10ReviewSubmit — failed send", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    push.mockReset()
+    toast.mockReset()
+    resetForm.mockReset()
+  })
+
+  it("shows a failure line, keeps the draft and stays put when the server write fails", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({}) }))
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const formData = { ...COMPLETE, readinessScore: "ready" as const }
+    mockUseForm.mockReturnValue({ formData, setCurrentStep, setFormData, resetForm })
+    const el = render(<Step10ReviewSubmit />)
+
+    await act(async () => {
+      buttonNamed(el, "Submit for Vetting").dispatchEvent(new MouseEvent("click", { bubbles: true }))
+    })
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 600))
+    })
+
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive", title: "Submission failed" }))
+    expect(resetForm).not.toHaveBeenCalled()
+    expect(push).not.toHaveBeenCalled()
+    expect(setCurrentStep).not.toHaveBeenCalled()
   })
 })
