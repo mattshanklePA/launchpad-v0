@@ -21,6 +21,7 @@ import { ClusterDecision } from "@/components/clusters/cluster-decision"
 import { GovernanceCapturePanel } from "@/components/submissions/governance-capture-panel"
 import { DispositionControls } from "@/components/submissions/disposition-controls"
 import { SectionTitle, SquareTag } from "@/components/cockpit"
+import { SimilarWorkAtIntake } from "@/components/submissions/similar-work-at-intake"
 import type { ReviewProcessProps } from "@/components/submissions/review-process"
 import { tenantCopy } from "@/lib/tenant/copy"
 import { NONE_YET, readReviewerStep } from "@/lib/reviewerDecision"
@@ -505,6 +506,7 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
           {attentionLine}
         </p>
       ) : null}
+      <SimilarWorkAtIntake formData={submission.formData} tenant={tenant} />
       {body}
       {reading && onSkipToSteps ? (
         <div className="flex flex-wrap items-center gap-4 border border-[var(--ks-limestone-dark)] bg-white p-4">

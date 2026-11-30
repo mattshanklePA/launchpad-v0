@@ -271,6 +271,13 @@ export const DEFAULT_COPY: TenantCopy = {
   alreadyHaveRow: "",
   alreadyHaveNone: "",
   alreadyHaveCouldNot: "",
+  // F9-3 (#373): empty here; only ES2 renders the read-only section, its words are in es2.ts.
+  alreadyHaveSectionTitle: "",
+  alreadyHaveChose: "",
+  alreadyHaveChoseUseThat: "",
+  alreadyHaveChoseDifferent: "",
+  alreadyHaveChoseNotSure: "",
+  alreadyHaveNotChecked: "",
   // F7-2 (#345): empty here; only ES2 (features.reviewerDecides) renders the suggestion beside each field, its words are in es2.ts.
   fieldsSuggests: "",
   fieldsUse: "",
