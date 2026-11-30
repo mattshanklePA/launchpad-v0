@@ -30,6 +30,19 @@ export type ProgramProfile = {
   mainData: string   // its main data
   owner: string      // who owns it
 }
+// F9-1 (#370): a tool the portfolio already runs, checked against a new idea.
+// `office` is a `unit.options` value; `program` is an `offices` value under it.
+// `since` is a month, "YYYY-MM". `matchWords` are plain words an idea about the
+// same job would use. Sample data in generic words, never a real program or product.
+export type ToolInUse = {
+  id: string
+  name: string
+  office: string
+  program?: string
+  since: string
+  whatItDoes: string  // one plain sentence
+  matchWords: string[]
+}
 export type UnitOption = { value: string; label: string; offices?: OfficeOption[]; focusAreas?: FocusArea[] }
 
 // One illustrative row in the public landing page's Command Center preview.
@@ -503,6 +516,10 @@ export type TenantConfig = {
   // F8-1 (#353): sample program profiles for the "could they share?" comparison.
   // Read only where `features.programProfiles` is on (ES2). Missing means none.
   programProfiles?: ProgramProfile[]
+
+  // F9-1 (#370): tools already in use, for the "Do we already have this?" check.
+  // Read only where `features.alreadyHave` is on. Missing means none.
+  toolsInUse?: ToolInUse[]
 
   // Per-tenant feature toggles
   features: Record<string, boolean>

@@ -229,6 +229,36 @@ Use the submitter's own words. Never invent facts, figures, program names, or do
     ],
   },
 
+  // F9-1 (#370): sample tools already in use, for "Do we already have this?".
+  // Generic wording only, and sample data, never a statement about a real
+  // program or tool. Not read anywhere until F9-2b turns `features.alreadyHave` on.
+  toolsInUse: [
+    { id: "tool-closeout-checker", name: "Contract file closeout checker", office: "atr", program: "acws", since: "2026-06",
+      whatItDoes: "Compares a contract file with the closeout checklist and lists what is missing or unsigned.",
+      matchWords: ["closeout", "checklist", "missing", "unsigned", "incomplete"] },
+    { id: "tool-course-catalog", name: "Course catalog and lesson finder", office: "atr", program: "atis", since: "2026-03",
+      whatItDoes: "Lets staff search courses and lessons by topic and see which ones are current.",
+      matchWords: ["course", "lesson", "curriculum", "catalog", "instructor"] },
+    { id: "tool-roster-validator", name: "Personnel roster validator", office: "hrfm", since: "2025-11",
+      whatItDoes: "Flags roster entries with a missing position, a duplicate person or a conflicting assignment.",
+      matchWords: ["roster", "personnel", "position", "assignment", "billet"] },
+    { id: "tool-payment-reconciler", name: "Invoice and payment reconciler", office: "logfin", since: "2026-01",
+      whatItDoes: "Matches invoices to payments and obligations and lists the ones that do not agree.",
+      matchWords: ["invoice", "payment", "reconcile", "ledger", "obligation"] },
+    { id: "tool-requisition-tracker", name: "Requisition and shipment tracker", office: "logfin", since: "2025-09",
+      whatItDoes: "Shows where each requisition stands from request to delivery.",
+      matchWords: ["requisition", "shipment", "delivery", "backlog", "stock"] },
+    { id: "tool-ticket-router", name: "Service ticket router", office: "bts", since: "2026-02",
+      whatItDoes: "Sorts incoming support tickets by topic and sends each to the right queue.",
+      matchWords: ["ticket", "incident", "queue", "helpdesk", "routing"] },
+    { id: "tool-meeting-notes", name: "Meeting notes capture", office: "bts", since: "2026-04",
+      whatItDoes: "Records a meeting and writes down the actions people agreed to.",
+      matchWords: ["meeting", "transcript", "minutes", "recording", "attendee"] },
+    { id: "tool-migration-checker", name: "Data migration reconciliation check", office: "cerp", since: "2026-05",
+      whatItDoes: "Compares records before and after a move to the new system and lists the ones that changed.",
+      matchWords: ["migration", "legacy", "conversion", "mapping", "cutover"] },
+  ],
+
   // F8-1 (#353): sample profiles for the "could they share?" comparison. Generic
   // wording only, and sample data, never a statement about a real program. None
   // for cerp on purpose: the comparison shows it as having no profile.
