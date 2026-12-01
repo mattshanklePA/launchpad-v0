@@ -18,7 +18,6 @@
 import { usePersistentDisclosure } from "@/hooks/use-persistent-disclosure"
 import { useForm } from "@/context/form-context"
 import { Textarea } from "@/components/ui/textarea"
-import { FormTextarea } from "@/components/ui/form-textarea"
 import { Toggle } from "@/components/ui/toggle"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import TextareaAutosize from "react-textarea-autosize"
@@ -77,7 +76,7 @@ export function Step3ProblemAndUsers() {
       <StepCard>
         {isVisible("coreProblem") && (
           <Field label="Core Problem" htmlFor="coreProblem" required>
-            <FormTextarea
+            <Textarea
               id="coreProblem"
               value={formData.coreProblem}
               onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, coreProblem: v })) }}
@@ -179,7 +178,7 @@ export function Step3ProblemAndUsers() {
               <div className="mt-4 flex flex-col gap-5">
                 {isVisible("problemImpact") && (
                   <Field label="Why does this problem matter?" htmlFor="problemImpact">
-                    <FormTextarea
+                    <Textarea
                       id="problemImpact"
                       value={formData.problemImpact}
                       onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, problemImpact: v })) }}

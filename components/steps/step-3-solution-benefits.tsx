@@ -17,7 +17,6 @@ import { useState } from "react"
 import { usePersistentDisclosure } from "@/hooks/use-persistent-disclosure"
 import { useForm } from "@/context/form-context"
 import { Textarea } from "@/components/ui/textarea"
-import { FormTextarea } from "@/components/ui/form-textarea"
 import { Toggle } from "@/components/ui/toggle"
 import { AIdChatPanel } from "@/components/launchpad/chat-panel"
 import { X, ChevronDown, ChevronRight } from "lucide-react"
@@ -94,7 +93,7 @@ export function Step3SolutionBenefits() {
       <StepCard>
         {isVisible("proposedSolution") && (
           <Field label="Describe your proposed solution" htmlFor="proposedSolution" required>
-            <FormTextarea
+            <Textarea
               id="proposedSolution"
               value={formData.proposedSolution}
               onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, proposedSolution: v })) }}
@@ -132,7 +131,7 @@ export function Step3SolutionBenefits() {
 
             {isVisible("userValue") && (
               <Field label="What benefits will users gain?" htmlFor="userValue" required>
-                <FormTextarea
+                <Textarea
                   id="userValue"
                   value={formData.userValue}
                   onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, userValue: v })) }}
@@ -145,7 +144,7 @@ export function Step3SolutionBenefits() {
 
             {isVisible("businessValue") && (
               <Field label="What is the expected business impact?" htmlFor="businessValue" required>
-                <FormTextarea
+                <Textarea
                   id="businessValue"
                   value={formData.businessValue}
                   onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, businessValue: v })) }}
