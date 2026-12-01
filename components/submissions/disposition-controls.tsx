@@ -23,6 +23,9 @@ import type { SubmissionStatus } from "@/lib/reviewWorkflow"
 import { cn } from "@/lib/utils"
 
 type DispositionAction = "approve" | "reject"
+
+/** FIX-13: shown on Approve and Reject until a reason is written. */
+export const REASON_FIRST = "Write a one-line reason first"
 type DispositionVariant = "default" | "outline"
 
 /**
@@ -64,10 +67,13 @@ export function DispositionControls({
   blockReason,
   chipStyle,
   neutralUntilChosen,
+  reasonMissing,
   onApprove,
   onRequestInfo,
   onReject,
 }: {
+  /** FIX-13 (ES2): Approve and Reject wait for a one-line reason. */
+  reasonMissing?: boolean
   status: SubmissionStatus
   busy: boolean
   blockReason?: string
@@ -99,13 +105,13 @@ export function DispositionControls({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button variant={dispositionButtonVariant("approve", status, neutralUntilChosen)} onClick={onApprove} disabled={busy || !!blockReason} title={blockReason}>
+      <Button variant={dispositionButtonVariant("approve", status, neutralUntilChosen)} onClick={onApprove} disabled={busy || !!blockReason || !!reasonMissing} title={blockReason || (reasonMissing ? REASON_FIRST : undefined)}>
         <Check className="w-4 h-4 mr-1.5" />Approve
       </Button>
       <Button variant="outline" onClick={onRequestInfo} disabled={busy}>
         <MessageSquare className="w-4 h-4 mr-1.5" />Request info
       </Button>
-      <Button variant={dispositionButtonVariant("reject", status, neutralUntilChosen)} onClick={onReject} disabled={busy}>
+      <Button variant={dispositionButtonVariant("reject", status, neutralUntilChosen)} onClick={onReject} disabled={busy || !!reasonMissing} title={reasonMissing ? REASON_FIRST : undefined}>
         <X className="w-4 h-4 mr-1.5" />Reject
       </Button>
     </div>

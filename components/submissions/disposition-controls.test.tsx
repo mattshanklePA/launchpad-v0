@@ -211,3 +211,21 @@ describe("DispositionControls", () => {
     }
   })
 })
+
+describe("FIX-13: Approve and Reject wait for a reason", () => {
+  const buttons = (el: HTMLElement) => Object.fromEntries(Array.from(el.querySelectorAll("button")).map((b) => [b.textContent!.trim(), b as HTMLButtonElement]))
+  it("with no reason, Approve and Reject are off and Request info is on", () => {
+    const el = render(<DispositionControls status="in_review" busy={false} reasonMissing onApprove={() => {}} onRequestInfo={() => {}} onReject={() => {}} />)
+    const b = buttons(el)
+    expect(b["Approve"].disabled).toBe(true)
+    expect(b["Reject"].disabled).toBe(true)
+    expect(b["Request info"].disabled).toBe(false)
+    expect(b["Approve"].title).toBe("Write a one-line reason first")
+  })
+  it("with a reason (or the setting off), both work as before", () => {
+    const el = render(<DispositionControls status="in_review" busy={false} reasonMissing={false} onApprove={() => {}} onRequestInfo={() => {}} onReject={() => {}} />)
+    const b = buttons(el)
+    expect(b["Approve"].disabled).toBe(false)
+    expect(b["Reject"].disabled).toBe(false)
+  })
+})
