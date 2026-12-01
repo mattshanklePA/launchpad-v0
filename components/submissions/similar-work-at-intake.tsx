@@ -2,7 +2,7 @@
 // (`features.alreadyHave`); every other tenant gets nothing. Shows the titles
 // that were shown to the submitter, what the submitter chose and, when there is
 // one, the "how is it different" text. A record with no `reuseCheck` (form mode,
-// or sent before F9) says "Not checked at intake". Plain label and value style,
+// or sent before F9) says "No similar work was flagged at intake". Plain label and value style,
 // like the review mocks. No inputs, no buttons.
 
 import type { ReuseCheck } from "@/lib/reuseCheck"

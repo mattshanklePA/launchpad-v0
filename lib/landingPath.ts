@@ -12,3 +12,18 @@ export function landingPathFor(
 ): "/report" | "/home" {
   return tenant.features.portfolioReport && hasDepartmentTransparency(session) ? "/report" : "/home"
 }
+
+/**
+ * FIX-11: where to go after sign-in. A `next` that only points at the default
+ * page ("/", "/home", or none) gives way to the landing rule above, so an
+ * executive who was sent to sign in from /home still lands on the report.
+ * Any other `next` (a record, the Decision Center) is kept as it is.
+ */
+export function afterSignInPath(
+  next: string | null | undefined,
+  session: { role: string; businessUnit?: string } | null,
+  tenant: TenantConfig,
+): string {
+  if (!next || next === "/" || next === "/home") return landingPathFor(session, tenant)
+  return next
+}

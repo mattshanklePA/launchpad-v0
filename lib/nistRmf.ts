@@ -51,7 +51,11 @@ export const RMF_OVERALL_LABELS: Record<RmfRiskLevel, string> = {
   on_track: "On track",
   attention: "Needs attention",
   at_risk: "At risk",
-  unknown: "RMF unassessed",
+  // FIX-11: plain words on ES2 (read when shown, so the active site decides);
+  // every other site keeps "RMF unassessed".
+  get unknown() {
+    return getTenant().features.cockpitLook ? "Risk not assessed yet" : "RMF unassessed"
+  },
 }
 
 export const RMF_FUNCTION_STATUS_LABELS: Record<RmfFunctionStatus, string> = {
@@ -272,7 +276,9 @@ export function computeRmfProfile(fd: RmfInputs, tenant: TenantConfig = getTenan
     return {
       functions,
       overall: "unknown",
-      rationale: "Not enough has been submitted yet to assess this use case's RMF governance lifecycle.",
+      rationale: tenant.features.cockpitLook
+        ? "Not enough is filled in yet to judge the risk. A reviewer answers the risk questions."
+        : "Not enough has been submitted yet to assess this use case's RMF governance lifecycle.",
       flags,
     }
   }

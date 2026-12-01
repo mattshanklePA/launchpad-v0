@@ -397,7 +397,9 @@ function AdminPageInner() {
   const handleResetDemoData = async () => {
     if (
       !confirm(
-        `Reset all ${tenant.orgName} demo submissions to the golden demo state? This wipes and re-seeds every visitor's view and cannot be undone.`,
+        tenant.features.cockpitLook
+          ? "Delete every idea on this demo site and load the sample ideas again? Every visitor sees the change. This cannot be undone."
+          : `Reset all ${tenant.orgName} demo submissions to the golden demo state? This wipes and re-seeds every visitor's view and cannot be undone.`,
       )
     )
       return
@@ -428,7 +430,10 @@ function AdminPageInner() {
       await refetchSubmissions()
       toast({
         title: "Demo data reset",
-        description: `Restored ${json?.insertedCount ?? "the"} ${tenant.orgName} demo submission${json?.insertedCount === 1 ? "" : "s"} to the golden state.`,
+        // FIX-11: plain words on ES2; other sites unchanged.
+        description: tenant.features.cockpitLook
+          ? `${json?.insertedCount ?? "The"} sample idea${json?.insertedCount === 1 ? " is" : "s are"} back. Reload and check the count.`
+          : `Restored ${json?.insertedCount ?? "the"} ${tenant.orgName} demo submission${json?.insertedCount === 1 ? "" : "s"} to the golden state.`,
       })
     } catch (error) {
       toast({
@@ -1364,11 +1369,19 @@ function AdminPageInner() {
                       )}
                     </Button>
                   </div>
+                  {cockpit ? (
+                  <p className="text-xs text-muted-foreground">
+                    Reset Demo Data deletes every idea on this demo site and loads the sample ideas again. It also clears
+                    unsent drafts in each visitor&apos;s browser the next time they open the site. Clear All Submissions
+                    deletes every idea and loads nothing. Both change what every visitor sees, and neither can be undone.
+                  </p>
+                  ) : (
                   <p className="text-xs text-muted-foreground">
                     Reset Demo Data wipes the Supabase submissions table and re-inserts this tenant&apos;s deterministic
                     demo set, and clears unsubmitted drafts in every visitor&apos;s browser the next time they load the site. Clear All wipes everything with nothing re-seeded. Both actions affect what every
                     visitor to the demo site sees.
                   </p>
+                  )}
                 </CardContent>
               </Card>
             </div>

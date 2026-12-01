@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { landingPathFor } from "./landingPath"
+import { landingPathFor, afterSignInPath } from "./landingPath"
 import { es2 } from "./tenant/es2"
 import { doc } from "./tenant/doc"
 import { uspto } from "./tenant/uspto"
@@ -25,5 +25,20 @@ describe("landingPathFor (F5-3, #320)", () => {
   })
   it("sends no session to /home", () => {
     expect(landingPathFor(null, es2)).toBe("/home")
+  })
+})
+
+describe("afterSignInPath (FIX-11)", () => {
+  it("an ES2 executive sent to sign in from /home or / lands on the report", () => {
+    for (const next of ["/home", "/", null, undefined, ""]) expect(afterSignInPath(next, s("admin"), es2)).toBe("/report")
+  })
+  it("keeps any other next as it is", () => {
+    expect(afterSignInPath("/submissions/abc", s("admin"), es2)).toBe("/submissions/abc")
+    expect(afterSignInPath("/decisions", s("admin"), es2)).toBe("/decisions")
+  })
+  it("changes nothing on the other three sites or for other roles", () => {
+    for (const t of [doc, uspto, dow]) expect(afterSignInPath("/home", s("admin"), t)).toBe("/home")
+    expect(afterSignInPath("/home", s("submitter"), es2)).toBe("/home")
+    expect(afterSignInPath("/home", s("reviewer"), es2)).toBe("/home")
   })
 })

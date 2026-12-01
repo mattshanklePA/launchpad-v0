@@ -436,7 +436,7 @@ export function GovernanceCapturePanel({
 
       <div className="pt-2 border-t">
         {decides && (
-          <p className="mb-2 text-xs text-muted-foreground">{copy.fieldsLeftEmpty.replace("{count}", String(emptyCount))}</p>
+          <p className="mb-2 text-xs text-muted-foreground">{copy.fieldsLeftEmpty.replace("{count}", String(emptyCount)).replace(/^1 fields /, "1 field ")}</p>
         )}
         <Button size="sm" disabled={busy || (decides ? false : drafting || !draft)} onClick={save}>
           <Check className="w-3.5 h-3.5 mr-1.5" />

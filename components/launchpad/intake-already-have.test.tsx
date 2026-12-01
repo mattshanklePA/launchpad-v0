@@ -152,7 +152,7 @@ describe("F9-2b similar-work panel (ES2)", () => {
   it("no matches: the Nothing similar line, no extra row", async () => {
     checkAlreadyHave.mockResolvedValue([])
     const el = await render(panel(complete))
-    expect(el.textContent).toContain("Nothing similar found in approved ideas or tools in use.")
+    expect(el.textContent).toContain("Nothing similar found.")
     expect(rows(el).some((r) => r.includes(ROW))).toBe(false)
     expect(radios(el)).toHaveLength(0)
     expect(send(el).disabled).toBe(false)

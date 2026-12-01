@@ -57,7 +57,8 @@ describe("overlap group", () => {
     )
     expect(el.querySelectorAll('[data-cockpit="header-band"]').length).toBe(1)
     expect(el.querySelector("h1")?.textContent).toBe("Two ideas, one problem")
-    expect(el.querySelector('[data-band="eyebrow"]')?.textContent).toMatch(/ · \d+% MATCH$/)
+    // FIX-11: no match percentage on ES2.
+    expect(el.querySelector('[data-band="eyebrow"]')?.textContent).not.toMatch(/MATCH/)
   })
 
   it("doc: the old cards and header, no table or band", () => {
