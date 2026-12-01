@@ -47,6 +47,14 @@ function Probe() {
 }
 
 describe("useIntakeModePreference", () => {
+  // FIX-12: these pin the remembered-choice behavior, which is every site but ES2 (ES2 opens form first; tested below).
+  const prevTenant = process.env.NEXT_PUBLIC_TENANT
+  beforeEach(() => { process.env.NEXT_PUBLIC_TENANT = "doc" })
+  afterEach(() => {
+    if (prevTenant === undefined) delete process.env.NEXT_PUBLIC_TENANT
+    else process.env.NEXT_PUBLIC_TENANT = prevTenant
+  })
+
   it("defaults a brand-new submitter to guided with no stored preference", () => {
     setSession("user-1")
     const el = render(<Probe />)
