@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import { useForm } from "@/context/form-context"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { FormTextarea } from "@/components/ui/form-textarea"
 import { Button } from "@/components/ui/button"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
@@ -120,7 +121,7 @@ export function Step2UseCaseOverview() {
       </Field>
 
       <Field label="Idea Summary" htmlFor="useCaseDescription" required>
-        <Textarea
+        <FormTextarea
           id="useCaseDescription"
           value={formData.useCaseDescription}
           onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, useCaseDescription: v })) }}

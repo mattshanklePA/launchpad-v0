@@ -17,6 +17,7 @@
 
 import { useForm } from "@/context/form-context"
 import { Textarea } from "@/components/ui/textarea"
+import { FormTextarea } from "@/components/ui/form-textarea"
 import { AIdChatPanel } from "@/components/launchpad/chat-panel"
 import { useFieldVisibility } from "@/lib/formConfig"
 import { Field, StepCard } from "./step-frame"
@@ -38,7 +39,7 @@ export function Step4TechnicalConstraints() {
             htmlFor="dependencies"
             hint="Quick notes only: dependencies, blockers, or integration realities we should know about. No need to self-assess feasibility or security; reviewers cover that during vetting."
           >
-            <Textarea
+            <FormTextarea
               id="dependencies"
               value={formData.dependencies}
               onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, dependencies: v })) }}
