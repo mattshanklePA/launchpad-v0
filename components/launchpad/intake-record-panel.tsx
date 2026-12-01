@@ -246,7 +246,7 @@ export function IntakeRecordPanel({ formData, onFieldChange, gate, isSubmitting,
                   <Textarea
                     id={`benefits-${key}`}
                     value={benefitsDraft[key]}
-                    onChange={(e) => setBenefitsDraft((prev) => ({ ...prev, [key]: e.target.value }))}
+                    onChange={(e) => { const v = e.target.value; setBenefitsDraft((prev) => ({ ...prev, [key]: v })) }}
                     rows={2}
                   />
                 </div>

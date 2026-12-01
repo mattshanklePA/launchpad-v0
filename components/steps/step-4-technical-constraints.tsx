@@ -41,7 +41,7 @@ export function Step4TechnicalConstraints() {
             <Textarea
               id="dependencies"
               value={formData.dependencies}
-              onChange={(e) => setFormData((prev) => ({ ...prev, dependencies: e.target.value }))}
+              onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, dependencies: v })) }}
               placeholder="e.g., access to authoritative data, integration with existing systems, ATO timeline... (optional)"
               rows={5}
               className="text-[15px]"

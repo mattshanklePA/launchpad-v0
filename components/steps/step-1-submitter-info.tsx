@@ -32,7 +32,7 @@ export function Step1SubmitterInfo() {
             <Input
               id="submitterName"
               value={formData.submitterName}
-              onChange={(e) => setFormData((prev) => ({ ...prev, submitterName: e.target.value }))}
+              onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, submitterName: v })) }}
               placeholder="e.g., Jane Doe"
             />
           </Field>
@@ -43,7 +43,7 @@ export function Step1SubmitterInfo() {
               id="submitterEmail"
               type="email"
               value={formData.submitterEmail}
-              onChange={(e) => setFormData((prev) => ({ ...prev, submitterEmail: e.target.value }))}
+              onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, submitterEmail: v })) }}
               // Same defect as the sponsor field below, one row up: a hardcoded
               // army.mil address on every non-DoW instance (ES2-11).
               placeholder={`e.g., ${getTenant().loginEmailPlaceholder}`}
@@ -135,7 +135,7 @@ export function Step1SubmitterInfo() {
                 <Input
                   id="sponsorName"
                   value={formData.sponsorName}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, sponsorName: e.target.value }))}
+                  onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, sponsorName: v })) }}
                   placeholder="e.g., Jonathan Smith"
                 />
               </Field>
@@ -145,7 +145,7 @@ export function Step1SubmitterInfo() {
                 <Input
                   id="sponsorRole"
                   value={formData.sponsorRole}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, sponsorRole: e.target.value }))}
+                  onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, sponsorRole: v })) }}
                   placeholder="e.g., Director of Operations"
                 />
               </Field>
@@ -156,7 +156,7 @@ export function Step1SubmitterInfo() {
                   id="sponsorEmail"
                   type="email"
                   value={formData.sponsorEmail}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, sponsorEmail: e.target.value }))}
+                  onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, sponsorEmail: v })) }}
                   // Reuses the tenant's own example address (#186) rather than
                   // hardcoding one org's domain on every other org's screen.
                   placeholder={`e.g., ${getTenant().loginEmailPlaceholder}`}

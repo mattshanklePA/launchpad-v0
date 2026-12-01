@@ -32,7 +32,7 @@ export function Step6BusinessValue() {
             <Textarea
               id="businessValue"
               value={formData.businessValue}
-              onChange={(e) => setFormData((prev) => ({ ...prev, businessValue: e.target.value }))}
+              onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, businessValue: v })) }}
               placeholder="Describe the impact on the agency."
               rows={4}
             />
@@ -81,7 +81,7 @@ export function Step6BusinessValue() {
             <TextareaAutosize
               id="businessValueSummary"
               value={formData.businessValueSummary || ""}
-              onChange={(e) => setFormData((prev) => ({ ...prev, businessValueSummary: e.target.value }))}
+              onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, businessValueSummary: v })) }}
               placeholder="AI-generated summary will appear here..."
               minRows={4}
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-base"

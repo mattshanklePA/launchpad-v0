@@ -66,7 +66,7 @@ export function Step3TargetUser() {
               <TextareaAutosize
                 id="painPoints"
                 value={formData.painPoints}
-                onChange={(e) => setFormData((prev) => ({ ...prev, painPoints: e.target.value }))}
+                onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, painPoints: v })) }}
                 placeholder="Describe the key pain points your users are experiencing..."
                 minRows={3}
                 className="w-full rounded-md border border-input bg-background px-3 py-2 text-base"
@@ -77,7 +77,7 @@ export function Step3TargetUser() {
               <TextareaAutosize
                 id="targetUserContext"
                 value={formData.targetUserContext}
-                onChange={(e) => setFormData((prev) => ({ ...prev, targetUserContext: e.target.value }))}
+                onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, targetUserContext: v })) }}
                 placeholder="Add more details here..."
                 minRows={3}
                 className="w-full rounded-md border border-input bg-background px-3 py-2 text-base"
@@ -94,7 +94,7 @@ export function Step3TargetUser() {
               <TextareaAutosize
                 id="targetUserSummary"
                 value={formData.targetUserSummary}
-                onChange={(e) => setFormData((prev) => ({ ...prev, targetUserSummary: e.target.value }))}
+                onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, targetUserSummary: v })) }}
                 placeholder="AI-generated summary will appear here..."
                 minRows={4}
                 className="w-full rounded-md border border-input bg-background px-3 py-2 text-base"

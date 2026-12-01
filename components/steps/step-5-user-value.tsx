@@ -32,7 +32,7 @@ export function Step5UserValue() {
             <Textarea
               id="userValue"
               value={formData.userValue}
-              onChange={(e) => setFormData((prev) => ({ ...prev, userValue: e.target.value }))}
+              onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, userValue: v })) }}
               placeholder="Describe the primary benefits for the end user."
               rows={4}
             />
@@ -81,7 +81,7 @@ export function Step5UserValue() {
             <TextareaAutosize
               id="userValueSummary"
               value={formData.userValueSummary || ""}
-              onChange={(e) => setFormData((prev) => ({ ...prev, userValueSummary: e.target.value }))}
+              onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, userValueSummary: v })) }}
               placeholder="AI-generated summary will appear here..."
               minRows={4}
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-base"

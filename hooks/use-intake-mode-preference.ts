@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { getSession } from "@/lib/auth"
 import { scopedDraftKey } from "@/lib/draftStorage"
+import { getTenant } from "@/lib/tenant"
 
 export type IntakeMode = "guided" | "form"
 
@@ -22,10 +23,14 @@ export function useIntakeModePreference(): {
   hasStoredPreference: boolean
   setMode: (mode: IntakeMode) => void
 } {
-  const [mode, setModeState] = useState<IntakeMode>("guided")
+  // FIX-12: where the site sets `features.formFirst` (ES2), every visit opens
+  // "As a form", whatever was chosen last time. Elsewhere, as before.
+  const formFirst = getTenant().features.formFirst === true
+  const [mode, setModeState] = useState<IntakeMode>(formFirst ? "form" : "guided")
   const [hasStoredPreference, setHasStoredPreference] = useState(false)
 
   useEffect(() => {
+    if (formFirst) return
     try {
       const stored = localStorage.getItem(storageKey())
       if (stored === "guided" || stored === "form") {
