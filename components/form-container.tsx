@@ -3,7 +3,7 @@
 import { useEffect } from "react"
 import type React from "react"
 import { useForm } from "@/context/form-context"
-import { AnimatePresence, motion } from "framer-motion"
+import { motion } from "framer-motion"
 import { StepHeader, StepFooter } from "./steps/step-frame"
 import { Step1SubmitterInfo } from "./steps/step-1-submitter-info"
 import { Step2UseCaseOverview } from "./steps/step-2-use-case-overview"
@@ -106,24 +106,22 @@ export function FormContainer({
             : "mx-auto flex max-w-[880px] flex-col gap-[22px] px-4 pb-6 pt-8"
         }
       >
-        {/* mode="wait" holds the outgoing step's exit animation on screen
-            before mounting the next one — never two steps' content on screen
-            at once — so the total swap is exit + enter, sequential. At the
-            previous 0.25s/0.25s this could read as a stall; 0.08s/0.08s keeps
-            the sequential total (160ms) under the 200ms budget. */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentStep}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.08 }}
-            className="flex flex-col gap-[22px]"
-          >
-            <StepHeader onSwitchToGuided={onSwitchToGuided} modeToggle={modeToggle} />
-            {renderStepContent()}
-          </motion.div>
-        </AnimatePresence>
+        {/* FIX-12: no AnimatePresence here. With mode="wait" it renders a kept
+            copy of the step between keystrokes, and that copy's text fields
+            carry the value from one keystroke earlier, so fast typing lost
+            letters after the first "Next" (seen on live ES2, 1 Dec). The step
+            still fades in when it changes (the key remounts it); it just has
+            no exit fade. */}
+        <motion.div
+          key={currentStep}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.08 }}
+          className="flex flex-col gap-[22px]"
+        >
+          <StepHeader onSwitchToGuided={onSwitchToGuided} modeToggle={modeToggle} />
+          {renderStepContent()}
+        </motion.div>
       </div>
       {currentStep < 6 && <StepFooter />}
     </>
