@@ -117,7 +117,8 @@ describe("GovernanceCapturePanel, reviewer decides (F7-2)", () => {
 
   it("counts the fields left empty in the tenant's words", async () => {
     const c = await render(panel(sub(), DRAFT))
-    expect(c.textContent).toMatch(/\d+ fields left empty/)
+    expect(c.textContent).toMatch(/\d+ fields? left empty/)
+    expect(c.textContent).not.toMatch(/\b1 fields\b/)
   })
 })
 

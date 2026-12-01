@@ -14,6 +14,7 @@ import { errToDetail } from "@/lib/errToDetail"
 import { fetchAllSubmissionRows } from "@/lib/fetchAllSubmissionRows"
 import { requireSession } from "@/lib/session/guard"
 import { alreadyHaveEnabled, authorizeWrite, visibleToSession } from "@/lib/serverAccess"
+import { OPEN_STATUSES } from "@/lib/alreadyHave"
 import { getStatus } from "@/lib/reviewWorkflow"
 import type { Submission } from "@/lib/submissions"
 
@@ -99,7 +100,12 @@ export async function POST(req: Request) {
     let approvedIdeas: Submission[] | undefined
     if (alreadyHave && (formData as Record<string, unknown>).reuseCheck !== undefined) {
       const { rows } = await fetchAllSubmissionRows(supabase)
-      approvedIdeas = rows.map((r) => fromRow(r) as Submission).filter((s) => getStatus(s) === "approved")
+      const all = rows.map((r) => fromRow(r) as Submission)
+      // FIX-11: an open idea the sender may already see can be named too.
+      approvedIdeas = [
+        ...all.filter((s) => getStatus(s) === "approved"),
+        ...visibleToSession(all.filter((s) => OPEN_STATUSES.includes(getStatus(s))), guard.session),
+      ]
     }
     // FIX-9 (#388): the reviewer on file for the idea's unit (the first reviewer
     // created for it, the same one the browser used to pick). Looked up only for

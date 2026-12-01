@@ -15,6 +15,7 @@ import { tenantHasBureauTier } from "@/lib/rationalization"
 import { getTenant } from "@/lib/tenant"
 import type { ToolInUse } from "@/lib/tenant/types"
 import { buildReuseCheck, sentMeansStored } from "@/lib/reuseCheck"
+import { OPEN_STATUSES } from "@/lib/alreadyHave"
 import { hasEnoughWords, readReviewerStep, reviewerDecidesEnabled, REASON_REQUIRED_MESSAGE } from "@/lib/reviewerDecision"
 
 export function viewerFromSession(session: SessionClaims) {
@@ -153,7 +154,7 @@ export function alreadyHaveEnabled(): boolean {
 function applyReuseCheck(
   incoming: Json,
   prev: Json,
-  opts: { enabled: boolean; ownerMayEdit: boolean; toolsInUse: ToolInUse[]; approvedIdeas: Submission[]; now: string },
+  opts: { enabled: boolean; ownerMayEdit: boolean; toolsInUse: ToolInUse[]; approvedIdeas: Submission[]; now: string; session: SessionClaims },
 ): WriteDecision | undefined {
   if (same(incoming.reuseCheck, prev.reuseCheck)) return undefined
   if (prev.reuseCheck !== undefined && sentMeansStored(incoming.reuseCheck, prev.reuseCheck)) {
@@ -172,7 +173,11 @@ function applyReuseCheck(
     toolsInUse: opts.toolsInUse,
     approvedIdeas: opts.approvedIdeas,
     now: opts.now,
-    isApproved: (s) => getStatus(s) === "approved",
+    // FIX-11: an approved idea, or an open one the sender may already see
+    // (checked here too, not only in the route).
+    isApproved: (s) =>
+      getStatus(s) === "approved" ||
+      (OPEN_STATUSES.includes(getStatus(s)) && visibleToSession([s], opts.session).length > 0),
   })
   if (!built.ok) return { ok: false, status: 422, error: built.error }
   incoming.reuseCheck = built.value
@@ -249,6 +254,7 @@ export function authorizeWrite(args: {
       toolsInUse: args.toolsInUse ?? getTenant().toolsInUse ?? [],
       approvedIdeas: args.approvedIdeas ?? [],
       now,
+      session,
     })
     if (reuse) return reuse
 
@@ -298,6 +304,7 @@ export function authorizeWrite(args: {
     toolsInUse: args.toolsInUse ?? getTenant().toolsInUse ?? [],
     approvedIdeas: args.approvedIdeas ?? [],
     now,
+    session,
   })
   if (reuse) return reuse
 
