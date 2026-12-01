@@ -60,6 +60,47 @@ describe("supabaseStore.saveSubmission — cache", () => {
     expect(found?.formData).toMatchObject({ assignedReviewerName: "Rita", assignedReviewerEmail: "r@x.gov" })
   })
 
+  // FIX-10 item 3a: the browser keeps the server's copy of what it stored.
+  it("caches the stored formData the server returns, not the shape it sent", async () => {
+    const stored = { ...idea, reuseCheck: { choice: "use_that", matches: [{ id: "i1", title: "Server Title" }], at: "2026-11-10T12:00:00.000Z" } }
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true, formData: stored }) }))
+    const saved = await supabaseStore.saveSubmission({ ...idea, reuseCheck: { choice: "use_that", ids: ["i1"] } } as any)
+    expect((supabaseStore.getSubmissions().find((s) => s.id === saved.id)?.formData as any)?.reuseCheck).toEqual(stored.reuseCheck)
+  })
+
+  it("caches the stored copy after a patch, so the next write starts from it", async () => {
+    setCachedSubmissions([{ id: "p1", submittedAt: "2026-01-01T00:00:00Z", formData: { useCaseTitle: "A" } }])
+    const stored = { useCaseTitle: "A", comments: [{ text: "hi", createdAt: "server-time" }] }
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true, formData: stored }) }))
+    expect(await supabaseStore.patchSubmissionFormData("p1", { comments: [{ text: "hi" }] })).toBe(true)
+    expect(supabaseStore.getSubmissions()[0].formData).toMatchObject(stored)
+  })
+
+  // FIX-10 item 4: one id per draft, reused on a retry.
+  it("uses the draft's own id, and does not send it as form data", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) })
+    vi.stubGlobal("fetch", fetchMock)
+    const saved = await supabaseStore.saveSubmission({ ...idea, draftId: "sub-fixed" } as any)
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body)
+    expect(saved.id).toBe("sub-fixed")
+    expect(body.id).toBe("sub-fixed")
+    expect(body.formData).not.toHaveProperty("draftId")
+  })
+
+  it("a retry with the same draft id keeps one record in the cache", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }))
+    await supabaseStore.saveSubmission({ ...idea, draftId: "sub-twice" } as any)
+    await supabaseStore.saveSubmission({ ...idea, draftId: "sub-twice" } as any)
+    expect(supabaseStore.getSubmissions().filter((s) => s.id === "sub-twice")).toHaveLength(1)
+  })
+
+  it("two drafts without an id never share one", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }))
+    const a = await supabaseStore.saveSubmission(idea)
+    const b = await supabaseStore.saveSubmission(idea)
+    expect(a.id).not.toBe(b.id)
+  })
+
   it("throws, and caches nothing, when the server rejects the write", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({}) }))
     vi.spyOn(console, "error").mockImplementation(() => {})

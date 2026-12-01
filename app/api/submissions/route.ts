@@ -13,7 +13,7 @@ import { getSupabaseAdmin, type DbSubmissionRow } from "@/lib/supabaseClient"
 import { errToDetail } from "@/lib/errToDetail"
 import { fetchAllSubmissionRows } from "@/lib/fetchAllSubmissionRows"
 import { requireSession } from "@/lib/session/guard"
-import { authorizeWrite, visibleToSession } from "@/lib/serverAccess"
+import { alreadyHaveEnabled, authorizeWrite, visibleToSession } from "@/lib/serverAccess"
 import { getStatus } from "@/lib/reviewWorkflow"
 import type { Submission } from "@/lib/submissions"
 
@@ -92,10 +92,12 @@ export async function POST(req: Request) {
       .limit(1)
     if (lookupErr) throw lookupErr
     const existingRow = (existingRows || [])[0] as DbSubmissionRow | undefined
-    // Only when the write carries a `reuseCheck` (F9-2a): load the approved ideas
-    // so the server can look up each id itself.
+    // Only when the write carries a `reuseCheck` (F9-2a) and the site has the
+    // setting on (FIX-10): load the approved ideas so the server can look up each
+    // id itself. With the setting off the answer is dropped and nothing is loaded.
+    const alreadyHave = alreadyHaveEnabled()
     let approvedIdeas: Submission[] | undefined
-    if ((formData as Record<string, unknown>).reuseCheck !== undefined) {
+    if (alreadyHave && (formData as Record<string, unknown>).reuseCheck !== undefined) {
       const { rows } = await fetchAllSubmissionRows(supabase)
       approvedIdeas = rows.map((r) => fromRow(r) as Submission).filter((s) => getStatus(s) === "approved")
     }
@@ -117,6 +119,7 @@ export async function POST(req: Request) {
       reviewerForUnit = (u) => (r && u === unit ? { name: r.name, email: r.email } : null)
     }
     const decision = authorizeWrite({
+      alreadyHave,
       approvedIdeas,
       reviewerForUnit,
       session: guard.session,
@@ -169,7 +172,9 @@ export async function POST(req: Request) {
     const assignedReviewer = authorizedFormData.assignedReviewerEmail
       ? { name: authorizedFormData.assignedReviewerName, email: authorizedFormData.assignedReviewerEmail }
       : undefined
-    return NextResponse.json({ ok: true, assignedReviewer })
+    // FIX-10: the stored formData goes back to the person who just wrote it, so
+    // their copy matches what the server kept. Nothing else is added.
+    return NextResponse.json({ ok: true, assignedReviewer, formData: authorizedFormData })
   } catch (error) {
     console.error("POST /api/submissions failed:", error)
     return NextResponse.json(
