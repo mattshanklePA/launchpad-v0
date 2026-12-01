@@ -61,6 +61,7 @@ import {
   type IntakeTopicId,
 } from "@/lib/intakeFlow"
 import { User, Send, Sparkles, CheckCircle2 } from "lucide-react"
+import { newSubmissionId } from "@/lib/submissionId"
 
 type ApiMessage = { role: "user" | "assistant"; content: string }
 
@@ -285,7 +286,10 @@ export function ConversationalIntake({ modeToggle }: { modeToggle?: React.ReactN
         setIsSubmitting(false)
         return
       }
-      const saved = await saveSubmission(finalData)
+      // FIX-10: one id per draft, kept in the form state and reused on a retry.
+      const draftId = formData.draftId ?? newSubmissionId()
+      if (!formData.draftId) setFormData((prev) => ({ ...prev, draftId }))
+      const saved = await saveSubmission({ ...finalData, draftId })
       setSubmitted(true)
       resetForm()
       toast({ title: tenantCopy(tenant).sentToastTitle || "Idea submitted", description: "Your idea was submitted for vetting." })
