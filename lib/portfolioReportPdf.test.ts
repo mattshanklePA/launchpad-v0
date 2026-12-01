@@ -102,7 +102,8 @@ describe("generatePortfolioReportPDF", () => {
       expect(p1).toContain(it.heldBy)
     }
     expect(p1).toContain(copy.reportOfficesTitle)
-    for (const row of r.offices.rows) expect(p1).toContain(row.label)
+    // FIX-11: a long office name wraps in its table cell; read the page as one line.
+    for (const row of r.offices.rows) expect(p1.replace(/\s+/g, " ")).toContain(row.label)
     expect(p1).toContain(copy.reportOfficesTotal)
     expect(p1).toContain(`${r.summary.dataCheck.withOfficeAndRisk} of ${r.ideas.length} ideas have an office and a risk level`)
   })

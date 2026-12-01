@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest"
 import fs from "node:fs"
 import path from "node:path"
 import { es2SeedSubmissions } from "@/lib/seedSubmissionsEs2"
+import { getStatus } from "@/lib/reviewWorkflow"
 import { es2 } from "@/lib/tenant/es2"
 import { tenantCopy } from "@/lib/tenant/copy"
 import { buildPortfolioReport } from "@/lib/portfolioReport"
@@ -810,5 +811,22 @@ describe("ES2 demo data: risk reason", () => {
     expect(assessed.size).toBeGreaterThan(0)
     const offenders = report.ideas.filter((i) => assessed.has(i.id) && i.reason === fallback).map((i) => i.id)
     expect(offenders).toEqual([])
+  })
+})
+
+describe("FIX-11: every open sample idea names the person holding it", () => {
+  it("submitted, in review and needs-info ideas carry their office's reviewer", () => {
+    const open = es2SeedSubmissions.filter((s) => ["submitted", "in_review", "needs_info"].includes(getStatus(s)))
+    expect(open.length).toBeGreaterThan(0)
+    for (const s of open) {
+      const fd = s.formData as unknown as Record<string, unknown>
+      expect(fd.assignedReviewerName, s.id).toBeTruthy()
+      expect(String(fd.assignedReviewerEmail), s.id).toMatch(/@es2\.demo$/)
+    }
+  })
+  it("decided and draft ideas are left without one", () => {
+    for (const s of es2SeedSubmissions.filter((x) => ["approved", "rejected", "draft"].includes(getStatus(x)))) {
+      expect((s.formData as unknown as Record<string, unknown>).assignedReviewerEmail, s.id).toBeUndefined()
+    }
   })
 })

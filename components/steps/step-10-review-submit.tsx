@@ -20,6 +20,7 @@ import { getTenant, type TenantConfig } from "@/lib/tenant"
 import { Field, StepCard, StepFooterShell, pillToggleClass } from "@/components/steps/step-frame"
 import { STATUS_BORDER_L_CLASS, type KeystoneStatus } from "@/lib/statusTokens"
 import { hasFieldContent, NO_REQUIRED_FIELDS_STEPS } from "@/lib/wizardRecap"
+import { newSubmissionId } from "@/lib/submissionId"
 
 // "Export to Rally" only applies to tenants with a Rally integration
 // (`TenantConfig.features.rallyExport` — on for USPTO, off for DoW/DoC).
@@ -127,7 +128,10 @@ export function Step10ReviewSubmit() {
     try {
       // Persist to Supabase via the API. Every visitor will see this on
       // their next page load (or on refetch).
-      const saved = await saveSubmission({ ...formData, intakeMode: "form" })
+      // FIX-10: one id per draft, kept in the form state and reused on a retry.
+      const draftId = formData.draftId ?? newSubmissionId()
+      if (!formData.draftId) setFormData((prev) => ({ ...prev, draftId }))
+      const saved = await saveSubmission({ ...formData, intakeMode: "form", draftId })
       toast({
         title: "Submitted for vetting",
         description: "Your idea has been saved and routed for review.",
@@ -137,7 +141,11 @@ export function Step10ReviewSubmit() {
         if (getTenant().features.sentPage) {
           resetForm()
           router.push(`/submit/sent/${saved.id}`)
-        } else setCurrentStep(7)
+        } else {
+          // A new draft gets a new id after a send.
+          setFormData((prev) => ({ ...prev, draftId: undefined }))
+          setCurrentStep(7)
+        }
       }, 400)
     } catch (error) {
       console.error("Submission failed:", error)

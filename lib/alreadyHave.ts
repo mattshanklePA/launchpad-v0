@@ -8,7 +8,7 @@
 // Best first = most shared words; ties keep tools before ideas, then id order.
 
 import { tokenize } from "@/lib/similarity"
-import { getStatus, getBusinessUnit } from "@/lib/reviewWorkflow"
+import { getStatus, getBusinessUnit, STATUS_LABEL } from "@/lib/reviewWorkflow"
 import { getDecidedAt } from "@/lib/timeToDecision"
 import { DISPLAY_TIME_ZONE } from "@/lib/dateFormat"
 import type { Submission } from "@/lib/submissions"
@@ -40,6 +40,8 @@ export const MIN_TOOL_WORDS = 2
 // Set against the ES2 sample ideas: a restated idea scores well above this,
 // unrelated ideas stay well below it (see lib/alreadyHave.test.ts).
 export const IDEA_CUTOFF = 0.2
+/** FIX-11: statuses of an idea still being worked, matched only when the caller may see it. */
+export const OPEN_STATUSES = ["submitted", "in_review", "needs_info"] as const as readonly string[]
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 const MONTHS_LONG = [
@@ -76,6 +78,12 @@ export function findAlreadyHave(
   draft: AlreadyHaveDraft,
   tenant: TenantConfig,
   approvedIdeas: Submission[],
+  /**
+   * FIX-11: ideas still being worked (sent, in review, needs info) that the
+   * caller may already see. The caller filters these by who-sees-what; this
+   * function never widens what anyone sees. Empty by default.
+   */
+  openIdeas: Submission[] = [],
 ): AlreadyHaveMatch[] {
   const draftWords = new Set(tokenize(gatherText(draft.formData)))
   if (draftWords.size < MIN_DRAFT_WORDS) return []
@@ -102,8 +110,13 @@ export function findAlreadyHave(
     })
   }
 
-  for (const s of approvedIdeas) {
-    if (s.id === draft.id || getStatus(s) !== "approved") continue
+  const candidates: Array<[Submission, boolean]> = [
+    ...approvedIdeas.map((s): [Submission, boolean] => [s, true]),
+    ...openIdeas.map((s): [Submission, boolean] => [s, false]),
+  ]
+  for (const [s, approved] of candidates) {
+    if (s.id === draft.id) continue
+    if (approved ? getStatus(s) !== "approved" : !OPEN_STATUSES.includes(getStatus(s))) continue
     const words = new Set(tokenize(gatherText(s.formData as Record<string, unknown>)))
     if (words.size === 0) continue
     let shared = 0
@@ -119,7 +132,7 @@ export function findAlreadyHave(
         id: s.id,
         title: typeof title === "string" ? title : "",
         officeLabel: officeLabel(getBusinessUnit(s)),
-        statusLine: approvedLabel(getDecidedAt(s)),
+        statusLine: approved ? approvedLabel(getDecidedAt(s)) : STATUS_LABEL[getStatus(s)],
       },
     })
   }

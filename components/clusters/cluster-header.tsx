@@ -48,7 +48,10 @@ export function ClusterHeader({
 
   const eyebrow = decision
     ? `Decided · ${decision.decision === "consolidated" ? "consolidated" : "kept separate"} by ${decision.decidedBy} on ${formatKeystoneDate(decision.decidedAt)}`
-    : `${tenantCopy(tenant).pendingDecisionLabel} · ${matchPct}% match`
+    : cockpit
+      ? // FIX-11: on ES2 no percentage in the band; a "40% match" read as weak evidence for "one problem".
+        tenantCopy(tenant).pendingDecisionLabel
+      : `${tenantCopy(tenant).pendingDecisionLabel} · ${matchPct}% match`
 
   // Same count word as the title (spellCount), not the numeral — a "Three ...
   // one problem" title followed by an "All 3 were flagged ... or 3 efforts"

@@ -13,7 +13,7 @@ import { submissionFromRow } from "@/lib/submissionFromRow"
 import { fetchAllSubmissionRows } from "@/lib/fetchAllSubmissionRows"
 import { visibleToSession } from "@/lib/serverAccess"
 import { getStatus } from "@/lib/reviewWorkflow"
-import { findAlreadyHave } from "@/lib/alreadyHave"
+import { findAlreadyHave, OPEN_STATUSES } from "@/lib/alreadyHave"
 import { MAX_DRAFT_TEXT, toAlreadyHaveView, type AlreadyHaveView } from "@/lib/reuseCheck"
 import { getTenant } from "@/lib/tenant"
 
@@ -26,10 +26,14 @@ export async function checkAlreadyHave(draftText: string): Promise<AlreadyHaveVi
   if (!tenant.features.alreadyHave) return []
 
   const { rows } = await fetchAllSubmissionRows(getSupabaseAdmin())
-  const approved = rows.map(submissionFromRow).filter((s) => getStatus(s) === "approved")
-  const matches = findAlreadyHave({ formData: { useCaseDescription: draftText } }, tenant, approved)
+  const all = rows.map(submissionFromRow)
+  const approved = all.filter((s) => getStatus(s) === "approved")
+  // FIX-11: ideas still being worked are matched too, but only the ones this
+  // person may already see (their own, or their office's for a reviewer).
+  const open = visibleToSession(all.filter((s) => OPEN_STATUSES.includes(getStatus(s))), session)
+  const matches = findAlreadyHave({ formData: { useCaseDescription: draftText } }, tenant, approved, open)
   return matches.map((m) => {
-    const idea = m.kind === "idea" ? approved.find((s) => s.id === m.id) : undefined
+    const idea = m.kind === "idea" ? [...approved, ...open].find((s) => s.id === m.id) : undefined
     return toAlreadyHaveView(m, !!idea && visibleToSession([idea], session).length > 0)
   })
 }

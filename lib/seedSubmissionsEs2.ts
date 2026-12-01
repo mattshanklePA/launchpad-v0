@@ -46,6 +46,7 @@
 import type { FormData } from "@/lib/steps"
 import { initialFormData } from "@/lib/steps"
 import { type Submission } from "@/lib/submissions"
+import { getStatus, getBusinessUnit } from "@/lib/reviewWorkflow"
 import { es2CpeSeedSubmissions } from "@/lib/seedSubmissionsEs2Cpe"
 import { es2 } from "@/lib/tenant/es2"
 import type { GovernanceCaptureReview, GovernanceFieldReviewEntry } from "@/lib/governanceCapture"
@@ -1470,8 +1471,30 @@ function withDeciderConfirmations(s: Submission): Submission {
   return { ...s, formData: { ...fd, governanceCaptureReview, rmfProfileReview } as unknown as FormData }
 }
 
+// ─── FIX-11: every open sample idea names the person holding it ──────────────
+// The office's reviewer (db/migrations/es2/0001_es2_users_seed.sql), so the
+// portfolio report's "who holds it" names a person, not an office. Decided and
+// draft ideas are left as they are.
+const OFFICE_REVIEWER: Record<string, { name: string; email: string }> = {
+  atr: { name: "Alan Brooks", email: "alan.brooks@es2.demo" },
+  hrfm: { name: "Jordan Pierce", email: "jordan.pierce@es2.demo" },
+  logfin: { name: "Karen Udall", email: "karen.udall@es2.demo" },
+  bts: { name: "Derek Hsu", email: "derek.hsu@es2.demo" },
+  cerp: { name: "Maria Santos", email: "maria.santos@es2.demo" },
+}
+const OPEN = new Set(["submitted", "in_review", "needs_info"])
+
+function withAssignedReviewer(s: Submission): Submission {
+  const fd = s.formData as unknown as Record<string, unknown>
+  if (!OPEN.has(getStatus(s)) || fd.assignedReviewerEmail) return s
+  const r = OFFICE_REVIEWER[getBusinessUnit(s)]
+  if (!r) return s
+  return { ...s, formData: { ...fd, assignedReviewerName: r.name, assignedReviewerEmail: r.email } as unknown as FormData }
+}
+
 export const es2SeedSubmissions: Submission[] = [...BASE_SEED.map(reschedule), ...es2CpeSeedSubmissions]
   .map(withDeciderConfirmations)
   .map(withPlainReason)
   .map(withSuccessMeasure)
   .map(withReuseCheck)
+  .map(withAssignedReviewer)

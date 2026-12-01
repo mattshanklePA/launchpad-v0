@@ -150,7 +150,16 @@ export function IntakeReadyCheckPanel({ formData, onFieldChange, gate, isSubmitt
 
   // F9-2b (#372): similar work. ES2 only; a missing setting means off.
   const similarOn = tenant.features.alreadyHave === true
-  const similar = useSimilarWork(similarOn, formData.useCaseTitle, formData.useCaseDescription)
+  // FIX-11: the problem and solution drafts go in too, so a restated idea is
+  // compared on a like-for-like amount of text (title and summary alone are
+  // too short to score against a full record).
+  // Still waits for a title and a description, as before.
+  const similarText = typeof formData.useCaseDescription === "string" && formData.useCaseDescription.trim()
+    ? [formData.useCaseDescription, formData.problemDefinition, formData.solutionSummary]
+        .filter((v): v is string => typeof v === "string" && v.trim() !== "")
+        .join("\n")
+    : ""
+  const similar = useSimilarWork(similarOn, formData.useCaseTitle, similarText)
   const [choice, setChoice] = useState<ReuseChoice | null>(null)
   const [differenceText, setDifferenceText] = useState("")
   const matches = similar.status === "ok" ? similar.matches : []

@@ -172,3 +172,41 @@ describe("ES2 sample tools", () => {
     }
   })
 })
+
+describe("findAlreadyHave, open ideas (FIX-11)", () => {
+  const text = "Check closeout files for missing items before closeout against the checklist for the specialist"
+  it("matches an open idea the caller passed in, labeled with its status", () => {
+    const r = findAlreadyHave(draft({ useCaseTitle: text }), { ...es2, toolsInUse: [] }, [], [idea("open-1", "in_review", text)])
+    expect(r.map((m) => m.id)).toEqual(["open-1"])
+    expect(r[0].statusLine).toBe("In review")
+  })
+  it("never matches a draft or a rejected idea passed as open", () => {
+    const r = findAlreadyHave(draft({ useCaseTitle: text }), { ...es2, toolsInUse: [] }, [], [
+      idea("d", "draft", text),
+      idea("x", "rejected", text),
+    ])
+    expect(r).toEqual([])
+  })
+  it("with no open ideas passed, behaves exactly as before", () => {
+    const r = findAlreadyHave(draft({ useCaseTitle: text }), { ...es2, toolsInUse: [] }, [])
+    expect(r).toEqual([])
+  })
+  it("finds the AT&R closeout idea in review when the guided draft carries its problem text (the reviewer's case, 1 Dec)", () => {
+    const target = es2SeedSubmissions.find(
+      (s) => (s.formData as Record<string, unknown>).useCaseTitle === "Contract File Completeness Check Before Closeout",
+    )!
+    const r = findAlreadyHave(
+      draft({
+        useCaseDescription: [
+          "Contract File Closeout Completeness Checklist",
+          "A checklist tool that reviews a contract file before closeout and flags missing documents so contract specialists can close files completely and on time.",
+          "Contract specialists close out contract files by hand and miss required documents, which are found late in audits and cause rework.",
+        ].join("\n"),
+      }),
+      es2,
+      [],
+      [target],
+    )
+    expect(r.map((m) => m.id)).toContain(target.id)
+  })
+})

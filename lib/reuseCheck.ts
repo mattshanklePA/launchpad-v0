@@ -59,6 +59,20 @@ export function buildReuseCheck(args: {
   }
 }
 
+// FIX-10 (3b): does a `reuseCheck` in the sent shape (choice, ids, text) mean the
+// same as the stored one (choice, matches, text, time)? Same choice, same ids in
+// the same order as the stored matches, same trimmed difference text.
+export function sentMeansStored(sent: unknown, stored: unknown): boolean {
+  const s = obj(sent)
+  const t = obj(stored)
+  if (typeof s.choice !== "string" || s.choice !== t.choice) return false
+  if (!Array.isArray(s.ids) || !Array.isArray(t.matches)) return false
+  const storedIds = (t.matches as unknown[]).map((m) => obj(m).id)
+  if (s.ids.length !== storedIds.length || s.ids.some((id, i) => id !== storedIds[i])) return false
+  const text = (v: unknown) => (typeof v === "string" ? v.trim() : "")
+  return text(s.differenceText) === text(t.differenceText)
+}
+
 export type AlreadyHaveView = {
   id: string
   title: string

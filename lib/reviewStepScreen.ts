@@ -94,7 +94,10 @@ export function stepAdvice(step: ReviewStepKey, input: StepAdviceInput): StepAdv
     return {
       suggests: `a draft for ${drafted} of ${applicable} fields`,
       reasons: [],
-      notSure: drafted < applicable ? `${applicable - drafted} fields have no draft. Fill them in or leave them empty.` : null,
+      notSure:
+        drafted < applicable
+          ? `${applicable - drafted === 1 ? "1 field has" : `${applicable - drafted} fields have`} no draft. Fill ${applicable - drafted === 1 ? "it" : "them"} in or leave ${applicable - drafted === 1 ? "it" : "them"} empty.`
+          : null,
     }
   }
   return none

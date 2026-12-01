@@ -12,9 +12,7 @@ import { migrateFormData } from "@/lib/formDataMigrations"
 import { getTenant } from "@/lib/tenant"
 import { buildRmfProfileSnapshotPatch } from "@/lib/rmfProfileReview"
 
-function generateId(): string {
-  return `sub-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-}
+import { newSubmissionId } from "@/lib/submissionId"
 
 /**
  * Synchronous read from the in-memory cache populated by DataProvider.
@@ -49,10 +47,13 @@ async function saveSubmission(formData: FormData): Promise<Submission> {
     ? ({ ...withAssignee, ...buildRmfProfileSnapshotPatch(withAssignee, tenant) } as FormData)
     : withAssignee
 
+  // FIX-10: the draft's own id (made once, kept in the form state) is reused on
+  // every try; `draftId` itself is not form data and is not sent.
+  const { draftId, ...sendable } = withRmf as FormData & { draftId?: string }
   const submission: Submission = {
-    id: generateId(),
+    id: draftId || newSubmissionId(),
     submittedAt: new Date().toISOString(),
-    formData: withRmf,
+    formData: sendable as FormData,
   }
   // FIX-8 (#384): a write the server did not accept must not look like a send.
   // Throw, so the form keeps the draft and says so, instead of clearing it and
@@ -79,9 +80,15 @@ async function saveSubmission(formData: FormData): Promise<Submission> {
   // owner/unit/office columns the server derives from the same fields.
   const routed = await res.json().catch(() => ({}))
   const reviewer = routed?.assignedReviewer
-  const cachedFormData: Record<string, unknown> = reviewer?.email
-    ? { ...(withRmf as Record<string, unknown>), assignedReviewerName: reviewer.name, assignedReviewerEmail: reviewer.email }
-    : (withRmf as Record<string, unknown>)
+  // FIX-10: keep the server's copy of what it stored (reuseCheck in its fuller
+  // shape, server times), so the next write from this copy is not a change.
+  const sentCopy = sendable as Record<string, unknown>
+  const cachedFormData: Record<string, unknown> =
+    routed?.formData && typeof routed.formData === "object"
+      ? (routed.formData as Record<string, unknown>)
+      : reviewer?.email
+        ? { ...sentCopy, assignedReviewerName: reviewer.name, assignedReviewerEmail: reviewer.email }
+        : sentCopy
   const fd = cachedFormData
   setCachedSubmissions(
     [
@@ -93,7 +100,7 @@ async function saveSubmission(formData: FormData): Promise<Submission> {
         businessUnit: (fd.submitterOffice as string) || undefined,
         office: (fd.submitterSubOffice as string) || undefined,
       },
-      ...getCachedSubmissions(),
+      ...getCachedSubmissions().filter((s) => s.id !== submission.id),
     ],
     isSubmissionsTruncated(),
   )
@@ -122,7 +129,16 @@ async function patchSubmissionFormData(id: string, patch: Record<string, unknown
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, submittedAt: existing.submittedAt, formData: mergedFormData }),
     })
-    return res.ok
+    if (!res.ok) return false
+    // FIX-10: keep the server's copy of what it stored.
+    const stored = await res.json().catch(() => ({}))
+    if (stored?.formData && typeof stored.formData === "object") {
+      setCachedSubmissions(
+        getCachedSubmissions().map((s) => (s.id === id ? { ...s, formData: stored.formData as Record<string, unknown> } : s)),
+        isSubmissionsTruncated(),
+      )
+    }
+    return true
   } catch (error) {
     console.error("patchSubmissionFormData threw:", error)
     return false

@@ -33,7 +33,7 @@ describe("SimilarWorkAtIntake", () => {
     expect(el.textContent).toContain("Service ticket router")
     expect(el.textContent).toContain("The submitter chose:")
     expect(el.textContent).toContain("Ours redacts names before anything is shared.")
-    expect(el.textContent).not.toContain("Not checked at intake")
+    expect(el.textContent).not.toContain("No similar work was flagged at intake")
   })
 
   it("use that: no difference text is shown", () => {
@@ -45,7 +45,7 @@ describe("SimilarWorkAtIntake", () => {
   it("no reuseCheck: says it was not checked", () => {
     const el = render(<SimilarWorkAtIntake formData={withCheck()} tenant={es2} />)
     expect(el.textContent).toContain("Similar work found at intake")
-    expect(el.textContent).toContain("Not checked at intake")
+    expect(el.textContent).toContain("No similar work was flagged at intake")
     expect(el.textContent).not.toContain("The submitter chose:")
   })
 
@@ -88,7 +88,7 @@ describe("where the section appears", () => {
     expect(a.textContent).toContain("Meeting notes capture")
     expect(a.querySelector('[data-review="similar-work-at-intake"]')!.querySelectorAll("input, button, textarea")).toHaveLength(0)
     const b = render(<ReviewProcess {...base} submission={sub(withCheck())} />)
-    expect(b.textContent).toContain("Not checked at intake")
+    expect(b.textContent).toContain("No similar work was flagged at intake")
     const c = render(<ReviewProcess {...reviewProps(doc, "high_impact")} submission={sub(withCheck(different))} />)
     expect(c.textContent).not.toContain("Similar work found at intake")
   })

@@ -315,3 +315,27 @@ describe("CommandCenter cockpit look (NL-3, #284)", () => {
     expect(table.textContent).toContain("Review")
   })
 })
+
+describe("FIX-11: enterprise numbers only for someone who can see the enterprise (ES2)", () => {
+  const atr: DashboardScope = { level: "bureau", businessUnit: "atr" }
+  const renderAs = (role: "admin" | "reviewer", businessUnit?: string) =>
+    render(
+      <CommandCenter
+        tenant={es2}
+        session={{ userId: "u1", email: "a@es2.demo", name: "A", role, businessUnit, loggedInAt: new Date().toISOString() } as never}
+        scope={atr}
+        selection={null}
+        onSelect={() => {}}
+        submissions={[]}
+      />,
+    )
+  it("an office reviewer sees no 'of the enterprise' line", () => {
+    const el = renderAs("reviewer", "atr")
+    expect(el.textContent).not.toContain("of the enterprise's")
+    expect(el.textContent).not.toContain("enterprise-wide")
+  })
+  it("an enterprise-wide admin still sees it", () => {
+    const el = renderAs("admin")
+    expect(el.textContent).toContain("of the enterprise's")
+  })
+})

@@ -29,6 +29,7 @@ import { getTenant, type TenantConfig } from "@/lib/tenant"
 import { tenantCopy } from "@/lib/tenant/copy"
 import type { Session } from "@/lib/auth"
 import { hasAdminAccess } from "@/lib/auth"
+import { hasDepartmentTransparency } from "@/lib/bureauSignoff"
 import type { Submission } from "@/lib/submissions"
 import type { DashboardScope } from "@/lib/dashboard/scope"
 import type { EntitySelection } from "./entity-tree-data"
@@ -106,6 +107,12 @@ export function CommandCenter({
     deptKpiCards.map((c) => [c.id, c]),
   )
 
+  // FIX-11 (ES2): a reviewer or an office-tied admin is only sent their own
+  // office's ideas, so an "enterprise" number worked out here would count that
+  // office alone. On ES2 those comparisons are left off for them.
+  const enterpriseKnown = !tenant.features.cockpitLook || hasDepartmentTransparency(session)
+  const enterpriseCompare = scoped && enterpriseKnown ? enterpriseKpiById : undefined
+
   const hero = !scoped ? findHeroItem(actionItems) : null
   const rows = rowItems(actionItems, hero)
   const heroCluster = hero
@@ -122,7 +129,7 @@ export function CommandCenter({
     : "Where the portfolio stands"
 
   const headerMeta = scoped
-    ? `of ${deptActionItems.length} enterprise-wide`
+    ? enterpriseKnown ? `of ${deptActionItems.length} enterprise-wide` : ""
     : `${scopeLabel(scope, tenant)} · all ${tenant.tierLabels.subUnitPlural.toLowerCase()}`
 
   // Scoped-view use-case list (mock 02) — every submission in this scope,
@@ -157,10 +164,10 @@ export function CommandCenter({
         actionItems={actionItems}
         kpiCards={kpiCards}
         drilldown={kpiDrilldown}
-        enterpriseKpiById={scoped ? enterpriseKpiById : undefined}
+        enterpriseKpiById={enterpriseCompare}
         banner={
           scoped ? (
-            <ScopedBanner scope={scope} tenant={tenant} selection={selection} onSelect={onSelect} metrics={metrics} deptMetrics={deptMetrics} />
+            <ScopedBanner scope={scope} tenant={tenant} selection={selection} onSelect={onSelect} metrics={metrics} deptMetrics={deptMetrics} enterpriseKnown={enterpriseKnown} />
           ) : undefined
         }
         headerMeta={headerMeta}
@@ -180,7 +187,7 @@ export function CommandCenter({
     <div className="flex flex-col gap-[22px] lg:flex-row lg:items-start">
       <div className={`min-w-0 flex-1 space-y-[22px] ${PRIMARY_COLUMN_CLASS}`}>
         {scoped && (
-          <ScopedBanner scope={scope} tenant={tenant} selection={selection} onSelect={onSelect} metrics={metrics} deptMetrics={deptMetrics} />
+          <ScopedBanner scope={scope} tenant={tenant} selection={selection} onSelect={onSelect} metrics={metrics} deptMetrics={deptMetrics} enterpriseKnown={enterpriseKnown} />
         )}
 
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -260,7 +267,7 @@ export function CommandCenter({
         <KpiRailList
           cards={kpiCards}
           drilldown={kpiDrilldown}
-          enterpriseCardsById={scoped ? enterpriseKpiById : undefined}
+          enterpriseCardsById={enterpriseCompare}
         />
         <p className="text-[12px] leading-relaxed text-foreground-faint">Every number opens the list behind it.</p>
         <Link href="/rollup" className="block text-[13px] font-semibold text-primary hover:underline">
@@ -292,7 +299,9 @@ function ScopedBanner({
   onSelect,
   metrics,
   deptMetrics,
+  enterpriseKnown = true,
 }: {
+  enterpriseKnown?: boolean
   scope: DashboardScope
   tenant: TenantConfig
   selection: EntitySelection | null
@@ -342,7 +351,9 @@ function ScopedBanner({
             {code ? `${code} · ${name}` : name}
           </Heading>
           <p className="text-[13.5px] text-[var(--ks-ink-700)]">
-            {parentLabel} · {here} of the enterprise's {enterpriseTotal} use cases live here
+            {enterpriseKnown
+              ? `${parentLabel} · ${here} of the enterprise's ${enterpriseTotal} use cases live here`
+              : `${parentLabel} · ${here} use ${here === 1 ? "case lives" : "cases live"} here`}
           </p>
         </div>
         {back && (

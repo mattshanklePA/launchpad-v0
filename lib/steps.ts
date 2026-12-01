@@ -292,6 +292,11 @@ export type FormData = {
   // before this field existed. Lightweight instrumentation only — lets
   // reporting compare completion by mode without a separate event log.
   intakeMode?: "guided" | "form"
+
+  // FIX-10: the one id this draft is stored under. Made the first time it is
+  // sent, kept with the draft, and reused on every retry so a send whose reply
+  // was lost does not store a twin. Never sent as form data; a reset clears it.
+  draftId?: string
 }
 
 export const initialFormData: FormData = {
