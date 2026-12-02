@@ -10,6 +10,8 @@ import { decisionCenterCandidates } from "@/lib/decisionCenter"
 import { getSession } from "@/lib/auth"
 import { getDashboardScope } from "@/lib/dashboard/scope"
 import { getTenant } from "@/lib/tenant"
+import { InvestmentBoard } from "@/components/admin/investment-board"
+import { getCachedUsers } from "@/lib/dataCache"
 
 function DecisionsPageInner() {
   const { loaded } = useDataProvider()
@@ -23,6 +25,8 @@ function DecisionsPageInner() {
     }
   }, [loaded])
 
+  const board = getTenant().features.investmentBoard === true
+  const session = getSession()
   return (
     <DashboardShell
       baseScope={getDashboardScope(getSession())}
@@ -30,9 +34,17 @@ function DecisionsPageInner() {
       selection={null}
       onSelect={() => {}}
       breadcrumb="Decision Center"
-      title={getTenant().features.cockpitLook ? decisionHeadline(submissions.length) : undefined}
+      title={!board && getTenant().features.cockpitLook ? decisionHeadline(submissions.length) : undefined}
     >
-      <DecisionCenter submissions={submissions} headingLevel="h1" />
+      {board ? (
+        <InvestmentBoard
+          submissions={submissions}
+          viewer={{ role: session?.role ?? "", email: session?.email, name: session?.name }}
+          people={getCachedUsers().map((u) => ({ name: u.name, email: u.email }))}
+        />
+      ) : (
+        <DecisionCenter submissions={submissions} headingLevel="h1" />
+      )}
     </DashboardShell>
   )
 }

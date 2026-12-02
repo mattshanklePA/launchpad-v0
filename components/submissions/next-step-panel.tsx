@@ -34,7 +34,7 @@ type Props = {
   save?: (id: string, change: NextStepChange) => Promise<SaveNextStepResult>
 }
 
-const HEALTH: Record<Health, { key: keyof TenantCopy; mark: string; cls: string }> = {
+export const HEALTH: Record<Health, { key: keyof TenantCopy; mark: string; cls: string }> = {
   on_track: { key: "nsHealthOnTrack", mark: "●", cls: "border-emerald-700 text-emerald-800" },
   at_risk: { key: "nsHealthAtRisk", mark: "▲", cls: "border-amber-700 text-amber-800" },
   blocked: { key: "nsHealthBlocked", mark: "■", cls: "border-red-700 text-red-800" },
@@ -135,6 +135,30 @@ function Section({ submission, viewer, tenant = getTenant(), people = [], now, f
       )}
       {mode === "update" && ns && <UpdateDialog sub={sub} ns={ns} copy={copy} save={save} onClose={() => setMode(null)} onSaved={onSaved} />}
     </section>
+  )
+}
+
+/** IB-5: the "Choose next step" button for the board's compare view. Opens the same panel as the idea record. Admin only; the server decides again. */
+export function ChooseNextStepButton({ submission, viewer, tenant, people = [], fetchAdvice = getNextStepAdvice, save = saveNextStepChange, onSaved, label }: {
+  submission: Submission; viewer: NextStepViewer; tenant: TenantConfig; people?: Person[]
+  fetchAdvice?: Props["fetchAdvice"]; save?: Props["save"]; onSaved?: (id: string, n: NextStep) => void; label: string
+}) {
+  const copy = tenantCopy(tenant)
+  const [open, setOpen] = useState(false)
+  const [message, setMessage] = useState("")
+  if (!canChoose(viewer.role) || trackOf(submission) === null) return null
+  return (
+    <div>
+      <button type="button" className={PRIMARY} onClick={() => setOpen(true)}>{label}</button>
+      {message && <p role="status" className="mt-1 text-sm font-semibold text-emerald-800">{message}</p>}
+      {open && (
+        <ChoosePanel
+          sub={submission} ns={readNextStep(submission)} copy={copy} tenant={tenant} people={people} suggest={false} viewer={viewer}
+          fetchAdvice={fetchAdvice!} save={save!} onClose={() => setOpen(false)}
+          onSaved={(n, msg) => { setMessage(msg); setOpen(false); onSaved?.(submission.id, n) }}
+        />
+      )}
+    </div>
   )
 }
 
