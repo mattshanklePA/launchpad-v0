@@ -61,6 +61,16 @@ export type PortfolioIdea = {
   href: string
 }
 
+export type OverlapGroupRow = {
+  id: string
+  title: string
+  offices: string[]
+  ideas: number
+  /** Still waiting on a combine or keep-separate decision. */
+  waiting: boolean
+  href: string
+}
+
 export type LeaderItem = {
   kind: "overlap" | "high_risk"
   id: string
@@ -92,7 +102,14 @@ export type PortfolioReport = {
   summary: {
     risk: { high: number; medium: number; low: number; total: number; topReason: { text: string; count: number } | undefined }
     decisions: { decided: number; approved: number; notApproved: number; medianDays: number | undefined; medianCovers: number }
-    overlap: { groups: number; ideas: number; offices: number; largest: { title: string; offices: string[] } | undefined }
+    overlap: {
+      groups: number
+      ideas: number
+      offices: number
+      largest: { title: string; offices: string[] } | undefined
+      /** FIX-14: every group, largest first, each with its own page. */
+      list: OverlapGroupRow[]
+    }
     dataCheck: {
       withOfficeAndRisk: number
       noMeasure: number
@@ -280,10 +297,22 @@ export function buildPortfolioReport(
       .map((id) => byId.get(id)!)
       .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt) || a.id.localeCompare(b.id))
   const groupOffices = (c: RationalizationCluster) => [...new Set(earliest(c.memberIds).map(getBusinessUnit))]
-  const largestGroup = [...groups].sort(
+  const byLargest = [...groups].sort(
     (a, b) => b.memberIds.length - a.memberIds.length || b.maxSimilarity - a.maxSimilarity || a.id.localeCompare(b.id),
-  )[0]
+  )
+  const largestGroup = byLargest[0]
   const overlap = {
+    list: byLargest.map((c) => {
+      const members = earliest(c.memberIds)
+      return {
+        id: c.id,
+        title: title(members[0]),
+        offices: groupOffices(c).map(officeName),
+        ideas: c.memberIds.length,
+        waiting: members.some((m) => !isDecided(m) && isRationalizationPending(m, [c])),
+        href: clusterHref(c.id),
+      }
+    }),
     groups: groups.length,
     ideas: new Set(groups.flatMap((c) => c.memberIds.filter((id) => inSet.has(id)))).size,
     offices: new Set(groups.flatMap(groupOffices)).size,
