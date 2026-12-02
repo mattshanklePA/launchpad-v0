@@ -11,6 +11,7 @@ import { getSession } from "@/lib/auth"
 import { getDashboardScope } from "@/lib/dashboard/scope"
 import { getTenant } from "@/lib/tenant"
 import { InvestmentBoard } from "@/components/admin/investment-board"
+import { boardFiltersFromQuery, boardIdeas } from "@/lib/investmentBoard"
 import { getCachedUsers } from "@/lib/dataCache"
 
 function DecisionsPageInner() {
@@ -25,6 +26,7 @@ function DecisionsPageInner() {
     }
   }, [loaded])
 
+  const [initialFilters] = useState(() => (typeof window === "undefined" ? {} : boardFiltersFromQuery(new URLSearchParams(window.location.search))))
   const board = getTenant().features.investmentBoard === true
   const session = getSession()
   return (
@@ -38,7 +40,8 @@ function DecisionsPageInner() {
     >
       {board ? (
         <InvestmentBoard
-          submissions={submissions}
+          submissions={boardIdeas(submissions)}
+          initialFilters={initialFilters}
           viewer={{ role: session?.role ?? "", email: session?.email, name: session?.name }}
           people={getCachedUsers().map((u) => ({ name: u.name, email: u.email }))}
         />

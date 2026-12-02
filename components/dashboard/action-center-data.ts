@@ -35,6 +35,8 @@ export type ActionItem = {
   //   onAction  -> ActionCenter shows a pending state while it resolves and a
   //                success/failure toast after
   drilldown?: ActionDrilldown
+  /** A plain link instead of a button (IB-6: Open the board). */
+  href?: string
   onAction?: () => Promise<ActionOutcome>
 }
 

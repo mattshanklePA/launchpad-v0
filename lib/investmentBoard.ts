@@ -9,14 +9,21 @@ import { getBusinessUnit, getStatus } from "@/lib/reviewWorkflow"
 import { getDecidedAt } from "@/lib/timeToDecision"
 import { csvLine } from "@/lib/csv"
 import {
-  boardColumns, health, readNextStep, trackOf,
+  boardColumns, boardCounts, getTrack, health, readNextStep, trackOf,
   type BoardColumn, type Health, type Phase, type TrackId,
 } from "@/lib/nextSteps"
 import { dayInStep } from "@/lib/nextStepView"
+import { formatKeystoneDate } from "@/lib/dateFormat"
 
 export const NOT_GIVEN = "Not given"
 
-export type BoardFilters = { office?: string; risk?: RiskLevel; health?: Health; track?: TrackId }
+export type BoardGroup = "find" | "get"
+export type BoardFilters = { office?: string; risk?: RiskLevel; health?: Health; track?: TrackId; group?: BoardGroup }
+
+const GROUP_TRACKS: Record<BoardGroup, TrackId[]> = {
+  find: ["use_what_we_have", "market_research", "vendor_demos"],
+  get: ["build_in_house", "buy"],
+}
 
 export const PHASE_HEADINGS: { phase: Exclude<Phase, "parked">; heading: string }[] = [
   { phase: "decide", heading: "DECIDE" },
@@ -34,6 +41,7 @@ export function filterBoard(ideas: Submission[], f: BoardFilters, now: string): 
     if (f.risk && riskOf(s) !== f.risk) return false
     if (f.health && health(s, now) !== f.health) return false
     if (f.track && trackOf(s) !== f.track) return false
+    if (f.group && !GROUP_TRACKS[f.group].includes(trackOf(s) as TrackId)) return false
     return true
   })
 }
@@ -158,4 +166,57 @@ export function medianDaysInStep(ideas: Submission[], now: string): number | nul
 export function estimatedCost(s: Submission): string {
   const v = (s.formData as unknown as Record<string, unknown>)?.estimatedCost
   return typeof v === "string" && v.trim() ? v.trim() : NOT_GIVEN
+}
+
+// ---- IB-6: ways in --------------------------------------------------------------
+export type ClearedByNextStep = { toDecide: number; find: number; get: number; pilot: number; fielded: number; atRiskOrBlocked: number }
+
+/** The five counts the portfolio report shows, plus "at risk or blocked" (the same number as boardCounts). */
+export function clearedByNextStep(ideas: Submission[], now: string): ClearedByNextStep {
+  const t = officeTotals(officeRows(ideas, now))
+  return { toDecide: t.toDecide, find: t.find, get: t.get, pilot: t.pilot, fielded: t.fielded, atRiskOrBlocked: boardCounts(ideas, now).atRiskOrBlocked }
+}
+
+/** Cleared ideas with no next step: how many, and how long the oldest has waited (whole days; null when none or unknown). */
+export function waitingSummary(ideas: Submission[], now: string): { count: number; oldestDays: number | null } {
+  const waiting = ideas.filter((s) => trackOf(s) === "to_decide")
+  const days = waiting.map((s) => dayInStep(s, now)).filter((d): d is number => d !== null)
+  return { count: waiting.length, oldestDays: days.length ? Math.max(...days) : null }
+}
+
+/** True for an idea that was combined into a different lead idea. Only the lead shows on the board. */
+export function isCombinedAway(s: Submission): boolean {
+  const r = (s.formData as unknown as Record<string, any>)?.rationalization
+  return !!r && r.decision === "consolidated" && typeof r.leadSubmissionId === "string" && r.leadSubmissionId !== "" && r.leadSubmissionId !== s.id
+}
+export const boardIdeas = (ideas: Submission[]): Submission[] => ideas.filter((s) => !isCombinedAway(s))
+
+export type BoardLink = "to_decide" | "find" | "get" | "pilot" | "fielded"
+export const BOARD_HREF_TO_DECIDE = "/decisions?track=to_decide"
+export function boardHrefFor(key: BoardLink): string {
+  return key === "find" || key === "get" ? `/decisions?group=${key}` : `/decisions?track=${key}`
+}
+
+/** The filter a /decisions query string asks for. Anything unknown is ignored. */
+export function boardFiltersFromQuery(q: { get(k: string): string | null }): BoardFilters {
+  const track = q.get("track"), group = q.get("group")
+  const f: BoardFilters = {}
+  if (track && NEXT_STEP_TRACK_IDS.has(track)) f.track = track as TrackId
+  else if (group === "find" || group === "get") f.group = group
+  return f
+}
+const NEXT_STEP_TRACK_IDS = new Set<string>(["to_decide", "use_what_we_have", "market_research", "vendor_demos", "build_in_house", "buy", "pilot", "fielded", "on_hold", "stopped"])
+
+export type MyWorkWords = { msWaiting: string; msLine: string; msLineNoMilestone: string; msNoOwner: string }
+
+/** One read-only line for the submitter on a cleared idea. Null when the idea is not cleared. */
+export function myWorkLine(s: Submission, w: MyWorkWords): string | null {
+  const track = trackOf(s)
+  if (track === null) return null
+  if (track === "to_decide") return w.msWaiting
+  const n = readNextStep(s)
+  const owner = n?.owner?.name || w.msNoOwner
+  const fill = (t: string, v: Record<string, string>) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "")
+  if (!n?.milestone) return fill(w.msLineNoMilestone, { track: getTrack(track).label, owner })
+  return fill(w.msLine, { track: getTrack(track).label, owner, milestone: n.milestone.text, date: formatKeystoneDate(`${n.milestone.due}T12:00:00.000Z`) })
 }

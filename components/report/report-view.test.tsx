@@ -42,7 +42,7 @@ describe("ReportView (ES2)", () => {
     expect(text(panels[0])).toContain(`of ${risk.total} ideas are high risk.`)
     expect(text(panels[0]).startsWith("1Risk")).toBe(true)
     expect(text(panels[1])).toContain("Are leaders deciding, and how fast?")
-    expect(text(panels[1])).toContain(`of ${d.report.ideas.length} decided. ${decisions.approved} approved, ${decisions.notApproved} not approved.`)
+    expect(text(panels[1])).toContain(`of ${d.report.ideas.length} decided. ${decisions.approved} cleared, ${decisions.notApproved} not approved.`)
     expect(text(panels[2])).toContain("Are offices building the same thing twice?")
     expect(text(panels[2])).toContain(`covering ${overlap.ideas} ideas`)
     expect(text(panels[2])).toContain("Largest:")
@@ -208,3 +208,29 @@ describe("ReportView (ES2)", () => {
   })
 })
 
+
+// IB-6: the Cleared ideas by next step block
+describe("IB-6 cleared ideas by next step", () => {
+  it("is not drawn when the report has no counts (every site but ES2)", () => {
+    const d = data()
+    const without = { ...d, report: { ...d.report, clearedByNextStep: undefined } }
+    expect(render(<ReportView data={without} tenant={es2} />).querySelector('[data-testid="cleared-by-next-step"]')).toBeNull()
+  })
+  it("shows five counts that match the report, each a link to the filtered board, and the at-risk line", () => {
+    const d = data()
+    const c = d.report.clearedByNextStep!
+    const el = render(<ReportView data={d} tenant={es2} />)
+    const block = el.querySelector('[data-testid="cleared-by-next-step"]')!
+    expect(text(block)).toContain("Cleared ideas by next step")
+    const links = [...block.querySelectorAll("a")]
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([
+      "/decisions?track=to_decide", "/decisions?group=find", "/decisions?group=get", "/decisions?track=pilot", "/decisions?track=fielded",
+    ])
+    expect(links.map((a) => text(a))).toEqual([`${c.toDecide}To decide`, `${c.find}Find`, `${c.get}Get`, `${c.pilot}Pilot`, `${c.fielded}Fielded`])
+    expect(text(block)).toContain(`${c.atRiskOrBlocked} at risk or blocked`)
+  })
+  it("reads Cleared, not Approved, in the decisions sentence", () => {
+    const d = data()
+    expect(text(render(<ReportView data={d} tenant={es2} />))).toContain(`${d.report.summary.decisions.approved} cleared`)
+  })
+})

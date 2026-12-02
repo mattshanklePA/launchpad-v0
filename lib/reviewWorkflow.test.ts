@@ -140,3 +140,17 @@ describe("visibleSubmissions (admin bureau roll-down — DoC hard limit)", () =>
     expect(r).toHaveLength(4)
   })
 })
+
+// IB-6: the word on ES2
+import { statusLabel } from "@/lib/reviewWorkflow"
+import { es2 as es2Tenant } from "@/lib/tenant/es2"
+import { uspto as usptoTenant } from "@/lib/tenant/uspto"
+import { doc as docTenant } from "@/lib/tenant/doc"
+import { dow as dowTenant } from "@/lib/tenant/dow"
+describe("IB-6 statusLabel", () => {
+  it("reads Cleared on ES2 only, and only for approved", () => {
+    expect(statusLabel("approved", es2Tenant)).toBe("Cleared")
+    expect(statusLabel("in_review", es2Tenant)).toBe("In review")
+    for (const t of [usptoTenant, docTenant, dowTenant]) expect(statusLabel("approved", t)).toBe("Approved")
+  })
+})

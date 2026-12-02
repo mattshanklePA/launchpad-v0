@@ -8,7 +8,7 @@
 
 import { StatusPill } from "@/components/ui/status-pill"
 import { DecisionChip } from "@/components/submissions/disposition-controls"
-import { LIFECYCLE_STAGE_LABEL, STATUS_LABEL, type LifecycleStage, type SubmissionStatus } from "@/lib/reviewWorkflow"
+import { LIFECYCLE_STAGE_LABEL, statusLabel, type LifecycleStage, type SubmissionStatus } from "@/lib/reviewWorkflow"
 import { formatKeystoneDate } from "@/components/dashboard/command-center-data"
 import type { KeystoneStatus } from "@/lib/statusTokens"
 import { getTenant } from "@/lib/tenant"
@@ -89,7 +89,7 @@ export function ReviewerHeader({
       ) : (
         <div className="shrink-0">
           <StatusPill status={STATUS_KEYSTONE[status]} className="border-white/20 bg-transparent text-white">
-            {STATUS_LABEL[status]}
+            {statusLabel(status)}
           </StatusPill>
         </div>
       )}

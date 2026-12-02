@@ -1,3 +1,4 @@
+import { statusLabel } from "@/lib/reviewWorkflow"
 import { describe, it, expect } from "vitest"
 import { getKpiDrilldown } from "@/lib/dashboard/drilldown"
 import { getDashboardMetrics } from "@/lib/dashboard/metrics"
@@ -115,7 +116,7 @@ describe("getKpiDrilldown", () => {
       title: "Weather Alert Summarizer",
       bureau: "noaa",
       bureauLabel: businessUnitLabel("noaa"),
-      stage: "Approved",
+      stage: statusLabel("approved"),
     })
     expect(typeof n2.cardField).toBe("string")
   })

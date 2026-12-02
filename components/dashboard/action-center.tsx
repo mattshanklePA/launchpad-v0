@@ -14,6 +14,7 @@
 //   - neither -> NO link. This row used to render a disabled button, which
 //     told the reviewer there was something to click when nothing was wired.
 
+import Link from "next/link"
 import { useState } from "react"
 import { Loader2 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -89,8 +90,13 @@ export function ActionCenter({ items, title }: { items: ActionItem[]; title?: st
                 {count && <strong className="font-bold">{count}</strong>}
                 {count && " "}
                 {rest}
+                {item.description && <span className="block text-[13px] text-muted-foreground">{item.description}</span>}
               </p>
-              {item.drilldown ? (
+              {item.href ? (
+                <Link href={item.href} className={LINK_CLASS}>
+                  {item.actionLabel || "Open"}
+                </Link>
+              ) : item.drilldown ? (
                 <Dialog>
                   <DialogTrigger asChild>
                     <button type="button" className={LINK_CLASS}>

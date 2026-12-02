@@ -233,3 +233,38 @@ describe("buildNotificationBatch", () => {
     expect(buildNotificationBatch([])).toBeNull()
   })
 })
+
+// IB-6: the home lead item for cleared ideas with no next step
+import { es2 as es2Board } from "@/lib/tenant/es2"
+import { buildActionItems } from "@/components/dashboard/department-dashboard-data"
+import { getDashboardMetrics } from "@/lib/dashboard/metrics"
+
+describe("IB-6 next-step action", () => {
+  const dept = { level: "department" } as DashboardScope
+  const cleared = (id: string, withStep = false): Submission => {
+    const s = sub({ id, businessUnit: "atr", status: "approved" })
+    ;(s.formData as any).reviewStatus = "approved"
+    ;(s as any).statusChangedAt = "2026-11-20T15:00:00.000Z"
+    if (withStep) (s.formData as any).nextStep = { track: "buy", owner: null, milestone: null, revisitOn: null, reason: "", stepsDone: [], blocked: null, decidedBy: null, decidedAt: "2026-11-25T15:00:00.000Z", updatedAt: "2026-11-25T15:00:00.000Z", suggested: null, history: [] }
+    return s
+  }
+  const now = "2026-12-02T15:00:00.000Z"
+  it("appears on ES2 only for cleared ideas with no next step", () => {
+    const subs = [cleared("a"), cleared("b"), cleared("c", true)]
+    const acts = getDashboardActions(dept, subs, es2Board, now).filter((a) => a.kind === "next_step_needed")
+    expect(acts).toHaveLength(2)
+    const items = buildActionItems(getDashboardMetrics(dept, subs, es2Board), false, getDashboardActions(dept, subs, es2Board, now), es2Board)
+    expect(items[0].id).toBe("next-step-needed")
+    expect(items[0].title).toMatch(/^2 cleared ideas need a next step$/)
+    expect(items[0].description).toMatch(/^Oldest waiting \d+ days?\.$/)
+    expect(items[0].actionLabel).toBe("Open the board")
+    expect(items[0].href).toBe("/decisions?track=to_decide")
+  })
+  it("does not appear when nothing waits", () => {
+    expect(getDashboardActions(dept, [cleared("c", true)], es2Board, now).some((a) => a.kind === "next_step_needed")).toBe(false)
+  })
+  it("never appears on other sites", () => {
+    expect(getDashboardActions(dept, [cleared("a")], doc, now).some((a) => a.kind === "next_step_needed")).toBe(false)
+    expect(getDashboardActions(dept, [cleared("a")], uspto, now).some((a) => a.kind === "next_step_needed")).toBe(false)
+  })
+})

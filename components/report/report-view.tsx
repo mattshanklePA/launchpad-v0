@@ -14,6 +14,7 @@ import { tenantCopy } from "@/lib/tenant/copy"
 import type { TenantConfig } from "@/lib/tenant"
 import type { ReportResponse } from "@/lib/portfolioReportApi"
 import type { PortfolioIdea, OfficeRow } from "@/lib/portfolioReport"
+import { boardHrefFor } from "@/lib/investmentBoard"
 import { formatKeystoneDate } from "@/lib/dateFormat"
 import { formatDays } from "@/lib/timeToDecision"
 
@@ -237,7 +238,7 @@ export function ReportView({
           title={copy.reportDecisionsTitle}
           question={copy.reportDecisionsQuestion}
           bigNumber={decisions.decided}
-          meaning={fill(copy.reportDecisionsMeaning, {
+          meaning={fill(report.clearedByNextStep ? copy.rpDecisionsMeaning : copy.reportDecisionsMeaning, {
             total: total,
             approved: decisions.approved,
             notApproved: decisions.notApproved,
@@ -397,6 +398,31 @@ export function ReportView({
           </tfoot>
         </Table>
       </section>
+
+      {report.clearedByNextStep ? (
+        <section data-testid="cleared-by-next-step" aria-label={copy.rpTitle} className="flex flex-col gap-3.5">
+          <SectionTitle title={copy.rpTitle} />
+          <ul className="m-0 flex list-none flex-wrap gap-3 p-0">
+            {(
+              [
+                ["to_decide", copy.rpToDecide, report.clearedByNextStep.toDecide],
+                ["find", copy.rpFind, report.clearedByNextStep.find],
+                ["get", copy.rpGet, report.clearedByNextStep.get],
+                ["pilot", copy.rpPilot, report.clearedByNextStep.pilot],
+                ["fielded", copy.rpFielded, report.clearedByNextStep.fielded],
+              ] as const
+            ).map(([key, label, n]) => (
+              <li key={key} className="min-w-[120px] border border-[var(--ks-limestone-dark)] bg-white p-3">
+                <Link href={boardHrefFor(key)} className={`text-sm ${LINK}`}>
+                  <span className="block text-2xl font-bold text-[var(--ks-ink-900)]">{n}</span>
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="m-0 text-sm text-[var(--ks-ink-700)]">{fill(copy.rpAtRisk, { n: report.clearedByNextStep.atRiskOrBlocked })}</p>
+        </section>
+      ) : null}
 
       <section id="report-ideas" aria-label={copy.reportIdeasTitle} className="flex scroll-mt-24 flex-col gap-3.5">
         <SectionTitle

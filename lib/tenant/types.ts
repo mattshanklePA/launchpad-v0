@@ -475,6 +475,30 @@ export type TenantCopy = {
   ibStatusByOffice: string
   ibStatusDownload: string
   ibStatusOpenBoard: string
+  // IB-6: ways in to the board. Read only where `features.investmentBoard` is on (ES2).
+  homeNextStepOne: string
+  homeNextStepMany: string
+  homeOldestOne: string
+  homeOldestMany: string
+  homeOpenBoard: string
+  rvTitle: string
+  rvSuggestLabel: string
+  rvSuggestNone: string
+  rvSuggestSend: string
+  rvSuggestDone: string
+  rvSeeBoard: string
+  rpTitle: string
+  rpToDecide: string
+  rpFind: string
+  rpGet: string
+  rpPilot: string
+  rpFielded: string
+  rpAtRisk: string
+  rpDecisionsMeaning: string
+  msWaiting: string
+  msLine: string
+  msLineNoMilestone: string
+  msNoOwner: string
   ibWaitingTag: string
   ibBlockedTag: string
   ibAtRiskTag: string

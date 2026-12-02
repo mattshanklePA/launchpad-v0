@@ -9,7 +9,7 @@
 // selector the hover/click follow-up will call.
 
 import type { Submission } from "@/lib/submissions"
-import { getStatus, getBusinessUnit, businessUnitLabel, STATUS_LABEL } from "@/lib/reviewWorkflow"
+import { getStatus, getBusinessUnit, businessUnitLabel, statusLabel } from "@/lib/reviewWorkflow"
 import { determineHighImpact } from "@/lib/highImpactDetermination"
 import { getBureauSignoff } from "@/lib/bureauSignoff"
 import { determineReportability } from "@/lib/ombReportability"
@@ -59,7 +59,7 @@ function toItem(s: Submission, cardField: string): KpiDrilldownItem {
     title: String((s.formData as Record<string, unknown>)?.useCaseTitle || "Untitled idea"),
     bureau,
     bureauLabel: businessUnitLabel(bureau),
-    stage: STATUS_LABEL[getStatus(s)],
+    stage: statusLabel(getStatus(s)),
     cardField,
   }
 }
@@ -88,7 +88,7 @@ export function getKpiDrilldown(
 ): KpiDrilldown {
   const rows = scopedSubmissions(scope, submissions)
 
-  const pipeline = rows.map((s) => toItem(s, STATUS_LABEL[getStatus(s)]))
+  const pipeline = rows.map((s) => toItem(s, statusLabel(getStatus(s), tenant)))
 
   const readiness = rows.filter((s) => readinessBucket(s) === "ready").map((s) => toItem(s, "Ready"))
 

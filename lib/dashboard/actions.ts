@@ -46,8 +46,10 @@ import { tenantHasBureauTier } from "@/lib/rationalization"
 import { scopedSubmissions } from "@/lib/dashboard/metrics"
 import type { DashboardScope } from "@/lib/dashboard/scope"
 import { getTenant, type TenantConfig } from "@/lib/tenant"
+import { trackOf } from "@/lib/nextSteps"
+import { dayInStep } from "@/lib/nextStepView"
 
-export type DashboardActionKind = "needs_info" | "unassigned" | "signoff_nudge"
+export type DashboardActionKind = "needs_info" | "unassigned" | "signoff_nudge" | "next_step_needed"
 export type DashboardActionSeverity = "info" | "warning" | "critical"
 
 export type DashboardAction = {
@@ -64,6 +66,8 @@ export type DashboardAction = {
   recipientEmail?: string
   /** Whether this item may auto-send via getNotifier().send() — see the module doc above. */
   canAutoSend: boolean
+  /** next_step_needed only: days this cleared idea has waited for a next step. */
+  waitingDays?: number | null
 }
 
 function submissionTitle(s: Submission): string {
@@ -152,6 +156,7 @@ export function getDashboardActions(
   scope: DashboardScope,
   submissions: Submission[],
   tenant: TenantConfig = getTenant(),
+  now: string = new Date().toISOString(),
 ): DashboardAction[] {
   const rows = scopedSubmissions(scope, submissions)
   const actions: DashboardAction[] = []
@@ -169,6 +174,21 @@ export function getDashboardActions(
   if (tenantHasBureauTier(tenant)) {
     for (const s of rows) {
       if (getStatus(s) === "approved" && !getBureauSignoff(s)) actions.push(signoffNudgeAction(s, tenant))
+    }
+  }
+
+  // IB-6 (ES2 only): cleared ideas with no next step. Never auto-sent.
+  if (tenant.features?.investmentBoard === true) {
+    for (const s of rows) {
+      if (trackOf(s) !== "to_decide") continue
+      const bureau = getBusinessUnit(s)
+      const bureauLabel = businessUnitLabel(bureau)
+      const title = submissionTitle(s)
+      actions.push({
+        id: `next_step_needed:${s.id}`, kind: "next_step_needed", submissionId: s.id, submissionTitle: title,
+        bureau, bureauLabel, severity: "warning", message: `"${title}" (${bureauLabel}) is cleared and needs a next step.`,
+        canAutoSend: false, waitingDays: dayInStep(s, now),
+      })
     }
   }
 
