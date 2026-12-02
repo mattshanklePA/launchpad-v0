@@ -51,6 +51,8 @@ import {
   kpiDrilldownOverflowCount,
   kpiDrilldownEntryHref,
   kpiDrilldownEntriesFor,
+  drilldownHeading,
+  clusterEntrySummary,
   presentCardField,
   drilldownFooterHint,
   type KpiCardData,
@@ -165,13 +167,15 @@ function CockpitDrilldownDialogContent({ label, items, id }: { label: string; it
   const tenant = getTenant()
   const copy = tenantCopy(tenant)
   const empty = items.length === 0
+  // FIX-14: a list of overlap groups reads as groups, and each opens its own decision page.
+  const groupsOnly = !empty && items.every(isDuplicateClusterEntry)
   return (
     <DialogContent
       overlayClassName="bg-[rgba(42,51,60,0.55)]"
       className="max-h-[80vh] gap-0 overflow-x-hidden overflow-y-auto rounded-none bg-white p-0 shadow-none sm:max-w-[760px] sm:rounded-none"
     >
       <DialogHeader className="space-y-0 border-b border-[var(--ks-limestone-dark)] px-6 py-5 pr-12">
-        <SectionTitle as={DialogTitle} title={`${items.length} use case${items.length === 1 ? "" : "s"}`} context={label} />
+        <SectionTitle as={DialogTitle} title={drilldownHeading(items)} context={label} />
         <DialogDescription className="sr-only">
           {empty ? "Nothing here right now." : `${items.length} record${items.length === 1 ? "" : "s"} behind ${label}.`}
         </DialogDescription>
@@ -188,7 +192,7 @@ function CockpitDrilldownDialogContent({ label, items, id }: { label: string; it
           <table className="w-full border-collapse">
             <thead>
               <tr>
-                <th className={COCKPIT_TH}>{copy.listColIdea}</th>
+                <th className={COCKPIT_TH}>{groupsOnly ? "Overlap group" : copy.listColIdea}</th>
                 <th className={COCKPIT_TH}>{tenant.tierLabels.unit}</th>
                 <th className={COCKPIT_TH}>{copy.listColStage}</th>
                 <th className={COCKPIT_TH}>{copy.listColLink}</th>
@@ -205,6 +209,7 @@ function CockpitDrilldownDialogContent({ label, items, id }: { label: string; it
                       <p className="m-0 font-semibold" title={item.title}>
                         {item.title}
                       </p>
+                      {cluster && <p className="m-0 mt-[3px] text-xs text-[var(--ks-ink-700)]">{clusterEntrySummary(item)}</p>}
                       {descriptor && <p className="m-0 mt-[3px] text-xs text-[var(--ks-ink-700)]">{descriptor}</p>}
                     </td>
                     <td className={COCKPIT_TD}>{item.bureauLabel}</td>
@@ -217,7 +222,7 @@ function CockpitDrilldownDialogContent({ label, items, id }: { label: string; it
                     </td>
                     <td className={COCKPIT_TD}>
                       <Link href={kpiDrilldownEntryHref(item)} className={COCKPIT_LINK}>
-                        {cluster ? "Open cluster" : "Open submission"}
+                        {cluster ? (item.cardField === copy.pendingClusterField ? copy.duplicatesActionLabel : "Open group") : "Open submission"}
                         <ArrowRight className="h-3 w-3" aria-hidden="true" />
                       </Link>
                     </td>

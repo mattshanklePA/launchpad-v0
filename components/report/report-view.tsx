@@ -273,9 +273,25 @@ export function ReportView({
           }
           action={
             overlap.groups > 0 ? (
-              <a href="#report-ideas" onClick={jump({ overlap: true })} className={`w-fit text-sm ${LINK}`}>
-                {copy.reportOverlapLink}
-              </a>
+              <div className="flex flex-col gap-2">
+                {/* FIX-14: each group opens its own decision page; the table filter stays below. */}
+                <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+                  {overlap.list.map((g) => (
+                    <li key={g.id} className="text-[13px] text-[var(--ks-ink-700)]">
+                      <span className="font-semibold text-[var(--ks-ink-900)]">{g.title}</span>
+                      {" · "}
+                      {fill(copy.reportOverlapGroupLine, { ideas: count(g.ideas, "idea", "ideas"), offices: officeNames(g.offices) })}
+                      {" · "}
+                      <Link href={g.href} className={LINK}>
+                        {g.waiting ? copy.reportOverlapGroupDecide : copy.reportOverlapGroupDecided}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <a href="#report-ideas" onClick={jump({ overlap: true })} className={`w-fit text-sm ${LINK}`}>
+                  {copy.reportOverlapLink}
+                </a>
+              </div>
             ) : undefined
           }
         />

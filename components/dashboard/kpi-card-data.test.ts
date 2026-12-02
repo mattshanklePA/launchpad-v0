@@ -136,3 +136,30 @@ describe("kpiDrilldownEntryHref", () => {
     expect(kpiDrilldownEntryHref(cluster("lead-1", ["lead-1", "member-2"]))).toBe("/clusters/lead-1")
   })
 })
+
+// FIX-14: overlap groups open as groups, not as a list of use cases.
+import { drilldownHeading, clusterEntrySummary } from "./kpi-card-data"
+
+describe("drilldownHeading (FIX-14)", () => {
+  const idea = item("a")
+  const group = (n: number) => ({
+    ...cluster(`g${n}`, Array.from({ length: n }, (_, i) => `m${i}`)),
+    bureauLabel: "LOG-FIN / BTS",
+  })
+
+  it("counts groups when every entry is an overlap group", () => {
+    expect(drilldownHeading([group(2)])).toBe("1 overlap group")
+    expect(drilldownHeading([group(2), group(3)])).toBe("2 overlap groups")
+  })
+
+  it("keeps counting use cases otherwise", () => {
+    expect(drilldownHeading([idea])).toBe("1 use case")
+    expect(drilldownHeading([])).toBe("0 use cases")
+    expect(drilldownHeading([idea, group(2)])).toBe("2 use cases")
+  })
+
+  it("summarizes a group by its size and offices", () => {
+    expect(clusterEntrySummary(group(3))).toBe("3 ideas in LOG-FIN / BTS")
+    expect(clusterEntrySummary(idea)).toBeNull()
+  })
+})

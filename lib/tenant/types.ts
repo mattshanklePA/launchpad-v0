@@ -173,6 +173,9 @@ export type TenantCopy = {
   reportOverlapNone: string
   reportOverlapLargest: string
   reportOverlapLink: string
+  reportOverlapGroupDecide: string      // FIX-14: link on a group still waiting on a decision
+  reportOverlapGroupDecided: string     // FIX-14: link on a group already decided
+  reportOverlapGroupLine: string        // FIX-14: "{ideas} in {offices}"
   reportDataCheckLabel: string
   reportDataCheckComplete: string
   reportDataCheckNoMeasure: string
