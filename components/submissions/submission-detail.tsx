@@ -1,5 +1,7 @@
 "use client"
 
+import { NextStepSection } from "@/components/submissions/next-step-panel"
+import { getCachedUsers } from "@/lib/dataCache"
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { useRouter, usePathname } from "next/navigation"
@@ -731,6 +733,13 @@ export function SubmissionDetail({ id }: { id: string }) {
 
         {cockpit && !decided ? cockpitBand : null}
         {decidedBand}
+
+        {/* IB-4: renders only where features.investmentBoard is on (ES2) and the idea is approved. */}
+        <NextStepSection
+          submission={sub}
+          viewer={{ role, email: session?.email, name: session?.name }}
+          people={getCachedUsers().map((u) => ({ name: u.name, email: u.email }))}
+        />
 
         {isReviewer && !decided ? (
           awaitingPlumb && !cockpit ? (

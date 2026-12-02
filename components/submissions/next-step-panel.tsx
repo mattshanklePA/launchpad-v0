@@ -1,0 +1,332 @@
+"use client"
+
+// IB-4: the Next step panel on a cleared idea's record, "Choose a next step"
+// (a side panel), "Update a step" (a dialog) and the next step history.
+// Renders nothing unless `features.investmentBoard` is on (ES2) and the idea is
+// approved. Who sees which button is lib/nextStepView.ts; the server decides
+// again (lib/serverAccess.ts authorizeNextStep).
+
+import { useEffect, useId, useMemo, useState } from "react"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { getTenant } from "@/lib/tenant"
+import { tenantCopy } from "@/lib/tenant/copy"
+import type { TenantConfig, TenantCopy } from "@/lib/tenant/types"
+import {
+  NEXT_STEP_TRACKS, getTrack, helpFor, health, readNextStep, trackOf,
+  type Health, type NextStep, type NextStepChange, type Person, type TrackId,
+} from "@/lib/nextSteps"
+import { canChoose, canSuggest, canUpdate, dayInStep, timelineOf } from "@/lib/nextStepView"
+import { formatKeystoneDate } from "@/lib/dateFormat"
+import type { Submission } from "@/lib/submissions"
+import type { NextStepAdviceResult } from "@/app/next-step-actions"
+import { getNextStepAdvice } from "@/app/next-step-actions"
+import { saveNextStepChange, type SaveNextStepResult } from "@/lib/nextStepClient"
+
+export type NextStepViewer = { role: string; email?: string; name?: string }
+type Props = {
+  submission: Submission
+  viewer: NextStepViewer
+  tenant?: TenantConfig
+  /** People the app already knows (the cached users). */
+  people?: Person[]
+  now?: string
+  fetchAdvice?: (id: string) => Promise<NextStepAdviceResult>
+  save?: (id: string, change: NextStepChange) => Promise<SaveNextStepResult>
+}
+
+const HEALTH: Record<Health, { key: keyof TenantCopy; mark: string; cls: string }> = {
+  on_track: { key: "nsHealthOnTrack", mark: "●", cls: "border-emerald-700 text-emerald-800" },
+  at_risk: { key: "nsHealthAtRisk", mark: "▲", cls: "border-amber-700 text-amber-800" },
+  blocked: { key: "nsHealthBlocked", mark: "■", cls: "border-red-700 text-red-800" },
+  needs_call: { key: "nsHealthNeedsCall", mark: "?", cls: "border-blue-700 text-blue-800" },
+  done: { key: "nsHealthDone", mark: "✓", cls: "border-emerald-700 text-emerald-800" },
+  parked: { key: "nsHealthParked", mark: "‖", cls: "border-slate-500 text-slate-700" },
+}
+const BTN = "inline-flex min-h-[40px] items-center justify-center rounded border px-3 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ks-active-blue)] disabled:cursor-not-allowed disabled:opacity-50"
+const PRIMARY = `${BTN} border-[var(--ks-ink-900)] bg-[var(--ks-ink-900)] text-white`
+const SECONDARY = `${BTN} border-[var(--ks-limestone-dark)] bg-white text-[var(--ks-ink-900)]`
+const FIELD = "w-full rounded border border-[var(--ks-limestone-dark)] bg-white px-2 py-2 text-sm"
+const trackLabel = (id: TrackId | null) => (id ? getTrack(id).label : null)
+const fill = (s: string, vars: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "")
+
+export function NextStepSection(props: Props) {
+  const tenant = props.tenant ?? getTenant()
+  if (tenant.features.investmentBoard !== true) return null
+  return <Section {...props} tenant={tenant} />
+}
+
+function Section({ submission, viewer, tenant = getTenant(), people = [], now, fetchAdvice = getNextStepAdvice, save = saveNextStepChange }: Props & { tenant: TenantConfig }) {
+  const copy = tenantCopy(tenant)
+  const [saved, setSaved] = useState<NextStep | null>(null)
+  const [mode, setMode] = useState<"choose" | "suggest" | "update" | null>(null)
+  const [message, setMessage] = useState("")
+  const [clock] = useState(() => now ?? new Date().toISOString())
+  const sub = useMemo<Submission>(
+    () => (saved ? { ...submission, formData: { ...(submission.formData as object), nextStep: saved } as unknown as Submission["formData"] } : submission),
+    [submission, saved],
+  )
+  const track = trackOf(sub)
+  if (track === null) return null
+  const ns = readNextStep(sub)
+  const h = health(sub, clock)!
+  const hv = HEALTH[h]
+  const day = dayInStep(sub, clock)
+  const admin = canChoose(viewer.role)
+  const showUpdate = canUpdate(sub, viewer)
+  const showSuggest = canSuggest(sub, viewer.role)
+  const timeline = timelineOf(sub)
+  const history = ns?.history ?? []
+  const labelFor = (k: string) => (k === "submitted" ? copy.nsTimelineSubmitted : k === "cleared" ? copy.nsTimelineCleared : getTrack(k as TrackId).label)
+
+  const onSaved = (n: NextStep, msg: string) => { setSaved(n); setMessage(msg); setMode(null) }
+
+  return (
+    <section data-testid="next-step-panel" aria-labelledby="ns-title" className="space-y-3 border border-[var(--ks-limestone-dark)] bg-white p-4">
+      <p id="ns-title" className="text-xs font-semibold uppercase tracking-wide text-[var(--ks-ink-700)]">{copy.nsPanelTitle}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="font-heading text-2xl font-bold text-[var(--ks-ink-900)]">{getTrack(track).label}</h2>
+        <span className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-sm font-semibold ${hv.cls}`}>
+          <span aria-hidden="true">{hv.mark}</span>{copy[hv.key]}
+        </span>
+      </div>
+      <dl className="grid gap-2 text-sm sm:grid-cols-3">
+        <div><dt className="text-[var(--ks-ink-700)]">{copy.nsOwner}</dt><dd>{ns?.owner?.name ?? copy.nsNoOwner}</dd></div>
+        <div>
+          <dt className="text-[var(--ks-ink-700)]">{copy.nsNextMilestone}</dt>
+          <dd>{ns?.milestone ? `${ns.milestone.text} · ${formatKeystoneDate(`${ns.milestone.due}T12:00:00.000Z`)}` : copy.nsNoMilestone}</dd>
+        </div>
+        {day !== null && <div><dd>{fill(copy.nsDayInStep, { n: String(day) })}</dd></div>}
+      </dl>
+      {ns?.blocked && <p className="text-sm font-semibold text-red-800">{copy.nsBlockedPrefix} {ns.blocked.reason}</p>}
+      <ol className="flex flex-wrap gap-x-2 gap-y-1 text-sm" aria-label={copy.nsPanelTitle}>
+        {timeline.map((e, i) => (
+          <li key={`${e.key}-${i}`} className={e.state === "next" ? "text-slate-400" : e.state === "current" ? "font-bold" : ""} aria-current={e.state === "current" ? "step" : undefined}>
+            {i > 0 && <span aria-hidden="true">› </span>}{labelFor(e.key)}
+          </li>
+        ))}
+      </ol>
+      {message && <p role="status" className="text-sm font-semibold text-emerald-800">{message}</p>}
+      <div className="flex flex-wrap gap-2">
+        {admin && <button type="button" className={PRIMARY} onClick={() => setMode("choose")}>{track === "to_decide" ? copy.nsChoose : copy.nsChange}</button>}
+        {showUpdate && <button type="button" className={SECONDARY} onClick={() => setMode("update")}>{copy.nsUpdate}</button>}
+        {showSuggest && <button type="button" className={SECONDARY} onClick={() => setMode("suggest")}>{copy.nsSuggest}</button>}
+      </div>
+
+      <div>
+        <h3 className="text-sm font-semibold">{copy.nsHistoryTitle}</h3>
+        {history.length === 0 ? <p className="text-sm text-[var(--ks-ink-700)]">{copy.nsHistoryEmpty}</p> : (
+          <ul data-testid="next-step-history" className="mt-1 space-y-1 text-sm">
+            {history.map((e, i) => (
+              <li key={i}>
+                <span>{formatKeystoneDate(e.at)}</span> · <span>{trackLabel(e.from) ?? copy.nsHistoryNone} → {getTrack(e.to).label}</span> · <span>{e.by.name}</span>
+                {e.reason ? <> · <span>{e.reason}</span></> : null}
+                {e.note ? <> · <span>{e.note}</span></> : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {(mode === "choose" || mode === "suggest") && (
+        <ChoosePanel
+          sub={sub} ns={ns} copy={copy} tenant={tenant} people={people} suggest={mode === "suggest"} viewer={viewer}
+          fetchAdvice={fetchAdvice} save={save} onClose={() => setMode(null)} onSaved={onSaved}
+        />
+      )}
+      {mode === "update" && ns && <UpdateDialog sub={sub} ns={ns} copy={copy} save={save} onClose={() => setMode(null)} onSaved={onSaved} />}
+    </section>
+  )
+}
+
+type Common = { sub: Submission; copy: TenantCopy; save: NonNullable<Props["save"]>; onClose: () => void; onSaved: (n: NextStep, msg: string) => void }
+
+function ChoosePanel({ sub, ns, copy, tenant, people, suggest, fetchAdvice, save, onClose, onSaved }: Common & {
+  ns: NextStep | null; tenant: TenantConfig; people: Person[]; suggest: boolean; viewer: NextStepViewer
+  fetchAdvice: NonNullable<Props["fetchAdvice"]>
+}) {
+  const uid = useId()
+  const [advice, setAdvice] = useState<NextStepAdviceResult | "loading">("loading")
+  const [pick, setPick] = useState<TrackId | null>(null)
+  const [owner, setOwner] = useState(ns?.owner?.email ?? "")
+  const [mText, setMText] = useState(ns?.milestone?.text ?? "")
+  const [mDue, setMDue] = useState(ns?.milestone?.due ?? "")
+  const [reason, setReason] = useState("")
+  const [revisit, setRevisit] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+
+  useEffect(() => {
+    let live = true
+    fetchAdvice(sub.id).then((r) => {
+      if (!live) return
+      setAdvice(r)
+      if (r.advice) setPick((p) => p ?? r.advice!.track)
+    }).catch(() => { if (live) setAdvice({ advice: null, source: "none" }) })
+    return () => { live = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sub.id])
+
+  const owners = useMemo(() => {
+    const m = new Map<string, Person>()
+    for (const p of [...(ns?.owner ? [ns.owner] : []), ...people]) m.set(p.email.toLowerCase(), p)
+    return [...m.values()]
+  }, [people, ns?.owner])
+  const parked = pick === "on_hold" || pick === "stopped"
+  const milestoneOk = (!mText.trim() && !mDue) || (!!mText.trim() && !!mDue)
+  const ready = !!pick && !busy && (suggest || ((!parked || !!reason.trim()) && (pick !== "on_hold" || !!revisit) && milestoneOk))
+  const sug = ns?.suggested
+  const track = pick ? getTrack(pick) : null
+
+  const submit = async () => {
+    if (!pick) return
+    setBusy(true); setError("")
+    const person = owners.find((p) => p.email === owner) ?? null
+    const change: NextStepChange = suggest
+      ? { type: "suggest", track: pick }
+      : { type: "set_track", track: pick, owner: person, milestone: mText.trim() && mDue ? { text: mText.trim(), due: mDue } : null, reason: reason.trim(), revisitOn: pick === "on_hold" ? revisit : null }
+    const r = await save(sub.id, change)
+    setBusy(false)
+    if (!r.ok) { setError(fill(copy.nsSaveFailed, { error: r.error })); return }
+    const t = getTrack(pick).label
+    onSaved(r.nextStep, suggest ? fill(copy.nsSuggestDone, { track: t }) : person ? fill(copy.nsSetDone, { track: t, owner: person.name }) : fill(copy.nsSetDoneNoOwner, { track: t }))
+  }
+
+  return (
+    <Dialog open onOpenChange={(o) => { if (!o) onClose() }}>
+      <DialogContent className="left-auto right-0 top-0 h-full max-w-xl translate-x-0 translate-y-0 content-start overflow-y-auto sm:rounded-none">
+        <DialogHeader>
+          <DialogTitle>{suggest ? copy.nsSuggest : copy.nsChoose}</DialogTitle>
+          <DialogDescription className="sr-only">{copy.nsPickTrack}</DialogDescription>
+        </DialogHeader>
+
+        <div data-testid="next-step-advice" className="space-y-1 rounded border border-[var(--ks-limestone-dark)] bg-[var(--ks-limestone)] p-3 text-sm">
+          <p className="font-semibold">{copy.nsAdviceTitle}</p>
+          {advice === "loading" ? <p role="status">{copy.nsAdviceLoading}</p> : advice.advice ? (
+            <>
+              <p>{getTrack(advice.advice.track).label}: {advice.advice.why}</p>
+              {advice.source === "rule" && <p className="text-xs font-semibold">{copy.nsAdviceRule}</p>}
+              {advice.advice.evidence.length > 0 && (
+                <div><p className="text-xs">{copy.nsAdviceEvidence}</p><ul className="list-disc pl-5">{advice.advice.evidence.map((e) => <li key={e.name}>{e.name}</li>)}</ul></div>
+              )}
+            </>
+          ) : <p>{copy.nsAdviceNone}</p>}
+        </div>
+        {sug && <p className="text-sm">{fill(copy.nsSuggestedBy, { name: sug.by.name, track: getTrack(sug.track).label })}</p>}
+
+        <div role="group" aria-label={copy.nsPickTrack} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {NEXT_STEP_TRACKS.filter((t) => t.id !== "to_decide").map((t) => (
+            <button key={t.id} type="button" aria-pressed={pick === t.id} onClick={() => setPick(t.id)}
+              className={`${SECONDARY} h-auto flex-col items-start text-left ${pick === t.id ? "border-2 border-[var(--ks-active-blue)] bg-blue-50" : ""}`}>
+              <span>{t.label}</span>{" "}<span className="text-xs font-normal">{helpFor(t.id, tenant.nextStepHelp)}</span>
+            </button>
+          ))}
+        </div>
+
+        {track && !suggest && (
+          <>
+            <div className="text-sm">
+              <p className="font-semibold">{copy.nsStepsHeading}</p>
+              {track.steps.length === 0 ? <p>{copy.nsNoSteps}</p> : <ol className="list-decimal pl-5">{track.steps.map((s) => <li key={s.key}>{s.label}</li>)}</ol>}
+              <p className="mt-1 text-xs">{helpFor(track.id, tenant.nextStepHelp)}</p>
+            </div>
+            <div><label htmlFor={`${uid}-owner`} className="text-sm font-semibold">{copy.nsOwnerLabel}</label>
+              <select id={`${uid}-owner`} className={FIELD} value={owner} onChange={(e) => setOwner(e.target.value)}>
+                <option value="">{copy.nsOwnerNone}</option>
+                {owners.map((p) => <option key={p.email} value={p.email}>{p.name}</option>)}
+              </select></div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div><label htmlFor={`${uid}-mt`} className="text-sm font-semibold">{copy.nsMilestoneLabel}</label>
+                <input id={`${uid}-mt`} type="text" className={FIELD} value={mText} onChange={(e) => setMText(e.target.value)} /></div>
+              <div><label htmlFor={`${uid}-md`} className="text-sm font-semibold">{copy.nsMilestoneDue}</label>
+                <input id={`${uid}-md`} type="date" className={FIELD} value={mDue} onChange={(e) => setMDue(e.target.value)} /></div>
+            </div>
+            <div><label htmlFor={`${uid}-r`} className="text-sm font-semibold">{parked ? copy.nsReasonRequired : copy.nsReasonLabel}</label>
+              <textarea id={`${uid}-r`} className={FIELD} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} /></div>
+            {pick === "on_hold" && (
+              <div><label htmlFor={`${uid}-rv`} className="text-sm font-semibold">{copy.nsRevisitLabel}</label>
+                <input id={`${uid}-rv`} type="date" className={FIELD} value={revisit} onChange={(e) => setRevisit(e.target.value)} /></div>
+            )}
+          </>
+        )}
+
+        {error && <p role="alert" className="text-sm font-semibold text-red-800">{error}</p>}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={PRIMARY} disabled={!ready} onClick={submit}>{busy ? copy.nsSaving : suggest ? copy.nsSendSuggestion : copy.nsSet}</button>
+          <button type="button" className={SECONDARY} onClick={onClose}>{copy.nsCancel}</button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function UpdateDialog({ sub, ns, copy, save, onClose, onSaved }: Common & { ns: NextStep }) {
+  const uid = useId()
+  const track = getTrack(ns.track)
+  const [done, setDone] = useState<string[]>(ns.stepsDone ?? [])
+  const [mText, setMText] = useState(ns.milestone?.text ?? "")
+  const [mDue, setMDue] = useState(ns.milestone?.due ?? "")
+  const [blocked, setBlocked] = useState(!!ns.blocked)
+  const [bReason, setBReason] = useState(ns.blocked?.reason ?? "")
+  const [note, setNote] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const milestoneOk = (!mText.trim() && !mDue) || (!!mText.trim() && !!mDue)
+  const ready = !busy && milestoneOk && (!blocked || !!bReason.trim())
+
+  const submit = async () => {
+    setBusy(true); setError("")
+    const change: NextStepChange = {
+      type: "update",
+      stepsDone: done,
+      milestone: mText.trim() && mDue ? { text: mText.trim(), due: mDue } : null,
+      ...(blocked ? { blocked: { reason: bReason.trim() } } : ns.blocked ? { blocked: null } : {}),
+      ...(note.trim() ? { note: note.trim() } : {}),
+    }
+    const r = await save(sub.id, change)
+    setBusy(false)
+    if (!r.ok) { setError(fill(copy.nsSaveFailed, { error: r.error })); return }
+    onSaved(r.nextStep, copy.nsUpdateDone)
+  }
+
+  return (
+    <Dialog open onOpenChange={(o) => { if (!o) onClose() }}>
+      <DialogContent className="max-h-full overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{copy.nsUpdateTitle}</DialogTitle>
+          <DialogDescription>{track.label}</DialogDescription>
+        </DialogHeader>
+        <fieldset className="space-y-1 text-sm">
+          <legend className="font-semibold">{copy.nsStepsDoneLabel}</legend>
+          {track.steps.map((s) => (
+            <div key={s.key} className="flex items-start gap-2">
+              <input id={`${uid}-${s.key}`} type="checkbox" className="mt-1 h-4 w-4" checked={done.includes(s.key)}
+                onChange={(e) => setDone((d) => (e.target.checked ? [...d, s.key] : d.filter((k) => k !== s.key)))} />
+              <label htmlFor={`${uid}-${s.key}`}>{s.label}</label>
+            </div>
+          ))}
+        </fieldset>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <div><label htmlFor={`${uid}-mt`} className="text-sm font-semibold">{copy.nsMilestoneLabel}</label>
+            <input id={`${uid}-mt`} type="text" className={FIELD} value={mText} onChange={(e) => setMText(e.target.value)} /></div>
+          <div><label htmlFor={`${uid}-md`} className="text-sm font-semibold">{copy.nsMilestoneDue}</label>
+            <input id={`${uid}-md`} type="date" className={FIELD} value={mDue} onChange={(e) => setMDue(e.target.value)} /></div>
+        </div>
+        <div className="flex items-start gap-2 text-sm">
+          <input id={`${uid}-b`} type="checkbox" className="mt-1 h-4 w-4" checked={blocked} onChange={(e) => setBlocked(e.target.checked)} />
+          <label htmlFor={`${uid}-b`}>{copy.nsBlockedLabel}</label>
+        </div>
+        {blocked && (
+          <div><label htmlFor={`${uid}-br`} className="text-sm font-semibold">{copy.nsBlockedReasonLabel}</label>
+            <input id={`${uid}-br`} type="text" className={FIELD} value={bReason} onChange={(e) => setBReason(e.target.value)} /></div>
+        )}
+        <div><label htmlFor={`${uid}-n`} className="text-sm font-semibold">{copy.nsNoteLabel}</label>
+          <textarea id={`${uid}-n`} className={FIELD} rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></div>
+        {error && <p role="alert" className="text-sm font-semibold text-red-800">{error}</p>}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={PRIMARY} disabled={!ready} onClick={submit}>{busy ? copy.nsSaving : copy.nsSaveUpdate}</button>
+          <button type="button" className={SECONDARY} onClick={onClose}>{copy.nsCancel}</button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
