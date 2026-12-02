@@ -19,7 +19,7 @@ import { MeasurePanel, MeasureRow, RankedTable, SectionTitle, SquareTag, type Sq
 import { DrilldownDialogContent } from "./kpi-card"
 import { countFromTitle, splitLeadingCount } from "./command-center-data"
 import { sortActionItemsBySeverity, type ActionItem } from "./action-center-data"
-import { kpiDrilldownEntriesFor, kpiDrilldownEntryHref, kpiMeaningLine, kpiStatusKeystone, sortKpiCardsByPriority, type KpiCardData } from "./kpi-card-data"
+import { kpiDrilldownEntriesFor, kpiDrilldownEntryHref, clusterEntrySummary, kpiMeaningLine, kpiStatusKeystone, sortKpiCardsByPriority, type KpiCardData } from "./kpi-card-data"
 import { STATUS_DEFAULT_LABEL, type KeystoneStatus } from "@/lib/statusTokens"
 
 const FOCUS =
@@ -174,6 +174,10 @@ export function CockpitHome({
                               <Link href={kpiDrilldownEntryHref(entry)} className={LINK}>
                                 {entry.title}
                               </Link>
+                              {/* FIX-14: an overlap group says it is a group, with its size and offices. */}
+                              {clusterEntrySummary(entry) && (
+                                <span className="text-[var(--ks-ink-700)]"> · {clusterEntrySummary(entry)}</span>
+                              )}
                             </li>
                           ))}
                         </ul>
