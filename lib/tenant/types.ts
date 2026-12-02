@@ -385,6 +385,62 @@ export type TenantCopy = {
   stepWordRmf: string  // short name in the step list
   stepWordFields: string  // short name in the step list
   stepWordDecide: string  // short name in the step list
+  // IB-4: the Next step panel on the idea record. Read only where `features.investmentBoard` is on (ES2).
+  nsPanelTitle: string
+  nsOwner: string
+  nsNoOwner: string
+  nsNextMilestone: string
+  nsNoMilestone: string
+  nsDayInStep: string
+  nsChoose: string
+  nsChange: string
+  nsUpdate: string
+  nsSuggest: string
+  nsHealthOnTrack: string
+  nsHealthAtRisk: string
+  nsHealthBlocked: string
+  nsHealthNeedsCall: string
+  nsHealthDone: string
+  nsHealthParked: string
+  nsTimelineSubmitted: string
+  nsTimelineCleared: string
+  nsBlockedPrefix: string
+  nsSuggestedBy: string
+  nsAdviceTitle: string
+  nsAdviceLoading: string
+  nsAdviceRule: string
+  nsAdviceNone: string
+  nsAdviceEvidence: string
+  nsPickTrack: string
+  nsStepsHeading: string
+  nsNoSteps: string
+  nsOwnerLabel: string
+  nsOwnerNone: string
+  nsMilestoneLabel: string
+  nsMilestoneDue: string
+  nsReasonLabel: string
+  nsReasonRequired: string
+  nsRevisitLabel: string
+  nsSet: string
+  nsSendSuggestion: string
+  nsCancel: string
+  nsSaving: string
+  nsSetDone: string
+  nsSetDoneNoOwner: string
+  nsSuggestDone: string
+  nsUpdateDone: string
+  nsSaveFailed: string
+  nsUpdateTitle: string
+  nsStepsDoneLabel: string
+  nsBlockedLabel: string
+  nsBlockedReasonLabel: string
+  nsClearBlock: string
+  nsNoteLabel: string
+  nsSaveUpdate: string
+  nsHistoryTitle: string
+  nsHistoryEmpty: string
+  nsHistorySuggested: string
+  nsHistoryNone: string
 }
 
 export type HeroPreviewItem = { label: string; status: "needs_work" | "ready" | "early" }

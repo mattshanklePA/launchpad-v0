@@ -1,0 +1,53 @@
+// IB-4: pure helpers behind the Next step panel on the idea record. No I/O.
+// Read only where `features.investmentBoard` is on (ES2). The server still
+// decides who may change what (lib/serverAccess.ts authorizeNextStep); these
+// only choose which buttons to show.
+
+import type { Submission } from "@/lib/submissions"
+import { getDecidedAt, displayDayNumber } from "@/lib/timeToDecision"
+import { NEXT_STEP_TRACKS, readNextStep, trackOf, type TrackId } from "@/lib/nextSteps"
+
+/** "Day N in this step": the day the step began is day 1 (New York days). Null when the idea is not approved or has no start. */
+export function dayInStep(s: Submission, now: string): number | null {
+  if (trackOf(s) === null) return null
+  const n = readNextStep(s)
+  const start = n?.decidedAt ?? getDecidedAt(s)
+  if (!start) return null
+  const d = displayDayNumber(now) - displayDayNumber(start) + 1
+  return Number.isFinite(d) ? Math.max(1, d) : null
+}
+
+export type TimelineEntry = { key: "submitted" | "cleared" | TrackId; state: "past" | "current" | "next" }
+
+/** Submitted, Cleared, each track from history (suggestions and plain updates skipped), and the next one greyed. */
+export function timelineOf(s: Submission): TimelineEntry[] {
+  const track = trackOf(s)
+  if (track === null) return []
+  const out: TimelineEntry[] = [{ key: "submitted", state: "past" }]
+  const visited: TrackId[] = []
+  for (const h of readNextStep(s)?.history ?? []) {
+    if (h.reason === "Suggested" || h.from === h.to) continue
+    if (visited[visited.length - 1] !== h.to) visited.push(h.to)
+  }
+  if (track !== "to_decide" && visited[visited.length - 1] !== track) visited.push(track)
+  out.push({ key: "cleared", state: visited.length === 0 ? "current" : "past" })
+  visited.forEach((k, i) => out.push({ key: k, state: i === visited.length - 1 ? "current" : "past" }))
+  if (track !== "to_decide" && track !== "fielded" && track !== "on_hold" && track !== "stopped") {
+    const order = NEXT_STEP_TRACKS.map((t) => t.id)
+    const next = order[order.indexOf(track) + 1]
+    if (next && next !== "on_hold" && next !== "stopped") out.push({ key: next, state: "next" })
+  }
+  return out
+}
+
+export const canChoose = (role: string): boolean => role === "admin"
+
+export function canUpdate(s: Submission, viewer: { role: string; email?: string }): boolean {
+  const n = readNextStep(s)
+  if (trackOf(s) === null || trackOf(s) === "to_decide") return false
+  if (viewer.role === "admin") return true
+  const owner = n?.owner?.email
+  return !!owner && !!viewer.email && owner.toLowerCase() === viewer.email.toLowerCase()
+}
+
+export const canSuggest = (s: Submission, role: string): boolean => role === "reviewer" && trackOf(s) === "to_decide"
