@@ -298,24 +298,7 @@ function ClassicReviewProcess(props: ReviewProcessProps) {
 
         {!showReading && current.key === "disposition" && (
           <div className="flex flex-col gap-4">
-            {/* FIX-13 (ES2): the reason comes first; Approve and Reject wait for it and save it on the record. */}
-            {tenant.features.cockpitLook && (
-              <div className="space-y-1.5">
-                <label htmlFor="comment-box" className="text-[13px] font-semibold text-[var(--ks-ink-900)]">
-                  Your reason (needed to approve or reject; it goes on the record)
-                </label>
-              </div>
-            )}
-            {tenant.features.cockpitLook && (
-              <Textarea
-                id="comment-box"
-                value={comment}
-                onChange={(e) => onCommentChange(e.target.value)}
-                placeholder="One line on why. The submitter and leaders see it."
-                rows={2}
-              />
-            )}
-            <DispositionControls status={status} busy={busy} blockReason={blockReason} reasonMissing={tenant.features.cockpitLook && !comment.trim()} onApprove={onApprove} onRequestInfo={onRequestInfo} onReject={onReject} />
+            <DispositionControls status={status} busy={busy} blockReason={blockReason} onApprove={onApprove} onRequestInfo={onRequestInfo} onReject={onReject} />
             {blockReason && (
               <p className="flex items-center gap-1.5 text-xs text-attention-foreground">
                 <AlertTriangle className="h-3.5 w-3.5 flex-none" />
@@ -326,15 +309,13 @@ function ClassicReviewProcess(props: ReviewProcessProps) {
               </p>
             )}
             <div className="space-y-2 border-t pt-3">
-              {!tenant.features.cockpitLook && (
-                <Textarea
-                  id="comment-box"
-                  value={comment}
-                  onChange={(e) => onCommentChange(e.target.value)}
-                  placeholder="Write feedback to the submitter…"
-                  rows={2}
-                />
-              )}
+              <Textarea
+                id="comment-box"
+                value={comment}
+                onChange={(e) => onCommentChange(e.target.value)}
+                placeholder="Write feedback to the submitter…"
+                rows={2}
+              />
               <div className="flex items-center gap-2">
                 <Button variant="outline" size="sm" disabled={draftDisabled} onClick={onDraftWithPlumb}>
                   <PlumbMark className="mr-1.5 h-3.5 w-3.5" />Draft with {assistantName}

@@ -473,16 +473,6 @@ export function SubmissionDetail({ id }: { id: string }) {
     setBusy(false)
   }
 
-  // FIX-13 (ES2): on the review steps, Approve and Reject save the reviewer's
-  // one-line reason as a comment right after the decision, so the decided
-  // record says why. The comment lands after the decision time, which is where
-  // the decided record looks for it.
-  const decideWithReason = async (next: "approved" | "rejected") => {
-    if (!comment.trim()) return
-    await setStatus(next)
-    await postComment()
-  }
-
   const setStatus = async (next: Parameters<typeof setSubmissionStatus>[1]) => {
     // Defense-in-depth: the Approve button is already disabled while blocked,
     // but re-check here so no other caller of setStatus can bypass the gate.
@@ -795,9 +785,9 @@ export function SubmissionDetail({ id }: { id: string }) {
               onGovernanceSaved={reload}
               governanceDraft={governanceDraft}
               blockReason={blockReason}
-              onApprove={() => (tenant.features.cockpitLook ? decideWithReason("approved") : setStatus("approved"))}
+              onApprove={() => setStatus("approved")}
               onRequestInfo={() => document.getElementById("comment-box")?.focus()}
-              onReject={() => (tenant.features.cockpitLook ? decideWithReason("rejected") : setStatus("rejected"))}
+              onReject={() => setStatus("rejected")}
               comment={comment}
               onCommentChange={setComment}
               onSend={() => postComment("needs_info")}
