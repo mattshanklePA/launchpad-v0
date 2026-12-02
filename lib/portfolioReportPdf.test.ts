@@ -1,3 +1,4 @@
+import { STATUS_LABEL } from "@/lib/reviewWorkflow"
 import { describe, it, expect, beforeEach, vi } from "vitest"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
@@ -115,8 +116,10 @@ describe("generatePortfolioReportPDF", () => {
     const later = [2, 3, 4, 5, 6].map(pageText).join("\n")
     for (const i of r.ideas) {
       expect(later).toContain(i.risk)
-      expect(later).toContain(i.status)
+      // PDF unchanged: it keeps the stored word, never "Cleared".
+      expect(later).toContain(STATUS_LABEL[i.statusKey])
     }
+    expect(later).not.toContain("Cleared")
     expect(pageText(1)).not.toContain(r.ideas[r.ideas.length - 1].id)
   })
 

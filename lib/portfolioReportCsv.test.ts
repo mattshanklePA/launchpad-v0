@@ -123,3 +123,44 @@ describe("buildPortfolioReportCsv", () => {
     }
   })
 })
+
+// IB-6: cleared ideas by next step
+import { boardCounts } from "@/lib/nextSteps"
+import { clearedByNextStep } from "@/lib/investmentBoard"
+import { doc as docT } from "@/lib/tenant/doc"
+import { statusLabel } from "@/lib/reviewWorkflow"
+
+describe("IB-6 cleared ideas by next step in the report", () => {
+  const subs = es2SeedSubmissions
+  const now = new Date(NOW).toISOString()
+  it("carries five counts that match the board, and the at-risk count matches boardCounts", () => {
+    const r = report()
+    expect(r.clearedByNextStep).toEqual(clearedByNextStep(subs, now))
+    expect(r.clearedByNextStep!.atRiskOrBlocked).toBe(boardCounts(subs, now).atRiskOrBlocked)
+  })
+  it("adds the five counts to the CSV and leaves the rest alone", () => {
+    const csv = buildPortfolioReportCsv(report(), { now: NOW, tenant: es2 })
+    const rows = parse(csv)
+    const c = report().clearedByNextStep!
+    const find = (label: string) => rows.find((r) => r[0] === label)?.[1]
+    expect(find("Cleared: To decide")).toBe(String(c.toDecide))
+    expect(find("Cleared: Find")).toBe(String(c.find))
+    expect(find("Cleared: Get")).toBe(String(c.get))
+    expect(find("Cleared: Pilot")).toBe(String(c.pilot))
+    expect(find("Cleared: Fielded")).toBe(String(c.fielded))
+  })
+  it("is absent, and the CSV unchanged, where the board is off", () => {
+    const r = buildPortfolioReport([], docT, NOW)
+    expect(r.clearedByNextStep).toBeUndefined()
+    expect(buildPortfolioReportCsv(r, { now: NOW, tenant: docT })).not.toContain("Cleared:")
+  })
+  it("keeps the stored word in the export and says Cleared on the screen", () => {
+    const r = report()
+    const done = r.ideas.find((i) => i.statusKey === "approved")
+    if (done) {
+      expect(done.status).toBe(statusLabel("approved", es2))
+      expect(done.status).toBe("Cleared")
+      expect(buildPortfolioReportCsv(r, { now: NOW, tenant: es2 })).toContain("Approved")
+    }
+  })
+})

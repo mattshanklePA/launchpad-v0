@@ -34,6 +34,8 @@ type Tab = "board" | "compare" | "status"
 type Props = {
   submissions: Submission[]
   viewer: NextStepViewer
+  /** IB-6: filters a link from home, a review, the report or My work asks for. */
+  initialFilters?: BoardFilters
   tenant?: TenantConfig
   people?: Person[]
   now?: string
@@ -58,11 +60,11 @@ function downloadCsv(csv: string, filename: string) {
   URL.revokeObjectURL(url)
 }
 
-export function InvestmentBoard({ submissions, viewer, tenant = getTenant(), people, now, fetchAdvice = getNextStepAdvice, save, onDownload = downloadCsv }: Props) {
+export function InvestmentBoard({ submissions, viewer, initialFilters, tenant = getTenant(), people, now, fetchAdvice = getNextStepAdvice, save, onDownload = downloadCsv }: Props) {
   const copy = tenantCopy(tenant)
   const [clock] = useState(() => now ?? new Date().toISOString())
   const [tab, setTab] = useState<Tab>("board")
-  const [filters, setFilters] = useState<BoardFilters>({})
+  const [filters, setFilters] = useState<BoardFilters>(initialFilters ?? {})
   const [saved, setSaved] = useState<Record<string, NextStep>>({})
 
   // A next step saved from the compare view shows on the board straight away.
@@ -155,6 +157,7 @@ function BoardTab({ ideas, offices, filters, set, clock, copy }: {
         {select("ib-risk", copy.ibFilterRisk, filters.risk, RISKS.map((r) => ({ value: r, label: riskPillLabel(r) })), (v) => set("risk", v as RiskLevel | ""))}
         {select("ib-health", copy.ibFilterHealth, filters.health, HEALTHS.map((h) => ({ value: h, label: copy[HEALTH[h].key] })), (v) => set("health", v as Health | ""))}
         {filters.track && <span className="self-center text-sm font-semibold">{getTrack(filters.track).label}</span>}
+        {filters.group && <span className="self-center text-sm font-semibold">{filters.group === "find" ? copy.rpFind : copy.rpGet}</span>}
       </div>
 
       <div data-testid="board-scroll" className="overflow-x-auto">

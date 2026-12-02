@@ -12,6 +12,7 @@ import type { DashboardMetrics } from "@/lib/dashboard/metrics"
 import type { DashboardAction } from "@/lib/dashboard/actions"
 import type { KpiDrilldown, KpiDrilldownItem } from "@/lib/dashboard/drilldown"
 import { STATUS_LABEL } from "@/lib/reviewWorkflow"
+import { BOARD_HREF_TO_DECIDE } from "@/lib/investmentBoard"
 import { sendDashboardActionNotification } from "@/app/dashboard-actions"
 import { formatDays } from "@/lib/timeToDecision"
 import type { KpiCardData } from "./kpi-card-data"
@@ -245,6 +246,22 @@ export function buildActionItems(
 ): ActionItem[] {
   const items: ActionItem[] = []
   const tiers = tenant.tierLabels
+
+  // IB-6 (ES2 only): the lead item when cleared ideas wait for a next step.
+  const waiting = dashboardActions.filter((a) => a.kind === "next_step_needed")
+  if (tenant.features?.investmentBoard === true && waiting.length > 0) {
+    const n = waiting.length
+    const oldest = waiting.reduce<number | null>((m, a) => (a.waitingDays != null && (m === null || a.waitingDays > m) ? a.waitingDays : m), null)
+    const c = tenantCopy(tenant)
+    items.push({
+      id: "next-step-needed",
+      title: (n === 1 ? c.homeNextStepOne : c.homeNextStepMany).replace("{n}", String(n)),
+      description: oldest === null ? undefined : (oldest === 1 ? c.homeOldestOne : c.homeOldestMany).replace("{n}", String(oldest)),
+      severity: "warning",
+      actionLabel: c.homeOpenBoard,
+      href: BOARD_HREF_TO_DECIDE,
+    })
+  }
 
   if (bureauTier && metrics.crossBureauDuplicates.pendingCount > 0) {
     const n = metrics.crossBureauDuplicates.pendingCount

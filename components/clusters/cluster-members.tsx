@@ -11,7 +11,7 @@ import { tenantCopy } from "@/lib/tenant/copy"
 import { KindTag } from "@/components/ui/kind-tag"
 import { StatusPill } from "@/components/ui/status-pill"
 import type { Submission } from "@/lib/submissions"
-import { getStatus, getBusinessUnit, businessUnitLabel, STATUS_ORDER, STATUS_LABEL } from "@/lib/reviewWorkflow"
+import { getStatus, getBusinessUnit, businessUnitLabel, STATUS_ORDER, statusLabel } from "@/lib/reviewWorkflow"
 import { formatKeystoneDate, submissionStatusKeystone } from "@/components/dashboard/command-center-data"
 
 function firstSentence(s: string | undefined): string {
@@ -78,7 +78,7 @@ function MemberCard({
             Make lead
           </Button>
         )}
-        <StatusPill status={submissionStatusKeystone(getStatus(member))}>{STATUS_LABEL[getStatus(member)]}</StatusPill>
+        <StatusPill status={submissionStatusKeystone(getStatus(member))}>{statusLabel(getStatus(member))}</StatusPill>
       </div>
 
       <div className="flex flex-1 flex-col gap-3.5 p-4">
@@ -194,7 +194,7 @@ function MembersTable({
         {
           key: "status",
           header: copy.listColStatus,
-          render: (m: Submission) => <SquareTag tone={submissionStatusKeystone(getStatus(m))}>{STATUS_LABEL[getStatus(m)]}</SquareTag>,
+          render: (m: Submission) => <SquareTag tone={submissionStatusKeystone(getStatus(m))}>{statusLabel(getStatus(m))}</SquareTag>,
         },
         {
           key: "lead",

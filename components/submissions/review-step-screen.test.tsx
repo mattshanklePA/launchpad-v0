@@ -400,3 +400,33 @@ describe("the other tenants' review screens are unchanged", () => {
     expect(el.textContent).toContain("Step 1 of 4")
   })
 })
+
+// IB-6: the confirmation right after clearing an idea
+describe("IB-6 review confirmation", () => {
+  it("says Cleared, offers a suggestion and a link to the board, on ES2", () => {
+    const el = render(<ReviewProcess {...props(es2, "disposition", { status: "approved" })} />)
+    expect(el.textContent).toContain("Cleared. It is in the Decision Center for a next step.")
+    expect(el.querySelector("select")).toBeTruthy()
+    expect(Array.from(el.querySelectorAll("a")).some((a) => a.textContent === "See it on the board" && a.getAttribute("href") === "/decisions?track=to_decide")).toBe(true)
+  })
+  it("does not show it before the idea is cleared", () => {
+    const el = render(<ReviewProcess {...props(es2, "disposition")} />)
+    expect(el.textContent).not.toContain("Cleared. It is in the Decision Center")
+  })
+  it("saves the suggestion through saveNextStepChange with suggest", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ nextStep: { track: "pilot" } }) })
+    vi.stubGlobal("fetch", fetchMock)
+    const el = render(<ReviewProcess {...props(es2, "disposition", { status: "approved" })} />)
+    const select = el.querySelector("select")!
+    await act(async () => {
+      select.value = "pilot"
+      select.dispatchEvent(new Event("change", { bubbles: true }))
+    })
+    await clickAsync(button(el, "Send suggestion"))
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body)
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/next-step")
+    expect(body.change).toEqual({ type: "suggest", track: "pilot" })
+    expect(el.textContent).toContain("Suggestion sent: Pilot.")
+    vi.unstubAllGlobals()
+  })
+})

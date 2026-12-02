@@ -7,6 +7,7 @@
 
 import { csvLine } from "@/lib/csv"
 import { DISPLAY_TIME_ZONE, formatKeystoneDate } from "@/lib/dateFormat"
+import { STATUS_LABEL } from "@/lib/reviewWorkflow"
 import { tenantCopy } from "@/lib/tenant/copy"
 import type { TenantConfig } from "@/lib/tenant"
 import type { PortfolioReport } from "@/lib/portfolioReport"
@@ -61,6 +62,15 @@ export function buildPortfolioReportCsv(report: PortfolioReport, options: { now:
   out.push(csvLine([SECTION_SUMMARY]), csvLine(split(copy.reportCsvColumnsSummary)))
   figures.forEach((f, i) => out.push(csvLine([f, safe(values[i] ?? "")])))
 
+  if (report.clearedByNextStep) {
+    const c = report.clearedByNextStep
+    const rows: [string, number][] = [
+      ["Cleared: To decide", c.toDecide], ["Cleared: Find", c.find], ["Cleared: Get", c.get],
+      ["Cleared: Pilot", c.pilot], ["Cleared: Fielded", c.fielded], ["Cleared: At risk or blocked", c.atRiskOrBlocked],
+    ]
+    for (const [label, n] of rows) out.push(csvLine([label, String(n)]))
+  }
+
   out.push("", csvLine([SECTION_OFFICES]), csvLine(split(copy.reportCsvColumnsOffices)))
   for (const r of report.offices.rows) {
     out.push(csvLine([safe(r.label), num(r.ideas), num(r.highRisk), num(r.inReview), num(r.decided), num(r.medianDays), num(Math.round(r.share * 100))]))
@@ -71,7 +81,7 @@ export function buildPortfolioReportCsv(report: PortfolioReport, options: { now:
   out.push("", csvLine([SECTION_IDEAS]), csvLine(split(copy.reportCsvColumnsIdeas)))
   for (const i of report.ideas) {
     out.push(
-      csvLine([i.id, i.title, i.office, i.program, i.status, i.risk, i.reason, i.days, num(i.daysValue), i.decidedBy, i.priority.text].map(safe)),
+      csvLine([i.id, i.title, i.office, i.program, STATUS_LABEL[i.statusKey], i.risk, i.reason, i.days, num(i.daysValue), i.decidedBy, i.priority.text].map(safe)),
     )
   }
   return out.join("\n") + "\n"

@@ -262,7 +262,7 @@ describe("buildPortfolioReport: every idea", () => {
       decidedBy: "Not yet",
       href: "/submissions/a1",
     })
-    expect(byId("a2")).toMatchObject({ status: "Approved", risk: "Low", days: "10 days to decide", decidedBy: "Alan Brooks" })
+    expect(byId("a2")).toMatchObject({ status: "Cleared", statusKey: "approved", risk: "Low", days: "10 days to decide", decidedBy: "Alan Brooks" })
     expect(byId("h2").risk).toBe("Medium")
     expect(byId("h1").status).toBe("Rejected")
   })

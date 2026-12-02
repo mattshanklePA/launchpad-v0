@@ -46,6 +46,15 @@ export const STATUS_LABEL: Record<SubmissionStatus, string> = {
   rejected: "Rejected",
 }
 
+/**
+ * IB-6: the word shown for a status. Where the investment board is on (ES2),
+ * "approved" reads "Cleared". The stored status stays `approved`. A missing
+ * setting means off, so every other site keeps "Approved".
+ */
+export function statusLabel(status: SubmissionStatus, tenant: { features?: { investmentBoard?: boolean } } = getTenant()): string {
+  return status === "approved" && tenant.features?.investmentBoard === true ? "Cleared" : STATUS_LABEL[status]
+}
+
 // Keystone status-badge classes (lib/statusTokens.ts) — mapped onto the DS's
 // four-state governance vocabulary: in_review is "someone needs to look"
 // (attention), needs_info/rejected are blocked (alert), approved is cleared

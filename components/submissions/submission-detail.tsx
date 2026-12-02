@@ -24,7 +24,7 @@ import {
   businessUnitLabel,
   visibleSubmissions,
   getLifecycleStage,
-  STATUS_LABEL,
+  statusLabel,
 } from "@/lib/reviewWorkflow"
 import { findSimilar } from "@/lib/similarity"
 import { determineReportability, type ReportabilityStatus } from "@/lib/ombReportability"
@@ -647,7 +647,7 @@ export function SubmissionDetail({ id }: { id: string }) {
             : resolvedRmf.effectiveOverall === "at_risk" ? "alert" : "neutral") as KeyFact["tone"],
         }]
       : []),
-    { label: "Status", value: STATUS_LABEL[status], tag: true, tone: status === "in_review" ? "attention" : status === "needs_info" ? "alert" : "neutral" },
+    { label: "Status", value: statusLabel(status), tag: true, tone: status === "in_review" ? "attention" : status === "needs_info" ? "alert" : "neutral" },
     { label: "Office", value: businessUnitLabel(getBusinessUnit(sub)) },
     { label: "Owner", value: getAssigneeName(sub) || fd.submitterName || "Anonymous" },
     { label: "Submitted", value: formatKeystoneDate(sub.submittedAt) },

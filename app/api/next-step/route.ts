@@ -10,6 +10,8 @@ import { errToDetail } from "@/lib/errToDetail"
 import { requireSession } from "@/lib/session/guard"
 import { authorizeNextStep, investmentBoardEnabled } from "@/lib/serverAccess"
 import { applyNextStepChange, readNextStep, type NextStepChange } from "@/lib/nextSteps"
+import { getNotifier } from "@/lib/notifier"
+import { notifyNextStepOwner } from "@/lib/nextStepNotify"
 import type { Submission } from "@/lib/submissions"
 
 export const dynamic = "force-dynamic"
@@ -66,6 +68,11 @@ export async function POST(req: Request) {
       .update({ form_data: { ...(row.form_data as Record<string, unknown>), nextStep: result.nextStep } })
       .eq("id", submissionId)
     if (error) throw error
+    // IB-6: tell the owner when a next step is set. Never fails the save.
+    if ((change as { type?: unknown }).type === "set_track") {
+      const title = String((existing.formData as unknown as Record<string, unknown>)?.useCaseTitle || "An idea")
+      await notifyNextStepOwner(getNotifier(), title, result.nextStep)
+    }
     return NextResponse.json({ ok: true, nextStep: result.nextStep }, { headers: NO_STORE })
   } catch (error) {
     console.error("POST /api/next-step failed:", error)

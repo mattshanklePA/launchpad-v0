@@ -24,7 +24,8 @@
 //    reported (so 100% for a single office).
 
 import type { Submission } from "@/lib/submissions"
-import { getStatus, getBusinessUnit, getOffice, getAssigneeName, STATUS_LABEL } from "@/lib/reviewWorkflow"
+import { getStatus, getBusinessUnit, getOffice, getAssigneeName, STATUS_LABEL, statusLabel, type SubmissionStatus } from "@/lib/reviewWorkflow"
+import { clearedByNextStep, boardIdeas, type ClearedByNextStep } from "@/lib/investmentBoard"
 import { computeRiskProfile, type RiskLevel } from "@/lib/riskProfile"
 import { determineHighImpact } from "@/lib/highImpactDetermination"
 import { clusterDuplicates, isRationalizationPending, clusterHref, type RationalizationCluster } from "@/lib/rationalization"
@@ -55,6 +56,8 @@ export type PortfolioIdea = {
   decidedBy: string
   /** Approved or rejected. */
   decided: boolean
+  /** The stored status, for exports (the label above may read Cleared on ES2). */
+  statusKey: SubmissionStatus
   /** Sits in a group of look-alike ideas from more than one office. */
   inOverlap: boolean
   priority: { labels: string[]; text: string }
@@ -122,6 +125,8 @@ export type PortfolioReport = {
   needsLeader: { items: LeaderItem[]; openCount: number }
   offices: { rows: OfficeRow[]; totals: Omit<OfficeRow, "id" | "label"> }
   ideas: PortfolioIdea[]
+  /** IB-6: set only where the investment board is on (ES2). Not in the PDF. */
+  clearedByNextStep?: ClearedByNextStep
 }
 
 type Copy = ReturnType<typeof tenantCopy>
@@ -247,7 +252,8 @@ export function buildPortfolioReport(
       title: title(s),
       office: officeName(unit),
       program: programName(unit, getOffice(s)),
-      status: STATUS_LABEL[getStatus(s)],
+      status: statusLabel(getStatus(s), tenant),
+      statusKey: getStatus(s),
       risk: riskWord(lv, copy),
       riskLevel: lv,
       reason: plainReason(s, lv, tenant, copy),
@@ -405,5 +411,6 @@ export function buildPortfolioReport(
     needsLeader: { items: items.slice(0, MAX_LEADER_ITEMS), openCount: open.length },
     offices: { rows, totals: totalsOnly },
     ideas,
+    ...(tenant.features.investmentBoard === true ? { clearedByNextStep: clearedByNextStep(boardIdeas(set), end) } : {}),
   }
 }
