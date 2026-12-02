@@ -43,6 +43,20 @@ export type ToolInUse = {
   whatItDoes: string  // one plain sentence
   matchWords: string[]
 }
+// IB-2: one thing the enterprise already owns or can use, checked against a new
+// idea ("you already own this"). `office` is a `unit.options` value; omitted
+// means enterprise-wide. `matchWords` are plain words an idea about the same
+// need would use. Sample data in generic words, never a real product or vendor.
+export type ItInventoryKind = "tool" | "license" | "ai_service" | "contract" | "team"
+export type ItInventoryItem = {
+  id: string
+  kind: ItInventoryKind
+  name: string
+  office?: string
+  whatItCovers: string  // one plain sentence
+  detail: string        // one short line, e.g. "120 seats free through Sep 2027"
+  matchWords: string[]
+}
 export type UnitOption = { value: string; label: string; offices?: OfficeOption[]; focusAreas?: FocusArea[] }
 
 // One illustrative row in the public landing page's Command Center preview.
@@ -544,6 +558,9 @@ export type TenantConfig = {
   // F9-1 (#370): tools already in use, for the "Do we already have this?" check.
   // Read only where `features.alreadyHave` is on. Missing means none.
   toolsInUse?: ToolInUse[]
+
+  // IB-2: sample IT inventory for the investment board. Read only where `features.investmentBoard` is on (ES2). Missing means none.
+  itInventory?: ItInventoryItem[]
 
   // IB-1: replacement one-line help per next-step track. Read only where `features.investmentBoard` is on (ES2). Missing means the defaults in lib/nextSteps.ts.
   nextStepHelp?: Partial<Record<import("@/lib/nextSteps").TrackId, string>>

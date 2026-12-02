@@ -51,6 +51,7 @@ import { es2CpeSeedSubmissions } from "@/lib/seedSubmissionsEs2Cpe"
 import { es2 } from "@/lib/tenant/es2"
 import type { GovernanceCaptureReview, GovernanceFieldReviewEntry } from "@/lib/governanceCapture"
 import { resolveRmfProfile } from "@/lib/rmfProfileReview"
+import { applyNextStepChange, type NextStep, type NextStepChange, type Person, type TrackId } from "@/lib/nextSteps"
 
 function mk(partial: Partial<FormData>): FormData {
   return { ...initialFormData, ...partial }
@@ -1492,9 +1493,88 @@ function withAssignedReviewer(s: Submission): Submission {
   return { ...s, formData: { ...fd, assignedReviewerName: r.name, assignedReviewerEmail: r.email } as unknown as FormData }
 }
 
+// ─── IB-2: a believable spread of next steps on the cleared sample ideas ─────
+// Sample data. Built by replaying each idea's moves through applyNextStepChange
+// (lib/nextSteps.ts), the same rules the server route uses, so a seeded record
+// can never be one the route would refuse. Every time and date is worked out
+// from now. Avery Lang (the enterprise admin) decides; owners are people already
+// in db/migrations/es2/0001_es2_users_seed.sql, and nobody owns their own idea
+// unless they lead its office. Cleared ideas not listed here stay "to decide".
+// Vendor demos is empty on purpose: there are only nine cleared ideas.
+const AVERY: Person = { name: "Avery Lang", email: "avery.lang@es2.demo" }
+const P = {
+  alan: { name: "Alan Brooks", email: "alan.brooks@es2.demo" },
+  nora: { name: "Nora Quist", email: "nora.quist@es2.demo" },
+  victor: { name: "Victor Hale", email: "victor.hale@es2.demo" },
+  jordan: { name: "Jordan Pierce", email: "jordan.pierce@es2.demo" },
+  karen: { name: "Karen Udall", email: "karen.udall@es2.demo" },
+  derek: { name: "Derek Hsu", email: "derek.hsu@es2.demo" },
+} satisfies Record<string, Person>
+
+type SeedMove =
+  | { daysAgo: number; track: TrackId; owner: Person; reason: string; milestone?: { text: string; dueInDays: number } }
+  | { daysAgo: number; note: string; stepsDone?: string[]; blockedReason?: string }
+
+const NEXT_STEP_PLAN: Record<string, SeedMove[]> = {
+  "es2-acws-clause-recommendation": [
+    { daysAgo: 40, track: "pilot", owner: P.alan, reason: "A small pilot is the safest way to start.", milestone: { text: "Pilot group finishes the first month", dueInDays: -20 } },
+    { daysAgo: 12, track: "fielded", owner: P.alan, reason: "Pilot measures were met." },
+    { daysAgo: 6, note: "Authorized, listed in the inventory, first report sent.", stepsDone: ["authorized", "inventory", "measures_reported"] },
+  ],
+  "es2-acws-migration-data-quality": [
+    { daysAgo: 36, track: "pilot", owner: P.nora, reason: "The need is clear and a pilot can start with one office.", milestone: { text: "Pilot group starts using it", dueInDays: 10 } },
+    { daysAgo: 3, note: "Measures set. Waiting on file access.", stepsDone: ["measures"], blockedReason: "Waiting on access to the transferred contract files." },
+  ],
+  "es2-atis-course-content-refresh": [
+    { daysAgo: 30, track: "build_in_house", owner: P.victor, reason: "Our own team can build this.", milestone: { text: "First version to the course owners", dueInDays: -6 } },
+    { daysAgo: 12, note: "Team named and funding confirmed.", stepsDone: ["team"] },
+  ],
+  "es2-hrfm-meeting-transcription": [
+    { daysAgo: 28, track: "market_research", owner: P.jordan, reason: "Check what the market offers first." },
+    { daysAgo: 14, track: "buy", owner: P.jordan, reason: "Market research found a product that fits.", milestone: { text: "Contract package to the contracting office", dueInDays: 21 } },
+    { daysAgo: 5, note: "Buying path picked.", stepsDone: ["path"] },
+  ],
+  "es2-logfin-unliquidated-obligations": [
+    { daysAgo: 15, track: "market_research", owner: P.karen, reason: "See what is on the market before spending money.", milestone: { text: "Market research summary written", dueInDays: 12 } },
+    { daysAgo: 4, note: "Need written in plain words.", stepsDone: ["need"] },
+  ],
+  "es2-bts-license-right-sizing": [
+    { daysAgo: 12, track: "use_what_we_have", owner: P.derek, reason: "An enterprise license already covers most of this.", milestone: { text: "Seats set up for the first office", dueInDays: 7 } },
+    { daysAgo: 2, note: "Tool confirmed to fit.", stepsDone: ["fits"] },
+  ],
+}
+
+const SUGGESTIONS: Record<string, { track: TrackId; by: Person; daysAgo: number }> = {
+  "es2-logfin-invoice-mismatch-notes": { track: "use_what_we_have", by: P.karen, daysAgo: 6 },
+}
+
+function withNextStep(s: Submission): Submission {
+  const moves = NEXT_STEP_PLAN[s.id]
+  const suggestion = SUGGESTIONS[s.id]
+  if (!moves && !suggestion) return s
+  const at = (days: number) => hoursAgo(days * DAY_HOURS)
+  const dueOn = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)
+  let cur: NextStep | null = null
+  const apply = (change: NextStepChange, actor: Person, daysAgo: number) => {
+    const r = applyNextStepChange(cur, change, actor, at(daysAgo))
+    if (!r.ok) throw new Error(`Seed next step for ${s.id}: ${r.error}`)
+    cur = r.nextStep
+  }
+  if (suggestion) apply({ type: "suggest", track: suggestion.track }, suggestion.by, suggestion.daysAgo)
+  for (const m of moves ?? []) {
+    if ("track" in m) {
+      apply({ type: "set_track", track: m.track, owner: m.owner, reason: m.reason, milestone: m.milestone ? { text: m.milestone.text, due: dueOn(m.milestone.dueInDays) } : null }, AVERY, m.daysAgo)
+    } else {
+      apply({ type: "update", note: m.note, ...(m.stepsDone ? { stepsDone: m.stepsDone } : {}), ...(m.blockedReason ? { blocked: { reason: m.blockedReason } } : {}) }, cur!.owner ?? AVERY, m.daysAgo)
+    }
+  }
+  return { ...s, formData: { ...s.formData, nextStep: cur } as unknown as FormData }
+}
+
 export const es2SeedSubmissions: Submission[] = [...BASE_SEED.map(reschedule), ...es2CpeSeedSubmissions]
   .map(withDeciderConfirmations)
   .map(withPlainReason)
   .map(withSuccessMeasure)
   .map(withReuseCheck)
+  .map(withNextStep)
   .map(withAssignedReviewer)
