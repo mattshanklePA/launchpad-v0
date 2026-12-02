@@ -49,7 +49,7 @@ const MONTHS_LONG = [
   "July", "August", "September", "October", "November", "December",
 ]
 
-function gatherText(formData: Record<string, unknown>): string {
+export function gatherText(formData: Record<string, unknown>): string {
   return TEXT_FIELDS.map((f) => formData?.[f])
     .filter((v): v is string => typeof v === "string")
     .join(" ")
