@@ -27,6 +27,7 @@ vi.mock("@/lib/demoResetStamp", () => ({
   stampDemoReset: async () => null,
 }))
 
+import * as nextStep from "@/app/api/next-step/route"
 import * as users from "@/app/api/users/route"
 import * as userById from "@/app/api/users/[id]/route"
 import * as login from "@/app/api/users/login/route"
@@ -87,6 +88,12 @@ const ROUTES: Array<[string, Handler, string, Rule]> = [
   ["GET /api/submissions", submissions.GET as Handler, "GET", "any"],
   ["POST /api/submissions", submissions.POST as Handler, "POST", "any"],
   ["DELETE /api/submissions", submissions.DELETE as Handler, "DELETE", "admin"],
+  // IB-1: answers 404 on a site with the setting off, so the guard is checked on ES2.
+  ["POST /api/next-step", (async (req: Request) => {
+    const was = process.env.NEXT_PUBLIC_TENANT
+    process.env.NEXT_PUBLIC_TENANT = "es2"
+    try { return await nextStep.POST(req) } finally { if (was === undefined) delete process.env.NEXT_PUBLIC_TENANT; else process.env.NEXT_PUBLIC_TENANT = was }
+  }) as Handler, "POST", "any"],
   ["GET /api/form-config", formConfig.GET as Handler, "GET", "any"],
   ["PUT /api/form-config", formConfig.PUT as Handler, "PUT", "admin"],
   ["GET /api/seed", seed.GET as Handler, "GET", "any"],
@@ -141,6 +148,7 @@ describe("every API route enforces the session guard", () => {
       "app/api/export/approval/route.ts",
       "app/api/export/omb/route.ts",
       "app/api/form-config/route.ts",
+      "app/api/next-step/route.ts",
       "app/api/public-summary/route.ts",
       "app/api/report/route.ts",
       "app/api/seed/route.ts",

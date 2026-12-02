@@ -618,3 +618,38 @@ describe("authorizeWrite: the server routes the reviewer on a submitter send (FI
     })
   }
 })
+
+describe("authorizeWrite and nextStep (IB-1)", () => {
+  const stored = { track: "buy", updatedAt: "t1", history: [] }
+  const decided = sub("d", {
+    ownerEmail: "me@x.gov", businessUnit: "noaa", status: "approved",
+    fd: { submitterEmail: "me@x.gov", reviewStatus: "approved", bureauSignoff: { signedOffAt: "2026-11-01T00:00:00.000Z" }, nextStep: stored, comments: [] },
+  })
+  const admin = sess({ role: "admin" })
+
+  it("a stale browser copy does not cause a 409 on an unrelated save, and the stored value is put back", () => {
+    const fd = { ...(decided.formData as any), nextStep: { track: "to_decide" }, comments: [{ id: "n", body: "hi", authorRole: "admin", authorName: "A", createdAt: "x" }] }
+    const r = authorizeWrite({ session: admin, existing: decided, formData: fd, now: NOW, bureauTier: true })
+    expect(r.ok).toBe(true)
+    if (r.ok) expect((r.formData as any).nextStep).toEqual(stored)
+  })
+  it("a changed nextStep from the browser is never stored", () => {
+    const fd = { ...(decided.formData as any), nextStep: { track: "stopped" } }
+    const r = authorizeWrite({ session: admin, existing: decided, formData: fd, now: NOW, bureauTier: true })
+    expect(r.ok).toBe(true)
+    if (r.ok) expect((r.formData as any).nextStep).toEqual(stored)
+  })
+  it("with nothing stored, the key is dropped", () => {
+    const none = sub("n", { ownerEmail: "me@x.gov", businessUnit: "noaa", status: "approved", fd: { submitterEmail: "me@x.gov", reviewStatus: "approved", bureauSignoff: { signedOffAt: "2026-11-01T00:00:00.000Z" }, comments: [] } })
+    const fd = { ...(none.formData as any), nextStep: { track: "buy" } }
+    const r = authorizeWrite({ session: admin, existing: none, formData: fd, now: NOW, bureauTier: true })
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(r.formData).not.toHaveProperty("nextStep")
+  })
+  it("a submitter's save cannot add one either", () => {
+    const mine = sub("m", { ownerEmail: "me@x.gov", fd: { submitterEmail: "me@x.gov", reviewStatus: "draft" } })
+    const r = authorizeWrite({ session: sess({ role: "submitter" }), existing: mine, formData: { ...(mine.formData as any), nextStep: { track: "buy" } }, now: NOW })
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(r.formData).not.toHaveProperty("nextStep")
+  })
+})
