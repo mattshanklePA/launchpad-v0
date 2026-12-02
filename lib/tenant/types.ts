@@ -545,6 +545,9 @@ export type TenantConfig = {
   // Read only where `features.alreadyHave` is on. Missing means none.
   toolsInUse?: ToolInUse[]
 
+  // IB-1: replacement one-line help per next-step track. Read only where `features.investmentBoard` is on (ES2). Missing means the defaults in lib/nextSteps.ts.
+  nextStepHelp?: Partial<Record<import("@/lib/nextSteps").TrackId, string>>
+
   // Per-tenant feature toggles
   features: Record<string, boolean>
 }

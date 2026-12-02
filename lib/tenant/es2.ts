@@ -576,5 +576,11 @@ Use the submitter's own words. Never invent facts, figures, program names, or do
     // FIX-12 (Matt, 1 Dec): Submit an idea opens "As a form" on every visit. Guided is one click away,
     // and "Talk to Plumb" still opens guided. A missing setting means guided first, as before.
     formFirst: true,
+    // IB-1 (#398): the next step on a cleared idea (data, rules and server route; no screen yet). ES2 only.
+    investmentBoard: true,
+  },
+  nextStepHelp: {
+    buy: "Default paths for software: the Tradewinds marketplace, a Commercial Solutions Opening, an Other Transaction, or a vehicle you already have.",
+    build_in_house: "Commercial first: if a product could meet this need, attach the market research summary.",
   },
 }
