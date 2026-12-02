@@ -114,7 +114,7 @@ export function Step2UseCaseOverview() {
         <Input
           id="useCaseTitle"
           value={formData.useCaseTitle}
-          onChange={(e) => setFormData((prev) => ({ ...prev, useCaseTitle: e.target.value }))}
+          onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, useCaseTitle: v })) }}
           placeholder="A short, specific name, like AI-Assisted Prior Art Search"
         />
       </Field>
@@ -123,7 +123,7 @@ export function Step2UseCaseOverview() {
         <Textarea
           id="useCaseDescription"
           value={formData.useCaseDescription}
-          onChange={(e) => setFormData((prev) => ({ ...prev, useCaseDescription: e.target.value }))}
+          onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, useCaseDescription: v })) }}
           placeholder="A 2-3 sentence summary of what the idea is, who it helps, and the outcome."
           rows={6}
         />
