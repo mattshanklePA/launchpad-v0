@@ -110,6 +110,14 @@ describe("buildPortfolioReport: summary numbers (hand-built set)", () => {
     expect(overlap.largest).toEqual({ title: "Title d1", offices: [label("logfin"), label("bts")] })
   })
 
+  it("overlap (FIX-14): lists each group with its offices, size, state and its own page", () => {
+    const { overlap } = report().summary
+    expect(overlap.list).toHaveLength(1)
+    expect(overlap.list[0]).toMatchObject({ title: "Title d1", offices: [label("logfin"), label("bts")], ideas: 2 })
+    expect(overlap.list[0].href).toMatch(/^\/clusters\//)
+    expect(typeof overlap.list[0].waiting).toBe("boolean")
+  })
+
   it("data check: office and risk, no measure, empty offices, no priority", () => {
     const { dataCheck } = report().summary
     expect(dataCheck.withOfficeAndRisk).toBe(10)

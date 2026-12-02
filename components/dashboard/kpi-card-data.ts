@@ -132,6 +132,23 @@ export function presentCardField(item: KpiDrilldownEntry): CardFieldPresentation
 }
 
 /**
+ * FIX-14: the drill-down's heading. When every entry is an overlap group, count
+ * groups, so a list of groups never reads as a list of use cases.
+ */
+export function drilldownHeading(items: KpiDrilldownEntry[]): string {
+  const n = items.length
+  if (n > 0 && items.every(isDuplicateClusterEntry)) return `${n} overlap group${n === 1 ? "" : "s"}`
+  return `${n} use case${n === 1 ? "" : "s"}`
+}
+
+/** FIX-14: "3 ideas in LOG-FIN / BTS" for an overlap group; null for a single idea. */
+export function clusterEntrySummary(item: KpiDrilldownEntry): string | null {
+  if (!isDuplicateClusterEntry(item)) return null
+  const n = item.memberIds.length
+  return `${n} idea${n === 1 ? "" : "s"} in ${item.bureauLabel}`
+}
+
+/**
  * Read-only detail route a drill-down entry's "Open" link should point at —
  * a duplicate cluster (RD-4) opens its own dedicated `/clusters/{id}` screen
  * (`item.id` is already the cluster's id, `toItem(lead, ...)` in
