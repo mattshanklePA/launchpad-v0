@@ -96,7 +96,7 @@ export function Step3SolutionBenefits() {
             <Textarea
               id="proposedSolution"
               value={formData.proposedSolution}
-              onChange={(e) => setFormData((prev) => ({ ...prev, proposedSolution: e.target.value }))}
+              onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, proposedSolution: v })) }}
               placeholder="Provide a short narrative of your solution."
               rows={4}
               className="text-[15px]"
@@ -134,7 +134,7 @@ export function Step3SolutionBenefits() {
                 <Textarea
                   id="userValue"
                   value={formData.userValue}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, userValue: e.target.value }))}
+                  onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, userValue: v })) }}
                   placeholder="Describe the primary benefits for the end user."
                   rows={3}
                   className="text-[15px]"
@@ -147,7 +147,7 @@ export function Step3SolutionBenefits() {
                 <Textarea
                   id="businessValue"
                   value={formData.businessValue}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, businessValue: e.target.value }))}
+                  onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, businessValue: v })) }}
                   placeholder="Describe the impact on the agency."
                   rows={3}
                   className="text-[15px]"

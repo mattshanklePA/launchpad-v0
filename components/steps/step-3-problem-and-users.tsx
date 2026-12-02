@@ -79,7 +79,7 @@ export function Step3ProblemAndUsers() {
             <Textarea
               id="coreProblem"
               value={formData.coreProblem}
-              onChange={(e) => setFormData((prev) => ({ ...prev, coreProblem: e.target.value }))}
+              onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, coreProblem: v })) }}
               placeholder="Summarize the main issue in a sentence or two."
               rows={4}
               className="text-[15px]"
@@ -154,7 +154,7 @@ export function Step3ProblemAndUsers() {
             <TextareaAutosize
               id="targetUserContext"
               value={formData.targetUserContext}
-              onChange={(e) => setFormData((prev) => ({ ...prev, targetUserContext: e.target.value }))}
+              onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, targetUserContext: v })) }}
               placeholder="Anything else about the users: workflow context, environment, edge cases."
               minRows={3}
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-[14.5px]"
@@ -181,7 +181,7 @@ export function Step3ProblemAndUsers() {
                     <Textarea
                       id="problemImpact"
                       value={formData.problemImpact}
-                      onChange={(e) => setFormData((prev) => ({ ...prev, problemImpact: e.target.value }))}
+                      onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, problemImpact: v })) }}
                       placeholder="Describe the impact on users, the agency, or the mission."
                       rows={3}
                     />
@@ -210,7 +210,7 @@ export function Step3ProblemAndUsers() {
                     <TextareaAutosize
                       id="painPoints"
                       value={formData.painPoints}
-                      onChange={(e) => setFormData((prev) => ({ ...prev, painPoints: e.target.value }))}
+                      onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, painPoints: v })) }}
                       placeholder="What are users dealing with today that this would fix?"
                       minRows={3}
                       className="w-full rounded-md border border-input bg-background px-3 py-2 text-[14.5px]"

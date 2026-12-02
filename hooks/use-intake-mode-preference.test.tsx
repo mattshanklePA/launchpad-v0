@@ -47,6 +47,14 @@ function Probe() {
 }
 
 describe("useIntakeModePreference", () => {
+  // FIX-12: these pin the remembered-choice behavior, which is every site but ES2 (ES2 opens form first; tested below).
+  const prevTenant = process.env.NEXT_PUBLIC_TENANT
+  beforeEach(() => { process.env.NEXT_PUBLIC_TENANT = "doc" })
+  afterEach(() => {
+    if (prevTenant === undefined) delete process.env.NEXT_PUBLIC_TENANT
+    else process.env.NEXT_PUBLIC_TENANT = prevTenant
+  })
+
   it("defaults a brand-new submitter to guided with no stored preference", () => {
     setSession("user-1")
     const el = render(<Probe />)
@@ -79,4 +87,27 @@ describe("useIntakeModePreference", () => {
     const el = render(<Probe />)
     expect(el.querySelector("[data-testid=mode]")!.textContent).toBe("guided")
   })
+})
+
+describe("FIX-12: ES2 opens As a form on every visit", () => {
+  const original = process.env.NEXT_PUBLIC_TENANT
+  afterEach(() => {
+    if (original === undefined) delete process.env.NEXT_PUBLIC_TENANT
+    else process.env.NEXT_PUBLIC_TENANT = original
+  })
+  it("es2: form first, even when guided was chosen last time", () => {
+    process.env.NEXT_PUBLIC_TENANT = "es2"
+    setSession("user-1")
+    localStorage.setItem("aid-intake-mode:user-1", "guided")
+    const el = render(<Probe />)
+    expect(el.querySelector("[data-testid=mode]")!.textContent).toBe("form")
+  })
+  for (const site of ["uspto", "doc", "dow"]) {
+    it(`${site}: unchanged, guided first`, () => {
+      process.env.NEXT_PUBLIC_TENANT = site
+      setSession("user-1")
+      const el = render(<Probe />)
+      expect(el.querySelector("[data-testid=mode]")!.textContent).toBe("guided")
+    })
+  }
 })

@@ -503,7 +503,7 @@ export function AIdChatPanel({ step, onApplySuggestion, summaryField }: LaunchPa
               <TextareaAutosize
                 id={summaryField.key as string}
                 value={(formData[summaryField.key] as string) || ""}
-                onChange={(e) => setFormData((prev) => ({ ...prev, [summaryField.key]: e.target.value }))}
+                onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, [summaryField.key]: v })) }}
                 placeholder="Plumb's draft will appear here once you ask for it..."
                 minRows={3}
                 className="w-full rounded-md border border-input bg-background px-3 py-2 text-[14.5px]"

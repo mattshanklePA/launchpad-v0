@@ -573,5 +573,8 @@ Use the submitter's own words. Never invent facts, figures, program names, or do
     programProfiles: true,
     // F9-2b (#372): "Something similar may already exist" in guided intake. ES2 only.
     alreadyHave: true,
+    // FIX-12 (Matt, 1 Dec): Submit an idea opens "As a form" on every visit. Guided is one click away,
+    // and "Talk to Plumb" still opens guided. A missing setting means guided first, as before.
+    formFirst: true,
   },
 }

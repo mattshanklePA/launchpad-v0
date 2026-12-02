@@ -437,7 +437,7 @@ export function Step10ReviewSubmit() {
           <Textarea
             id="reviewerNotes"
             value={formData.reviewerNotes}
-            onChange={(e) => setFormData((prev) => ({ ...prev, reviewerNotes: e.target.value }))}
+            onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, reviewerNotes: v })) }}
             rows={3}
           />
         </Field>
