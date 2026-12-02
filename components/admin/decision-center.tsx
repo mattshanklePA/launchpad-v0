@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useState, type ComponentProps } from "react"
 import Link from "next/link"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -372,9 +372,12 @@ function CockpitDecisionList({
 export function DecisionCenter({
   submissions,
   headingLevel = "h2",
+  comparisonExtras,
 }: {
   submissions: Submission[]
   headingLevel?: "h1" | "h2"
+  /** IB-5 (ES2 investment board only): extra compare rows and a per-column footer. */
+  comparisonExtras?: Pick<ComponentProps<typeof ComparisonView>, "extraRows" | "footer">
 }) {
   const Heading = headingLevel
   const [selectedForCompare, setSelectedForCompare] = useState<Set<string>>(new Set())
@@ -417,7 +420,7 @@ export function DecisionCenter({
   if (showComparison && selectedSubmissions.length >= 2) {
     return (
       <div className={`${PRIMARY_COLUMN_CLASS} space-y-5`}>
-        <ComparisonView submissions={selectedSubmissions} onClose={clearSelect} Heading={Heading} />
+        <ComparisonView submissions={selectedSubmissions} onClose={clearSelect} Heading={Heading} {...comparisonExtras} />
       </div>
     )
   }

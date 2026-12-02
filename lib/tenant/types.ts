@@ -441,6 +441,43 @@ export type TenantCopy = {
   nsHistoryEmpty: string
   nsHistorySuggested: string
   nsHistoryNone: string
+  // IB-5: the investment board on /decisions. Read only where `features.investmentBoard` is on (ES2).
+  ibHeadline: string
+  ibSubline: string
+  ibTabsLabel: string
+  ibTabBoard: string
+  ibTabCompare: string
+  ibTabStatus: string
+  ibMeasureWaiting: string
+  ibMeasureRisk: string
+  ibMeasureMedian: string
+  ibMeasureFielded: string
+  ibFilterOffice: string
+  ibFilterRisk: string
+  ibFilterHealth: string
+  ibFilterAll: string
+  ibStrip: string
+  ibDaysInStep: string
+  ibPlumbPrefix: string
+  ibNoMilestone: string
+  ibBoardEmpty: string
+  ibRowHave: string
+  ibRowHaveNone: string
+  ibRowCost: string
+  ibRowAdvice: string
+  ibAdviceRule: string
+  ibAdviceLoading: string
+  ibAdviceNone: string
+  ibChooseNext: string
+  ibStatusByTrack: string
+  ibStatusAttention: string
+  ibStatusAttentionNone: string
+  ibStatusByOffice: string
+  ibStatusDownload: string
+  ibStatusOpenBoard: string
+  ibWaitingTag: string
+  ibBlockedTag: string
+  ibAtRiskTag: string
 }
 
 export type HeroPreviewItem = { label: string; status: "needs_work" | "ready" | "early" }

@@ -28,6 +28,9 @@ type ComparisonViewProps = {
   submissions: Submission[]
   onClose: () => void
   Heading?: "h1" | "h2"
+  /** IB-5 (ES2 investment board): rows added under today's rows, and a footer under each column. */
+  extraRows?: Array<{ label: string; render: (s: Submission) => ReactNode }>
+  footer?: (s: Submission) => ReactNode
 }
 
 // NL-5 (#286), ES2 only: square tags with a word, no pills.
@@ -126,7 +129,7 @@ const COMPARE_ROWS: Array<{ label: string; render: (s: Submission) => ReactNode 
   },
 ]
 
-export function ComparisonView({ submissions, onClose, Heading = "h2" }: ComparisonViewProps) {
+export function ComparisonView({ submissions, onClose, Heading = "h2", extraRows = [], footer }: ComparisonViewProps) {
   const [briefing, setBriefing] = useState<CompareBriefing | null>(null)
   const [briefingAt, setBriefingAt] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
@@ -193,7 +196,7 @@ export function ComparisonView({ submissions, onClose, Heading = "h2" }: Compari
               )
             })}
           </div>
-          {COMPARE_ROWS.map((row) => (
+          {[...COMPARE_ROWS, ...extraRows].map((row) => (
             <div key={row.label} className="grid items-baseline gap-x-6 border-t border-[var(--ks-limestone)] px-6 py-3" style={gridStyle}>
               <p className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--ks-ink-700)]">{row.label}</p>
               {submissions.map((s) => (
@@ -203,6 +206,12 @@ export function ComparisonView({ submissions, onClose, Heading = "h2" }: Compari
               ))}
             </div>
           ))}
+          {footer && (
+            <div className="grid items-start gap-x-6 border-t border-[var(--ks-limestone)] px-6 py-3" style={gridStyle}>
+              <div />
+              {submissions.map((s) => <div key={s.id}>{footer(s)}</div>)}
+            </div>
+          )}
         </div>
 
         {(isLoading || briefing) && (
