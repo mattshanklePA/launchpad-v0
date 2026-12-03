@@ -267,7 +267,9 @@ export function buildActionItems(
     const n = metrics.crossBureauDuplicates.pendingCount
     items.push({
       id: "duplicates",
-      title: `${n} cross-${tiers.unit.toLowerCase()} duplicate cluster${n === 1 ? "" : "s"} ${tenantCopy(tenant).pendingDecisionPhrase}`,
+      title:
+        (n === 1 ? tenantCopy(tenant).pendingGroupsOne : tenantCopy(tenant).pendingGroupsMany).replace("{n}", String(n)) ||
+        `${n} cross-${tiers.unit.toLowerCase()} duplicate cluster${n === 1 ? "" : "s"} ${tenantCopy(tenant).pendingDecisionPhrase}`,
       severity: "critical",
       actionLabel: tenantCopy(tenant).duplicatesActionLabel,
       // The same clusters the Duplicates KPI card opens — each row's "Open
@@ -336,9 +338,12 @@ export function buildActionItems(
     const n = metrics.ombReportability.review
     items.push({
       id: "omb-review",
-      title: tenantCopy(tenant).inventoryCheckLabel
+      title: tenantCopy(tenant).inventoryRowTitle
+        ? tenantCopy(tenant).inventoryRowTitle.replace("{n}", String(n))
+        : tenantCopy(tenant).inventoryCheckLabel
         ? `${tenantCopy(tenant).inventoryCheckLabel}: ${n} submission${n === 1 ? "" : "s"}`
         : `${n} submission${n === 1 ? " needs" : "s need"} an ${tenant.inventoryShortLabel} reportability review`,
+      ...(tenantCopy(tenant).inventoryRowWhy ? { description: tenantCopy(tenant).inventoryRowWhy } : {}),
       severity: "info",
       actionLabel: "Review",
       // F3-6 item 5: the list is the same rule as the count in the title —

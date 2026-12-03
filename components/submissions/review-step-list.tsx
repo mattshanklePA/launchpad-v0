@@ -13,6 +13,7 @@ import { StatusTag } from "@/components/submissions/record-cockpit"
 import type { Submission } from "@/lib/submissions"
 import type { TenantConfig } from "@/lib/tenant"
 import { tenantCopy } from "@/lib/tenant/copy"
+import { optionLabel } from "@/lib/optionLabel"
 import { businessUnitLabel, getBusinessUnit, type SubmissionStatus } from "@/lib/reviewWorkflow"
 import type { ReviewStep, ReviewStepKey } from "@/lib/reviewSteps"
 import { cn } from "@/lib/utils"
@@ -67,7 +68,7 @@ export function ReviewStepList({
 
   const facts: [string, string][] = [
     ["Problem", fd.problemDefinition || fd.coreProblem || "Not yet set"],
-    ["Who uses it", fd.targetUserSummary || fd.targetUserContext || fd.targetAudience || "Not yet set"],
+    ["Who uses it", fd.targetUserSummary || fd.targetUserContext || (fd.targetAudience ? optionLabel(tenant, fd.targetAudience, ["targetAudiences"]) : "") || "Not yet set"],
     ["Data", fd.trainingDataDescription?.trim() || "Not yet set"],
   ]
 

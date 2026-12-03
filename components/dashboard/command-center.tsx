@@ -38,6 +38,8 @@ import { getKpiDrilldown } from "@/lib/dashboard/drilldown"
 import { getDashboardActions } from "@/lib/dashboard/actions"
 import { plumbLine } from "@/lib/dashboard/plumbLine"
 import { decisionCenterCandidates } from "@/lib/decisionCenter"
+import { boardIdeas } from "@/lib/investmentBoard"
+import { trackOf } from "@/lib/nextSteps"
 import { tenantHasBureauTier, clusterDuplicates, clusterForSubmission, isRationalizationPending } from "@/lib/rationalization"
 import { buildKpiCards, buildActionItems, scopeLabel, worklistSummaryLabel } from "./department-dashboard-data"
 import { KpiRailList } from "./kpi-card"
@@ -122,7 +124,11 @@ export function CommandCenter({
       )
     : null
 
-  const decisionCenterCount = decisionCenterCandidates(submissions, scopeViewer(session), scope).length
+  const decisionCandidates = decisionCenterCandidates(submissions, scopeViewer(session), scope)
+  const decisionCenterCount = decisionCandidates.length
+  // FIX-19: the board's own counts, read where `features.investmentBoard` is on (ES2).
+  const clearedIdeas = tenant.features.investmentBoard === true ? boardIdeas(decisionCandidates).filter((s) => trackOf(s) !== null) : []
+  const toDecideCount = clearedIdeas.filter((s) => trackOf(s) === "to_decide").length
 
   const railEyebrow = scoped
     ? `${splitLabelCode(scopeLabel(scope, tenant)).code ?? scopeLabel(scope, tenant)} at a glance`
@@ -171,7 +177,7 @@ export function CommandCenter({
           ) : undefined
         }
         headerMeta={headerMeta}
-        decisionCenter={admin ? { count: decisionCenterCount } : undefined}
+        decisionCenter={admin ? { count: decisionCenterCount, cleared: tenant.features.investmentBoard === true ? clearedIdeas.length : undefined, toDecide: toDecideCount } : undefined}
         scopedRows={scoped ? scopedRows : undefined}
         scopedRowsTitle={
           scoped ? `Use cases in this ${tenant.tierLabels[scope.level === "office" ? "subUnit" : "unit"].toLowerCase()}` : undefined

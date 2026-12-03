@@ -13,6 +13,7 @@ import { getTenant } from "@/lib/tenant"
 import { InvestmentBoard } from "@/components/admin/investment-board"
 import { boardFiltersFromQuery, boardIdeas } from "@/lib/investmentBoard"
 import { getCachedUsers } from "@/lib/dataCache"
+import { personFromUser } from "@/lib/nextSteps"
 
 function DecisionsPageInner() {
   const { loaded } = useDataProvider()
@@ -43,7 +44,7 @@ function DecisionsPageInner() {
           submissions={boardIdeas(submissions)}
           initialFilters={initialFilters}
           viewer={{ role: session?.role ?? "", email: session?.email, name: session?.name }}
-          people={getCachedUsers().map((u) => ({ name: u.name, email: u.email }))}
+          people={getCachedUsers().map((u) => personFromUser(u, getTenant()))}
         />
       ) : (
         <DecisionCenter submissions={submissions} headingLevel="h1" />

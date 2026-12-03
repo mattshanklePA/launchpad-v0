@@ -13,7 +13,7 @@ import { SquareTag, Track, type SquareTagTone } from "@/components/cockpit/squar
 import { tenantCopy } from "@/lib/tenant/copy"
 import type { TenantConfig } from "@/lib/tenant"
 import type { ReportResponse } from "@/lib/portfolioReportApi"
-import type { PortfolioIdea, OfficeRow } from "@/lib/portfolioReport"
+import { riskTopReasonLine, type PortfolioIdea, type OfficeRow } from "@/lib/portfolioReport"
 import { boardHrefFor } from "@/lib/investmentBoard"
 import { formatKeystoneDate } from "@/lib/dateFormat"
 import { formatDays } from "@/lib/timeToDecision"
@@ -177,6 +177,7 @@ export function ReportView({
   const officeNames = (names: string[]) => names.join(", ")
   const preparedOn = formatKeystoneDate(new Date(data.now).toISOString())
   const holderKind = (k: "reviewer" | "office") => (k === "reviewer" ? copy.reportHolderReviewer : copy.reportHolderOffice)
+  const topReasonLine = riskTopReasonLine(copy, risk)
   const anyFilter = JSON.stringify(filters) !== JSON.stringify(NO_FILTERS)
 
   return (
@@ -202,12 +203,7 @@ export function ReportView({
           meaning={
             <>
               {fill(copy.reportRiskMeaning, { total: risk.total })}
-              {risk.topReason ? (
-                <>
-                  {" "}
-                  {fill(copy.reportRiskTopReason, { reason: risk.topReason.text, count: risk.topReason.count, high: risk.high })}
-                </>
-              ) : null}
+              {topReasonLine ? <> {topReasonLine}</> : null}
             </>
           }
           track={

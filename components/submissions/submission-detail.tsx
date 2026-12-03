@@ -1,7 +1,11 @@
 "use client"
 
+import { optionLabel } from "@/lib/optionLabel"
 import { NextStepSection } from "@/components/submissions/next-step-panel"
 import { getCachedUsers } from "@/lib/dataCache"
+import { deciderOfficeId } from "@/lib/bureauSignoff"
+import { decidedRiskFact } from "@/lib/portfolioReport"
+import { personFromUser } from "@/lib/nextSteps"
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { useRouter, usePathname } from "next/navigation"
@@ -606,7 +610,8 @@ export function SubmissionDetail({ id }: { id: string }) {
   const signedOff = showBureauTier ? bureauSignoff : undefined
   const decidedAt = signedOff?.signedOffAt
   const decidedByName = signedOff?.signedOffByName
-  const decidedByUnitShort = signedOff ? shortBusinessUnitLabel(signedOff.bureau) : undefined
+  const deciderOffice = deciderOfficeId(signedOff, getCachedUsers())
+  const decidedByUnitShort = deciderOffice ? shortBusinessUnitLabel(deciderOffice) : undefined
   const reasonText = decided ? decisionReasonText(sub, decidedAt) : ""
   // NL-13 (#314), ES2: on a decided record the reason shows once, in the decision
   // card, so the conversation lists the other messages only.
@@ -657,12 +662,15 @@ export function SubmissionDetail({ id }: { id: string }) {
   // the locked line show today; a fact the record does not have is left out.
   const copy = tenantCopy(tenant)
   const daysToDecision = timeToDecision(sub)
+  const decidedRisk = decidedRiskFact(sub, tenant)
   const decidedFacts: KeyFact[] = decision
     ? [
         { label: copy.decisionFactDecision, value: decision === "approved" ? "Approved" : "Rejected", tag: true, tone: decision === "approved" ? "healthy" : "alert" },
         ...(decidedByName
           ? [{ label: copy.decisionFactBy, value: `${decidedByName}${decidedByUnitShort ? ` · ${decidedByUnitShort}` : ""}` }]
           : []),
+        // FIX-19: the report's own level and reason for this idea (ES2 only).
+        ...(decidedRisk ? [{ ...decidedRisk, tag: true }] : []),
         ...(decidedAt ? [{ label: copy.decisionFactDate, value: formatKeystoneDate(decidedAt) }] : []),
         ...(decidedAt && daysToDecision !== undefined && tenant.features.timeToDecision
           ? [{ label: copy.decisionFactDays, value: formatDays(daysToDecision) }]
@@ -727,7 +735,7 @@ export function SubmissionDetail({ id }: { id: string }) {
         <NextStepSection
           submission={sub}
           viewer={{ role, email: session?.email, name: session?.name }}
-          people={getCachedUsers().map((u) => ({ name: u.name, email: u.email }))}
+          people={getCachedUsers().map((u) => personFromUser(u, tenant))}
         />
 
         {isReviewer && !decided ? (
@@ -890,7 +898,7 @@ export function SubmissionDetail({ id }: { id: string }) {
                     [
                       `Affected ${tenant.tierLabels.unitPlural}`,
                       (fd.affectedBusinessUnits || [])
-                        .map((v) => tenant.affectedSystems.find((o) => o.value === v)?.label || v)
+                        .map((v) => optionLabel(tenant, v, ["affectedSystems"]))
                         .join(", "),
                     ],
                     [

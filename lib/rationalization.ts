@@ -216,3 +216,24 @@ export function clearRationalizationPatch(): Record<string, unknown> {
 export function clusterHref(id: string): string {
   return `/clusters/${id}`
 }
+
+/**
+ * FIX-19: the one name an overlap group goes by, on every screen (the report's
+ * overlap panel and "Needs a leader's decision" table, the home dialog and the
+ * group page). It is the title of the lead idea when a decision has set one,
+ * otherwise the title of the idea submitted first (ties by id). Never the
+ * cluster's code id.
+ */
+export function overlapGroupLead(members: Submission[], clusterId?: string): Submission | undefined {
+  const sorted = [...members].sort((a, b) => a.submittedAt.localeCompare(b.submittedAt) || a.id.localeCompare(b.id))
+  const leadId = sorted
+    .map(getRationalization)
+    .find((r) => r?.leadSubmissionId && (clusterId === undefined || r.clusterId === clusterId))?.leadSubmissionId
+  return sorted.find((m) => m.id === leadId) ?? sorted[0]
+}
+
+export function overlapGroupName(members: Submission[], clusterId?: string): string {
+  const lead = overlapGroupLead(members, clusterId)
+  if (!lead) return "Untitled idea"
+  return String((lead.formData as unknown as Record<string, unknown>)?.useCaseTitle || "").trim() || lead.id
+}

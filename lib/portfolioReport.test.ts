@@ -264,7 +264,7 @@ describe("buildPortfolioReport: every idea", () => {
     })
     expect(byId("a2")).toMatchObject({ status: "Cleared", statusKey: "approved", risk: "Low", days: "10 days to decide", decidedBy: "Alan Brooks" })
     expect(byId("h2").risk).toBe("Medium")
-    expect(byId("h1").status).toBe("Rejected")
+    expect(byId("h1").status).toBe("Not approved")
   })
 
   it("uses the standard line for the risk level when the record has no plain reason and no high-impact reason", () => {

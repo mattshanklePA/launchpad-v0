@@ -6,6 +6,7 @@ import type { KpiDrilldown, KpiDrilldownItem, DuplicateClusterDrilldownItem } fr
 import type { GlossaryTermKey } from "@/lib/glossary"
 import { STATUS_BORDER_L_CLASS, type KeystoneStatus } from "@/lib/statusTokens"
 import { clusterHref } from "@/lib/rationalization"
+import { tenantCopy } from "@/lib/tenant/copy"
 
 export type KpiTrendDirection = "up" | "down" | "flat"
 export type KpiStatus = "neutral" | "good" | "warning" | "critical"
@@ -173,7 +174,12 @@ const DRILLDOWN_FOOTER_HINT: Record<string, string> = {
 const DEFAULT_DRILLDOWN_FOOTER_HINT = "Counts refresh as reviewers record decisions."
 
 /** The drill-down dialog's footer hint for a metric id — `DEFAULT_DRILLDOWN_FOOTER_HINT` for any id without its own. */
-export function drilldownFooterHint(id: string): string {
+export function drilldownFooterHint(id: string, tenant?: Parameters<typeof tenantCopy>[0]): string {
+  // FIX-19: a tenant that sets its own overlap-group words (ES2) gets its own footer.
+  if (id === "duplicates" && tenant) {
+    const own = tenantCopy(tenant).duplicatesFooterHint
+    if (own) return own
+  }
   return DRILLDOWN_FOOTER_HINT[id] ?? DEFAULT_DRILLDOWN_FOOTER_HINT
 }
 
