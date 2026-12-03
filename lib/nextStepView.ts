@@ -51,3 +51,12 @@ export function canUpdate(s: Submission, viewer: { role: string; email?: string 
 }
 
 export const canSuggest = (s: Submission, role: string): boolean => role === "reviewer" && trackOf(s) === "to_decide"
+
+/** FIX-15: whether the "Cleared" line shows on the decided record, and whether it carries the board link (only people who may open /decisions). */
+export function clearedLine(a: {
+  investmentBoard: boolean | undefined; approved: boolean; track: TrackId | null; role: string
+}): { show: boolean; link: boolean } {
+  const reviewer = a.role === "reviewer" || a.role === "admin"
+  const show = a.investmentBoard === true && a.approved && a.track === "to_decide" && reviewer
+  return { show, link: show }
+}

@@ -6,6 +6,8 @@
 // approved. Who sees which button is lib/nextStepView.ts; the server decides
 // again (lib/serverAccess.ts authorizeNextStep).
 
+import Link from "next/link"
+import { BOARD_HREF_TO_DECIDE } from "@/lib/investmentBoard"
 import { useEffect, useId, useMemo, useState } from "react"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { getTenant } from "@/lib/tenant"
@@ -15,7 +17,7 @@ import {
   NEXT_STEP_TRACKS, getTrack, helpFor, health, readNextStep, trackOf,
   type Health, type NextStep, type NextStepChange, type Person, type TrackId,
 } from "@/lib/nextSteps"
-import { canChoose, canSuggest, canUpdate, dayInStep, timelineOf } from "@/lib/nextStepView"
+import { canChoose, canSuggest, clearedLine, canUpdate, dayInStep, timelineOf } from "@/lib/nextStepView"
 import { formatKeystoneDate } from "@/lib/dateFormat"
 import type { Submission } from "@/lib/submissions"
 import type { NextStepAdviceResult } from "@/app/next-step-actions"
@@ -80,7 +82,15 @@ function Section({ submission, viewer, tenant = getTenant(), people = [], now, f
 
   const onSaved = (n: NextStep, msg: string) => { setSaved(n); setMessage(msg); setMode(null) }
 
+  const cleared = clearedLine({ investmentBoard: tenant.features.investmentBoard, approved: true, track, role: viewer.role })
   return (
+    <>
+    {cleared.show && (
+      <p data-testid="cleared-line" role="status" className="m-0 text-[15px] font-semibold text-[var(--ks-ink-900)]">
+        {copy.rvTitle}
+        {cleared.link && <>{" "}<Link href={BOARD_HREF_TO_DECIDE} className="text-[13px] font-semibold text-primary hover:underline">{copy.rvSeeBoard}</Link></>}
+      </p>
+    )}
     <section data-testid="next-step-panel" aria-labelledby="ns-title" className="space-y-3 border border-[var(--ks-limestone-dark)] bg-white p-4">
       <p id="ns-title" className="text-xs font-semibold uppercase tracking-wide text-[var(--ks-ink-700)]">{copy.nsPanelTitle}</p>
       <div className="flex flex-wrap items-center gap-3">
@@ -135,6 +145,7 @@ function Section({ submission, viewer, tenant = getTenant(), people = [], now, f
       )}
       {mode === "update" && ns && <UpdateDialog sub={sub} ns={ns} copy={copy} save={save} onClose={() => setMode(null)} onSaved={onSaved} />}
     </section>
+    </>
   )
 }
 
@@ -224,13 +235,13 @@ function ChoosePanel({ sub, ns, copy, tenant, people, suggest, fetchAdvice, save
         </DialogHeader>
 
         <div data-testid="next-step-advice" className="space-y-1 rounded border border-[var(--ks-limestone-dark)] bg-[var(--ks-limestone)] p-3 text-sm">
-          <p className="font-semibold">{copy.nsAdviceTitle}</p>
+          <p className="font-semibold">{advice !== "loading" && advice.source !== "rule" ? copy.nsAdviceTitle : copy.nsAdviceTitleRule}</p>
           {advice === "loading" ? <p role="status">{copy.nsAdviceLoading}</p> : advice.advice ? (
             <>
               <p>{getTrack(advice.advice.track).label}: {advice.advice.why}</p>
               {advice.source === "rule" && <p className="text-xs font-semibold">{copy.nsAdviceRule}</p>}
               {advice.advice.evidence.length > 0 && (
-                <div><p className="text-xs">{copy.nsAdviceEvidence}</p><ul className="list-disc pl-5">{advice.advice.evidence.map((e) => <li key={e.name}>{e.name}</li>)}</ul></div>
+                <div><p className="text-xs">{copy.nsAdviceEvidence}</p><ul className="list-disc pl-5">{advice.advice.evidence.map((e) => <li key={e.name}>{e.name}</li>)}</ul><p className="mt-1 text-xs">{copy.ibSampleInventory}</p></div>
               )}
             </>
           ) : <p>{copy.nsAdviceNone}</p>}

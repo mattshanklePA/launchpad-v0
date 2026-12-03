@@ -38,10 +38,6 @@ import {
 import { RMF_OVERALL_LABELS, type RmfRiskLevel } from "@/lib/nistRmf"
 import { nextReviewStep, previousReviewStep, type ReviewStepKey } from "@/lib/reviewSteps"
 import { statusLabel } from "@/lib/reviewWorkflow"
-import Link from "next/link"
-import { NEXT_STEP_TRACKS, getTrack, isTrackId } from "@/lib/nextSteps"
-import { saveNextStepChange } from "@/lib/nextStepClient"
-import { BOARD_HREF_TO_DECIDE } from "@/lib/investmentBoard"
 import { spellCount } from "@/components/dashboard/command-center-data"
 import { cn } from "@/lib/utils"
 
@@ -50,37 +46,6 @@ export type ReviewStepScreenProps = ReviewProcessProps & {
   onSaveHighImpactAnswer: (answer: "high_impact" | "presumed_not_high_impact" | "not_high_impact", reason?: string) => Promise<boolean>
   /** Saves the risk-framework answer (a level). The page confirms when it equals Plumb's level and overrides when it does not. */
   onSaveRmfAnswer: (answer: RmfRiskLevel, reason?: string) => Promise<boolean>
-}
-
-/** IB-6 (ES2): shown right after a reviewer clears an idea. */
-function ClearedConfirmation({ submissionId, copy }: { submissionId: string; copy: ReturnType<typeof tenantCopy> }) {
-  const [track, setTrack] = useState("")
-  const [msg, setMsg] = useState("")
-  const [saving, setSaving] = useState(false)
-  const send = async () => {
-    if (!isTrackId(track) || track === "to_decide") return
-    setSaving(true)
-    const r = await saveNextStepChange(submissionId, { type: "suggest", track })
-    setSaving(false)
-    setMsg(r.ok ? copy.rvSuggestDone.replace("{track}", getTrack(track).label) : r.error)
-  }
-  return (
-    <section data-testid="cleared-confirmation" aria-label={copy.rvTitle} className="flex flex-col gap-3 border border-[var(--ks-limestone-dark)] bg-white p-5">
-      <p role="status" className="m-0 text-[15px] font-semibold text-[var(--ks-ink-900)]">{copy.rvTitle}</p>
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="flex flex-col gap-1 text-[13px]">
-          {copy.rvSuggestLabel}
-          <select value={track} onChange={(e) => setTrack(e.target.value)} className="border border-[var(--ks-limestone-dark)] bg-white px-2 py-1.5 text-[13px]">
-            <option value="">{copy.rvSuggestNone}</option>
-            {NEXT_STEP_TRACKS.filter((t) => t.id !== "to_decide").map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-          </select>
-        </label>
-        <Button type="button" variant="outline" size="sm" disabled={!track || saving} onClick={send}>{copy.rvSuggestSend}</Button>
-      </div>
-      {msg ? <p role="status" className="m-0 text-[13px]">{msg}</p> : null}
-      <Link href={BOARD_HREF_TO_DECIDE} className="w-fit text-[13px] font-semibold text-primary hover:underline">{copy.rvSeeBoard}</Link>
-    </section>
-  )
 }
 
 const BOX = "border border-[var(--ks-limestone-dark)] bg-white p-5"
@@ -471,9 +436,6 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
   } else if (current.key === "disposition") {
     body = (
       <>
-        {tenant.features.investmentBoard === true && status === "approved" ? (
-          <ClearedConfirmation submissionId={submission.id} copy={copy} />
-        ) : null}
         <AdviceBox {...adviceProps} advice={stepAdvice("disposition", {})} />
         <section aria-label={copy.stepYourAnswer} className={cn(BOX, "flex min-w-0 flex-col gap-4")}>
           <SectionTitle title={copy.stepYourAnswer} />

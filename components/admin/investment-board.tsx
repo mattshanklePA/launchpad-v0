@@ -99,7 +99,7 @@ export function InvestmentBoard({ submissions, viewer, initialFilters, tenant = 
         ))}
       </div>
 
-      {tab === "board" && <BoardTab ideas={ideas} offices={offices} filters={filters} set={set} clock={clock} copy={copy} />}
+      {tab === "board" && <BoardTab ideas={ideas} offices={offices} filters={filters} set={set} clearLink={() => setFilters((f) => ({ ...f, track: undefined, group: undefined }))} clock={clock} copy={copy} />}
       {tab === "compare" && (
         <CompareTab
           ideas={ideas} viewer={viewer} tenant={tenant} people={people} copy={copy}
@@ -118,9 +118,9 @@ export function InvestmentBoard({ submissions, viewer, initialFilters, tenant = 
 
 type Copy = ReturnType<typeof tenantCopy>
 
-function BoardTab({ ideas, offices, filters, set, clock, copy }: {
+function BoardTab({ ideas, offices, filters, set, clearLink, clock, copy }: {
   ideas: Submission[]; offices: string[]; filters: BoardFilters
-  set: <K extends keyof BoardFilters>(k: K, v: BoardFilters[K] | "") => void; clock: string; copy: Copy
+  set: <K extends keyof BoardFilters>(k: K, v: BoardFilters[K] | "") => void; clearLink: () => void; clock: string; copy: Copy
 }) {
   const counts = boardCounts(ideas, clock)
   const shown = filterBoard(ideas, filters, clock)
@@ -156,8 +156,17 @@ function BoardTab({ ideas, offices, filters, set, clock, copy }: {
         {select("ib-office", copy.ibFilterOffice, filters.office, offices.map((o) => ({ value: o, label: businessUnitLabel(o) })), (v) => set("office", v))}
         {select("ib-risk", copy.ibFilterRisk, filters.risk, RISKS.map((r) => ({ value: r, label: riskPillLabel(r) })), (v) => set("risk", v as RiskLevel | ""))}
         {select("ib-health", copy.ibFilterHealth, filters.health, HEALTHS.map((h) => ({ value: h, label: copy[HEALTH[h].key] })), (v) => set("health", v as Health | ""))}
-        {filters.track && <span className="self-center text-sm font-semibold">{getTrack(filters.track).label}</span>}
-        {filters.group && <span className="self-center text-sm font-semibold">{filters.group === "find" ? copy.rpFind : copy.rpGet}</span>}
+        {(filters.track || filters.group) && (
+          <span className="flex items-center gap-2 self-center text-sm">
+            <span className="font-semibold">
+              {fill(copy.ibShowing, { label: filters.track ? getTrack(filters.track).label : filters.group === "find" ? copy.rpFind : copy.rpGet })}
+            </span>
+            <button type="button" onClick={clearLink}
+              className="rounded border border-[var(--ks-limestone-dark)] bg-white px-2 py-1 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ks-active-blue)]">
+              {copy.ibShowAll}
+            </button>
+          </span>
+        )}
       </div>
 
       <div data-testid="board-scroll" className="overflow-x-auto">
@@ -201,7 +210,7 @@ function Card({ s, clock, copy }: { s: Submission; clock: string; copy: Copy }) 
   const day = dayInStep(s, clock)
   const track = trackOf(s)
   const detail = track === "to_decide"
-    ? ns?.suggested ? `${copy.ibPlumbPrefix} ${getTrack(ns.suggested.track).label}` : null
+    ? ns?.suggested ? `${fill(copy.ibSuggestedBy, { name: ns.suggested.by.name })} ${getTrack(ns.suggested.track).label}` : null
     : ns?.milestone ? `${ns.milestone.text} · ${formatKeystoneDate(`${ns.milestone.due}T12:00:00.000Z`)}` : copy.ibNoMilestone
   return (
     <Link href={`/submissions/${s.id}`} data-testid="board-card" className={`${BOX} block space-y-1 p-3 text-sm hover:border-[var(--ks-ink-900)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ks-active-blue)]`}>
@@ -226,8 +235,8 @@ function AdviceCell({ id, fetchAdvice, copy }: { id: string; fetchAdvice: (id: s
   return (
     <span>
       <span className="font-semibold">{getTrack(r.advice.track).label}</span>
-      {r.source === "rule" && <span className="block text-xs font-semibold">{copy.ibAdviceRule}</span>}
       <span className="block">{r.advice.why}</span>
+      <span className="block text-xs font-semibold">{r.source === "rule" ? copy.ibAdviceRule : copy.ibAdviceAssistant}</span>
     </span>
   )
 }
@@ -241,7 +250,12 @@ function CompareTab({ ideas, viewer, tenant, people, copy, fetchAdvice, save, on
       label: copy.ibRowHave,
       render: (s: Submission) => {
         const m = inventoryMatches(s, tenant)
-        return m.length === 0 ? <span>{copy.ibRowHaveNone}</span> : <ul className="list-disc pl-4">{m.slice(0, 3).map((x) => <li key={x.name}>{x.name}</li>)}</ul>
+        return m.length === 0 ? <span>{copy.ibRowHaveNone}</span> : (
+          <>
+            <ul className="list-disc pl-4">{m.slice(0, 3).map((x) => <li key={x.name}>{x.name}</li>)}</ul>
+            <p className="text-xs text-[var(--ks-ink-700)]">{copy.ibSampleInventory}</p>
+          </>
+        )
       },
     },
     { label: copy.ibRowCost, render: (s: Submission) => <span>{estimatedCost(s)}</span> },

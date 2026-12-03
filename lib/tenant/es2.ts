@@ -299,11 +299,11 @@ Use the submitter's own words. Never invent facts, figures, program names, or do
       whatItCovers: "Can buy a new commercial solution for a pilot when no existing tool fits.",
       detail: "Open call twice a year; pilots up to one year",
       matchWords: ["pilot", "prototype", "commercial", "solution", "new", "capability", "novel"] },
-    { id: "inv-bts-automation-team", kind: "team", name: "BTS automation team", office: "bts",
+    { id: "inv-bts-automation-team", kind: "team", name: "Workflow automation team", office: "bts",
       whatItCovers: "Builds workflow automation and data pipelines for other offices.",
       detail: "Workflow and data skills; 2 developers free from January",
       matchWords: ["workflow", "automation", "automate", "packet", "completeness", "routing", "form", "pipeline", "data"] },
-    { id: "inv-cerp-data-team", kind: "team", name: "C-ERP data quality team", office: "cerp",
+    { id: "inv-cerp-data-team", kind: "team", name: "Data quality team", office: "cerp",
       whatItCovers: "Cleans, matches and merges records before they move into a new system.",
       detail: "Data cleanup skills; 1 analyst free from February",
       matchWords: ["data", "cleanup", "quality", "records", "duplicate", "merge", "migration", "master", "triage"] },
@@ -642,7 +642,7 @@ Use the submitter's own words. Never invent facts, figures, program names, or do
     investmentBoard: true,
   },
   nextStepHelp: {
-    buy: "Default paths for software: the Tradewinds marketplace, a Commercial Solutions Opening, an Other Transaction, or a vehicle you already have.",
+    buy: "Common paths for software: the Tradewinds marketplace, a Commercial Solutions Opening, or a vehicle you already have.",
     build_in_house: "Commercial first: if a product could meet this need, attach the market research summary.",
   },
 }
