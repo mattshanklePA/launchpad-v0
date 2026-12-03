@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { createContext, useContext, useState, useEffect, type ReactNode } from "react"
+import { createContext, useContext, useState, useEffect, useRef, type ReactNode } from "react"
 import { type FormData, initialFormData, getFormSteps } from "@/lib/steps"
 import { getSession } from "@/lib/auth"
 import { isStepEnabled } from "@/lib/formConfig"
@@ -56,6 +56,9 @@ function storageKeyStep(): string {
 function sessionKey(): string {
   return scopedDraftKey(DRAFT_SESSION_KEY_BASE, currentUserId())
 }
+
+// How long the draft save waits after the last change (FIX-21).
+export const DRAFT_SAVE_DELAY_MS = 400
 
 const FormContext = createContext<FormContextType | undefined>(undefined)
 
@@ -194,17 +197,50 @@ export const FormProvider = ({ children }: { children: ReactNode }) => {
 
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null)
 
-  // Persist on every change
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      try {
-        localStorage.setItem(storageKeyForm(), JSON.stringify(formData))
-        setLastSavedAt(Date.now())
-      } catch (error) {
-        console.error("Failed to persist form data:", error)
-      }
+  // Persist the draft on a short pause after the last change, not on every
+  // keystroke (FIX-21): the write is a JSON.stringify of the whole form plus a
+  // second state update, and doing both per letter slowed fast typing. The
+  // latest copy is also written when the tab is hidden or closed and when the
+  // provider goes away, so nothing waits longer than the pause.
+  const latestForm = useRef(formData)
+  latestForm.current = formData
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const dirty = useRef(false)
+
+  const writeDraft = useRef(() => {
+    if (saveTimer.current) {
+      clearTimeout(saveTimer.current)
+      saveTimer.current = null
     }
+    if (!dirty.current || typeof window === "undefined") return
+    dirty.current = false
+    try {
+      localStorage.setItem(storageKeyForm(), JSON.stringify(latestForm.current))
+      setLastSavedAt(Date.now())
+    } catch (error) {
+      console.error("Failed to persist form data:", error)
+    }
+  })
+
+  useEffect(() => {
+    dirty.current = true
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+    saveTimer.current = setTimeout(writeDraft.current, DRAFT_SAVE_DELAY_MS)
   }, [formData])
+
+  useEffect(() => {
+    const save = writeDraft.current
+    const onHide = () => {
+      if (document.visibilityState === "hidden") save()
+    }
+    window.addEventListener("pagehide", save)
+    document.addEventListener("visibilitychange", onHide)
+    return () => {
+      window.removeEventListener("pagehide", save)
+      document.removeEventListener("visibilitychange", onHide)
+      save()
+    }
+  }, [])
 
   useEffect(() => {
     if (typeof window === "undefined") return

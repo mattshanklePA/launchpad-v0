@@ -46,6 +46,7 @@ export const es2: TenantConfig = {
   // a clean solid background rather than inheriting another org's imagery.
   primaryAdminEmail: "avery.lang@es2.demo",
   loginEmailPlaceholder: "you@es2.demo",
+  ideaTitlePlaceholder: "A short, specific name, like Contract File Completeness Check",
   publicInquiryEmail: "ai.inventory@es2.demo",
 
   strategicContext: `
@@ -662,6 +663,8 @@ Use the submitter's own words. Never invent facts, figures, program names, or do
     formFirst: true,
     // IB-1 (#398): the next step on a cleared idea (data, rules and server route; no screen yet). ES2 only.
     investmentBoard: true,
+    // FIX-21: the send area has no "Route to" choice; Save as draft and Submit for Vetting are the choice. ES2 only.
+    oneSendChoice: true,
   },
   nextStepHelp: {
     buy: "Common paths for software: the Tradewinds marketplace, a Commercial Solutions Opening, or a vehicle you already have.",

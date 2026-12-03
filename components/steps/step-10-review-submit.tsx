@@ -131,7 +131,9 @@ export function Step10ReviewSubmit() {
       // FIX-10: one id per draft, kept in the form state and reused on a retry.
       const draftId = formData.draftId ?? newSubmissionId()
       if (!formData.draftId) setFormData((prev) => ({ ...prev, draftId }))
-      const saved = await saveSubmission({ ...formData, intakeMode: "form", draftId })
+      // Where one send choice is shown (no "Route to"), pressing this button is the route.
+      const routeTo = tenant.features.oneSendChoice ? ["governance"] : formData.routeTo
+      const saved = await saveSubmission({ ...formData, routeTo, intakeMode: "form", draftId })
       toast({
         title: "Submitted for vetting",
         description: "Your idea has been saved and routed for review.",
@@ -419,20 +421,22 @@ export function Step10ReviewSubmit() {
 
       <StepCard>
         <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">Submit for vetting</p>
-        <Field label="Route to">
-          <div className="flex flex-wrap gap-2">
-            {routeOptions.map((option) => (
-              <Toggle
-                key={option.value}
-                pressed={formData.routeTo.includes(option.value)}
-                onPressedChange={() => handleRouteToggle(option.value)}
-                className={pillToggleClass}
-              >
-                {option.label}
-              </Toggle>
-            ))}
-          </div>
-        </Field>
+        {!tenant.features.oneSendChoice && (
+          <Field label="Route to">
+            <div className="flex flex-wrap gap-2">
+              {routeOptions.map((option) => (
+                <Toggle
+                  key={option.value}
+                  pressed={formData.routeTo.includes(option.value)}
+                  onPressedChange={() => handleRouteToggle(option.value)}
+                  className={pillToggleClass}
+                >
+                  {option.label}
+                </Toggle>
+              ))}
+            </div>
+          </Field>
+        )}
         <Field label="Anything the vetting team should know?" htmlFor="reviewerNotes">
           <Textarea
             id="reviewerNotes"
