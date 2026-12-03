@@ -332,6 +332,7 @@ export const DEFAULT_COPY: TenantCopy = {
   nsNextMilestone: "Next milestone",
   nsNoMilestone: "No milestone set",
   nsDayInStep: "Day {n} in this step",
+  nsStepsDone: "{done} of {total} steps done",
   nsChoose: "Choose a next step",
   nsChange: "Change next step",
   nsChangeClears: "Changing the step clears the {n} steps already ticked.",
@@ -382,7 +383,6 @@ export const DEFAULT_COPY: TenantCopy = {
   nsHistoryTitle: "Next step history",
   nsHistoryEmpty: "No changes yet.",
   nsHistorySuggested: "Suggested",
-  nsHistoryNone: "none",
   // IB-5: the investment board on /decisions. Read only where `features.investmentBoard` is on (ES2).
   ibHeadline: "Every cleared idea and its next step",
   ibSubline: "Cleared means it passed the governance gate. The next step is your investment call.",

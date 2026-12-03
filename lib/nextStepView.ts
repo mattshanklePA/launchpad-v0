@@ -5,7 +5,7 @@
 
 import type { Submission } from "@/lib/submissions"
 import { getDecidedAt, displayDayNumber } from "@/lib/timeToDecision"
-import { NEXT_STEP_TRACKS, readNextStep, trackOf, type TrackId } from "@/lib/nextSteps"
+import { readNextStep, trackOf, type TrackId } from "@/lib/nextSteps"
 
 /** "Day N in this step": the day the step began is day 1 (New York days). Null when the idea is not approved or has no start. */
 export function dayInStep(s: Submission, now: string): number | null {
@@ -17,9 +17,11 @@ export function dayInStep(s: Submission, now: string): number | null {
   return Number.isFinite(d) ? Math.max(1, d) : null
 }
 
+const NEXT_STAGE: Partial<Record<TrackId, TrackId>> = { build_in_house: "pilot", buy: "pilot", pilot: "fielded" }
+
 export type TimelineEntry = { key: "submitted" | "cleared" | TrackId; state: "past" | "current" | "next" }
 
-/** Submitted, Cleared, each track from history (suggestions and plain updates skipped), and the next one greyed. */
+/** Submitted, Cleared, each track from history (suggestions and plain updates skipped), and the group's next stage greyed. */
 export function timelineOf(s: Submission): TimelineEntry[] {
   const track = trackOf(s)
   if (track === null) return []
@@ -32,11 +34,9 @@ export function timelineOf(s: Submission): TimelineEntry[] {
   if (track !== "to_decide" && visited[visited.length - 1] !== track) visited.push(track)
   out.push({ key: "cleared", state: visited.length === 0 ? "current" : "past" })
   visited.forEach((k, i) => out.push({ key: k, state: i === visited.length - 1 ? "current" : "past" }))
-  if (track !== "to_decide" && track !== "fielded" && track !== "on_hold" && track !== "stopped") {
-    const order = NEXT_STEP_TRACKS.map((t) => t.id)
-    const next = order[order.indexOf(track) + 1]
-    if (next && next !== "on_hold" && next !== "stopped") out.push({ key: next, state: "next" })
-  }
+  // The group's next stage only: Pilot after a Get track, Fielded after Pilot. Never a sibling in the same group.
+  const next = NEXT_STAGE[track]
+  if (next && !visited.includes(next)) out.push({ key: next, state: "next" })
   return out
 }
 

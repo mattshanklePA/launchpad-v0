@@ -17,7 +17,7 @@ import type { RiskLevel } from "@/lib/riskProfile"
 import { businessUnitLabel, getBusinessUnit } from "@/lib/reviewWorkflow"
 import { riskPillLabel } from "@/components/admin/decision-center"
 import {
-  boardCounts, getTrack, health, readNextStep, trackOf,
+  boardCounts, getTrack, health, readNextStep, stepProgress, trackOf,
   type Health, type NextStep, type Person, type TrackId,
 } from "@/lib/nextSteps"
 import { dayInStep } from "@/lib/nextStepView"
@@ -102,7 +102,7 @@ export function InvestmentBoard({ submissions, viewer, initialFilters, tenant = 
       {tab === "board" && <BoardTab ideas={ideas} offices={offices} filters={filters} set={set} clearLink={() => setFilters((f) => ({ ...f, track: undefined, group: undefined }))} clock={clock} copy={copy} />}
       {tab === "compare" && (
         <CompareTab
-          ideas={ideas} viewer={viewer} tenant={tenant} people={people} copy={copy}
+          ideas={ideas} clock={clock} viewer={viewer} tenant={tenant} people={people} copy={copy}
           fetchAdvice={fetchAdvice} save={save} onSaved={(id, n) => setSaved((m) => ({ ...m, [id]: n }))}
         />
       )}
@@ -170,13 +170,13 @@ function BoardTab({ ideas, offices, filters, set, clearLink, clock, copy }: {
       </div>
 
       <div data-testid="board-scroll" className="overflow-x-auto">
-        <div className="flex min-w-max gap-4">
+        <div className="flex min-w-[960px] gap-3">
           {phases.map((p) => (
-            <section key={p.phase} aria-label={p.heading} data-phase={p.phase} className="space-y-2">
+            <section key={p.phase} aria-label={p.heading} data-phase={p.phase} style={{ flexGrow: p.columns.length }} className="min-w-0 flex-1 basis-0 space-y-2">
               <h2 className="font-mono text-xs font-bold uppercase tracking-[0.08em]">{p.heading} <span>{p.count}</span></h2>
-              <div className="flex gap-3">
+              <div className="flex gap-2">
                 {p.columns.map((c) => (
-                  <div key={c.track.id} data-track={c.track.id} className="w-64 space-y-2">
+                  <div key={c.track.id} data-track={c.track.id} className="min-w-0 flex-1 basis-0 space-y-2">
                     <h3 className="text-sm font-semibold">{c.track.label} <span data-testid={`count-${c.track.id}`}>{c.count}</span></h3>
                     {c.ideas.map((s) => <Card key={s.id} s={s} clock={clock} copy={copy} />)}
                   </div>
@@ -209,15 +209,17 @@ function Card({ s, clock, copy }: { s: Submission; clock: string; copy: Copy }) 
   const ns = readNextStep(s)
   const day = dayInStep(s, clock)
   const track = trackOf(s)
+  const progress = stepProgress(s)
   const detail = track === "to_decide"
     ? ns?.suggested ? `${fill(copy.ibSuggestedBy, { name: ns.suggested.by.name })} ${getTrack(ns.suggested.track).label}` : null
     : ns?.milestone ? `${ns.milestone.text} · ${formatKeystoneDate(`${ns.milestone.due}T12:00:00.000Z`)}` : copy.ibNoMilestone
   return (
-    <Link href={`/submissions/${s.id}`} data-testid="board-card" className={`${BOX} block space-y-1 p-3 text-sm hover:border-[var(--ks-ink-900)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ks-active-blue)]`}>
+    <Link href={`/submissions/${s.id}`} data-testid="board-card" className={`${BOX} block space-y-1 break-words p-3 text-sm hover:border-[var(--ks-ink-900)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ks-active-blue)]`}>
       <p className="font-semibold">{s.formData.useCaseTitle || "Untitled idea"}</p>
       <p className="text-[var(--ks-ink-700)]">{businessUnitLabel(getBusinessUnit(s))} · {riskPillLabel(riskOf(s))}</p>
       <p><span className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-semibold ${hv.cls}`}><span aria-hidden="true">{hv.mark}</span>{copy[hv.key]}</span></p>
       {day !== null && <p>{fill(copy.ibDaysInStep, { n: String(day) })}</p>}
+      {progress && <p className="text-xs text-[var(--ks-ink-700)]">{fill(copy.nsStepsDone, { done: String(progress.done), total: String(progress.total) })}</p>}
       {detail && <p>{detail}</p>}
     </Link>
   )
@@ -241,10 +243,21 @@ function AdviceCell({ id, fetchAdvice, copy }: { id: string; fetchAdvice: (id: s
   )
 }
 
-function CompareTab({ ideas, viewer, tenant, people, copy, fetchAdvice, save, onSaved }: {
-  ideas: Submission[]; viewer: NextStepViewer; tenant: TenantConfig; people?: Person[]; copy: Copy
+function CompareTab({ ideas, clock, viewer, tenant, people, copy, fetchAdvice, save, onSaved }: {
+  ideas: Submission[]; clock: string; viewer: NextStepViewer; tenant: TenantConfig; people?: Person[]; copy: Copy
   fetchAdvice: (id: string) => Promise<NextStepAdviceResult>; save: Props["save"]; onSaved: (id: string, n: NextStep) => void
 }) {
+  const leadRows = [
+    {
+      label: copy.nsPanelTitle,
+      render: (s: Submission) => {
+        const t = trackOf(s)
+        const h = health(s, clock)
+        return t && h ? <span>{getTrack(t).label} · {copy[HEALTH[h].key]}</span> : <span>—</span>
+      },
+    },
+    { label: copy.nsOwner, render: (s: Submission) => <span>{readNextStep(s)?.owner?.name ?? copy.nsNoOwner}</span> },
+  ]
   const extraRows = [
     {
       label: copy.ibRowHave,
@@ -265,6 +278,7 @@ function CompareTab({ ideas, viewer, tenant, people, copy, fetchAdvice, save, on
     <DecisionCenter
       submissions={ideas}
       comparisonExtras={{
+        leadRows,
         extraRows,
         footer: (s) => (
           <ChooseNextStepButton
