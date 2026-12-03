@@ -160,7 +160,9 @@ export function CommandCenter({
   // just unassigned ones).
   const hasCriticalItem = actionItems.some((i) => i.severity === "critical")
   const wantsReviewerCount = dashboardActions.filter((a) => a.kind === "unassigned").length
-  const plumb = plumbLine(hasCriticalItem, wantsReviewerCount, tenant)
+  // FIX-22 (ES2): the footer must not say all is well while a card on this page is at attention or worse.
+  const attentionOnPage = kpiCards.some((c) => c.status === "warning" || c.status === "critical")
+  const plumb = plumbLine(hasCriticalItem, wantsReviewerCount, tenant, attentionOnPage)
 
   // NL-3 (#284): ES2 only. Same items, numbers and drilldowns, cockpit layout.
   if (tenant.features.cockpitLook) {

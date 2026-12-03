@@ -465,6 +465,24 @@ export type TenantCopy = {
   approveNeedsHighImpact: string        // FIX-20: line under the buttons when Approve waits on this step (ES2 only)
   approveNeedsRmf: string
   approveNeedsFields: string
+  // FIX-22: the reviewer's risk questions, new ideas on My work, and Plumb's footer. ES2 only; empty everywhere else.
+  riskQTitle: string                    // block title above "Your answer" on the risk step
+  riskQPii: string
+  riskQDecision: string
+  riskQReview: string
+  riskQSourcing: string
+  riskQYes: string
+  riskQNo: string
+  riskQSrcUs: string                    // aiModelSourcing "american_built"
+  riskQSrcOpen: string                  // "open_source_us"
+  riskQSrcForeign: string               // "foreign"
+  riskQSrcUnknown: string               // "unknown"
+  riskQDraftMark: string                // marks an answer Plumb drafted until the reviewer touches it
+  homeNewIdeasOne: string               // "Do this first" headline; {n}
+  homeNewIdeasMany: string              // {n}
+  homeNewIdeasOpen: string              // link to the oldest one's review screen
+  plumbSeeAttention: string             // Plumb's footer when a card on the page is at attention or worse
+  plumbInsideGates: string              // Plumb's all-clear tail, after "{nothingNeedsAttention}. "
   // IB-5: the investment board on /decisions. Read only where `features.investmentBoard` is on (ES2).
   ibHeadline: string
   ibSubline: string

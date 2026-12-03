@@ -16,12 +16,20 @@ import { tenantCopy } from "@/lib/tenant/copy"
  * the scope's own "no reviewer assigned" action row already computed, not a
  * sum across every warning-severity item (issue #218).
  */
-export function plumbLine(hasCriticalItem: boolean, warningCount: number, tenant: TenantConfig = getTenant()): string {
+export function plumbLine(
+  hasCriticalItem: boolean,
+  warningCount: number,
+  tenant: TenantConfig = getTenant(),
+  /** FIX-22: a card on the page is at attention or worse. Read only where the tenant has a footer line for it (ES2). */
+  attentionOnPage: boolean = false,
+): string {
   if (hasCriticalItem) {
     return "The cluster is the only thing blocking approvals this week. Everything else can wait until it is settled."
   }
   if (warningCount > 0) {
     return `Nothing is blocked. ${warningCount} item${warningCount === 1 ? "" : "s"} want${warningCount === 1 ? "s" : ""} a reviewer when you have time.`
   }
-  return `${tenantCopy(tenant).nothingNeedsAttention}. Every use case is inside its gates.`
+  const copy = tenantCopy(tenant)
+  if (attentionOnPage && copy.plumbSeeAttention) return copy.plumbSeeAttention
+  return `${copy.nothingNeedsAttention}. ${copy.plumbInsideGates}`
 }

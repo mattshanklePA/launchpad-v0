@@ -134,7 +134,7 @@ describe("ES2 copy and credibility sweep (#269)", () => {
   })
 
   it("Plumb's all-clear line is plain on ES2", () => {
-    expect(plumbLine(false, 0, es2)).toBe("Nothing needs attention. Every use case is inside its gates.")
+    expect(plumbLine(false, 0, es2)).toBe("Nothing needs attention. Every idea is inside its gates.")
   })
 
   it("leaves USPTO, DoC and DoW wording exactly as it was", () => {

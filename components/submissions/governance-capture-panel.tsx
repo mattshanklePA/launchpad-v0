@@ -266,7 +266,8 @@ export function GovernanceCapturePanel({
 
   useEffect(() => {
     if (!saveRef) return
-    saveRef.current = decides && chosen.size > 0 ? saveChosen : null
+    // FIX-22: the first save counts as answered even with nothing chosen (optional fields left empty).
+    saveRef.current = decides && (chosen.size > 0 || !review) ? saveChosen : null
     return () => {
       saveRef.current = null
     }
