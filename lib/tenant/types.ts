@@ -393,6 +393,7 @@ export type TenantCopy = {
   nsNextMilestone: string
   nsNoMilestone: string
   nsDayInStep: string
+  nsStepsDone: string
   nsChoose: string
   nsChange: string
   nsChangeClears: string
@@ -443,7 +444,6 @@ export type TenantCopy = {
   nsHistoryTitle: string
   nsHistoryEmpty: string
   nsHistorySuggested: string
-  nsHistoryNone: string
   // IB-5: the investment board on /decisions. Read only where `features.investmentBoard` is on (ES2).
   ibHeadline: string
   ibSubline: string

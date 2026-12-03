@@ -29,6 +29,8 @@ type ComparisonViewProps = {
   onClose: () => void
   Heading?: "h1" | "h2"
   /** IB-5 (ES2 investment board): rows added under today's rows, and a footer under each column. */
+  /** FIX-18: rows placed first, above Readiness (the next step each idea is on). */
+  leadRows?: Array<{ label: string; render: (s: Submission) => ReactNode }>
   extraRows?: Array<{ label: string; render: (s: Submission) => ReactNode }>
   footer?: (s: Submission) => ReactNode
 }
@@ -129,7 +131,7 @@ const COMPARE_ROWS: Array<{ label: string; render: (s: Submission) => ReactNode 
   },
 ]
 
-export function ComparisonView({ submissions, onClose, Heading = "h2", extraRows = [], footer }: ComparisonViewProps) {
+export function ComparisonView({ submissions, onClose, Heading = "h2", leadRows = [], extraRows = [], footer }: ComparisonViewProps) {
   const [briefing, setBriefing] = useState<CompareBriefing | null>(null)
   const [briefingAt, setBriefingAt] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
@@ -163,7 +165,7 @@ export function ComparisonView({ submissions, onClose, Heading = "h2", extraRows
     const box = "border border-[var(--ks-limestone-dark)] bg-white"
     return (
       <div className="space-y-5">
-        <SectionTitle title="Decision Center · compare" context="Same rows, side by side. The briefing writes itself from this table." />
+        <SectionTitle title="Decision Center · compare" context="Same rows, side by side. The briefing is drafted from this table." />
         <p className="font-heading text-[20px] font-bold leading-[1.2] text-[var(--ks-ink-900)]">{titles.join(" vs. ")}</p>
         <div className="flex flex-wrap items-center gap-3.5">
           <button
@@ -196,7 +198,7 @@ export function ComparisonView({ submissions, onClose, Heading = "h2", extraRows
               )
             })}
           </div>
-          {[...COMPARE_ROWS, ...extraRows].map((row) => (
+          {[...leadRows, ...COMPARE_ROWS, ...extraRows].map((row) => (
             <div key={row.label} className="grid items-baseline gap-x-6 border-t border-[var(--ks-limestone)] px-6 py-3" style={gridStyle}>
               <p className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--ks-ink-700)]">{row.label}</p>
               {submissions.map((s) => (
@@ -287,7 +289,7 @@ export function ComparisonView({ submissions, onClose, Heading = "h2", extraRows
         <div className="flex flex-col gap-2">
           <Heading className="ks-page-title text-white">Decision Center · compare</Heading>
           <p className="font-heading text-[20px] font-bold leading-[1.2] text-white">{titles.join(" vs. ")}</p>
-          <p className="text-[13px] text-white/72">Same rows, side by side. The briefing writes itself from this table.</p>
+          <p className="text-[13px] text-white/72">Same rows, side by side. The briefing is drafted from this table.</p>
         </div>
         <div className="flex shrink-0 items-center gap-3.5 pb-0.5">
           <button type="button" onClick={onClose} className="text-[13px] font-semibold text-white/90 hover:text-white hover:underline">

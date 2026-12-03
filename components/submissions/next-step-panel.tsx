@@ -8,13 +8,14 @@
 
 import Link from "next/link"
 import { BOARD_HREF_TO_DECIDE } from "@/lib/investmentBoard"
+import { cn } from "@/lib/utils"
 import { useEffect, useId, useMemo, useState } from "react"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { getTenant } from "@/lib/tenant"
 import { tenantCopy } from "@/lib/tenant/copy"
 import type { TenantConfig, TenantCopy } from "@/lib/tenant/types"
 import {
-  NEXT_STEP_TRACKS, getTrack, helpFor, health, readNextStep, trackOf,
+  NEXT_STEP_TRACKS, getTrack, helpFor, health, readNextStep, stepProgress, trackOf,
   type Health, type NextStep, type NextStepChange, type Person, type TrackId,
 } from "@/lib/nextSteps"
 import { canChoose, canSuggest, clearedLine, canUpdate, dayInStep, timelineOf } from "@/lib/nextStepView"
@@ -48,7 +49,6 @@ const BTN = "inline-flex min-h-[40px] items-center justify-center rounded border
 const PRIMARY = `${BTN} border-[var(--ks-ink-900)] bg-[var(--ks-ink-900)] text-white`
 const SECONDARY = `${BTN} border-[var(--ks-limestone-dark)] bg-white text-[var(--ks-ink-900)]`
 const FIELD = "w-full rounded border border-[var(--ks-limestone-dark)] bg-white px-2 py-2 text-sm"
-const trackLabel = (id: TrackId | null) => (id ? getTrack(id).label : null)
 const fill = (s: string, vars: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "")
 
 export function NextStepSection(props: Props) {
@@ -73,6 +73,7 @@ function Section({ submission, viewer, tenant = getTenant(), people = [], now, f
   const h = health(sub, clock)!
   const hv = HEALTH[h]
   const day = dayInStep(sub, clock)
+  const progress = stepProgress(sub)
   const admin = canChoose(viewer.role)
   const showUpdate = canUpdate(sub, viewer)
   const showSuggest = canSuggest(sub, viewer.role)
@@ -105,7 +106,12 @@ function Section({ submission, viewer, tenant = getTenant(), people = [], now, f
           <dt className="text-[var(--ks-ink-700)]">{copy.nsNextMilestone}</dt>
           <dd>{ns?.milestone ? `${ns.milestone.text} · ${formatKeystoneDate(`${ns.milestone.due}T12:00:00.000Z`)}` : copy.nsNoMilestone}</dd>
         </div>
-        {day !== null && <div><dd>{fill(copy.nsDayInStep, { n: String(day) })}</dd></div>}
+        {(day !== null || progress) && (
+          <div>
+            {day !== null && <dd>{fill(copy.nsDayInStep, { n: String(day) })}</dd>}
+            {progress && <dd data-testid="steps-done">{fill(copy.nsStepsDone, { done: String(progress.done), total: String(progress.total) })}</dd>}
+          </div>
+        )}
       </dl>
       {ns?.blocked && <p className="text-sm font-semibold text-red-800">{copy.nsBlockedPrefix} {ns.blocked.reason}</p>}
       <ol className="flex flex-wrap gap-x-2 gap-y-1 text-sm" aria-label={copy.nsPanelTitle}>
@@ -128,7 +134,7 @@ function Section({ submission, viewer, tenant = getTenant(), people = [], now, f
           <ul data-testid="next-step-history" className="mt-1 space-y-1 text-sm">
             {history.map((e, i) => (
               <li key={i}>
-                <span>{formatKeystoneDate(e.at)}</span> · <span>{trackLabel(e.from) ?? copy.nsHistoryNone} → {getTrack(e.to).label}</span> · <span>{e.by.name}</span>
+                <span>{formatKeystoneDate(e.at)}</span> · <span>{getTrack(e.from ?? "to_decide").label} → {getTrack(e.to).label}</span> · <span>{e.by.name}</span>
                 {e.reason ? <> · <span>{e.reason}</span></> : null}
                 {e.note ? <> · <span>{e.note}</span></> : null}
               </li>
@@ -190,6 +196,14 @@ function ChoosePanel({ sub, ns, copy, tenant, people, suggest, fetchAdvice, save
   const [revisit, setRevisit] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+
+  // A different track starts with no milestone; coming back to the saved one restores it.
+  const choose = (id: TrackId) => {
+    setPick(id)
+    const same = id === current
+    setMText(same ? ns?.milestone?.text ?? "" : "")
+    setMDue(same ? ns?.milestone?.due ?? "" : "")
+  }
 
   useEffect(() => {
     let live = true
@@ -253,9 +267,9 @@ function ChoosePanel({ sub, ns, copy, tenant, people, suggest, fetchAdvice, save
 
         <div role="group" aria-label={copy.nsPickTrack} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {NEXT_STEP_TRACKS.filter((t) => t.id !== "to_decide").map((t) => (
-            <button key={t.id} type="button" aria-pressed={pick === t.id} onClick={() => setPick(t.id)}
-              className={`${SECONDARY} h-auto flex-col items-start text-left ${pick === t.id ? "border-2 border-[var(--ks-active-blue)] bg-blue-50" : ""}`}>
-              <span>{t.label}</span>{" "}<span className="text-xs font-normal">{helpFor(t.id, tenant.nextStepHelp)}</span>
+            <button key={t.id} type="button" aria-pressed={pick === t.id} onClick={() => choose(t.id)}
+              className={cn(SECONDARY, "h-auto flex-col items-start justify-start text-left", pick === t.id && "border-2 border-[var(--ks-active-blue)] bg-blue-50")}>
+              <span className="text-left">{t.label}</span>{" "}<span className="text-left text-xs font-normal">{helpFor(t.id, tenant.nextStepHelp)}</span>
             </button>
           ))}
         </div>

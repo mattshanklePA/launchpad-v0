@@ -35,11 +35,11 @@ describe("timelineOf", () => {
   it("is Submitted, Cleared, with nothing after it when to decide", () => {
     expect(timelineOf(idea()).map((e) => [e.key, e.state])).toEqual([["submitted", "past"], ["cleared", "current"]])
   })
-  it("adds each track from history, marks the last current, and greys the next", () => {
+  it("adds each track from history and marks the last current; a Find track has no sibling after it", () => {
     const h = (from: any, to: any, reason = "") => ({ at: "2026-11-05T15:00:00.000Z", by: ME, from, to, reason })
     const s = idea({ track: "vendor_demos", history: [h(null, "market_research"), h("market_research", "vendor_demos"), h("vendor_demos", "vendor_demos")] })
     expect(timelineOf(s).map((e) => [e.key, e.state])).toEqual([
-      ["submitted", "past"], ["cleared", "past"], ["market_research", "past"], ["vendor_demos", "current"], ["build_in_house", "next"],
+      ["submitted", "past"], ["cleared", "past"], ["market_research", "past"], ["vendor_demos", "current"],
     ])
   })
   it("ignores suggestions and has no next after a parked or fielded track", () => {

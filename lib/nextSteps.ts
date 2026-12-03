@@ -137,6 +137,16 @@ export function trackOf(s: Submission): TrackId | null {
   return readNextStep(s)?.track ?? "to_decide"
 }
 
+/** Steps ticked out of the track's steps; null when the track has no steps. Keys not in the track are ignored. */
+export function stepProgress(s: Submission): { done: number; total: number } | null {
+  const t = trackOf(s)
+  if (t === null) return null
+  const steps = getTrack(t).steps
+  if (steps.length === 0) return null
+  const ticked = readNextStep(s)?.stepsDone ?? []
+  return { done: steps.filter((st) => ticked.includes(st.key)).length, total: steps.length }
+}
+
 // ---- health ----------------------------------------------------------------
 // Rule, in order (first match wins):
 //   not approved                          -> null

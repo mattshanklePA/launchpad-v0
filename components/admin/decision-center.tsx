@@ -304,7 +304,7 @@ function CockpitDecisionList({
 
   return (
     <div className={`${PRIMARY_COLUMN_CLASS} space-y-5`}>
-      <SectionTitle title="Decision Center" context={count > 0 ? "Each cleared vetting. Pick two to four to compare, or decide from the table." : undefined} />
+      <SectionTitle title="Decision Center" context={count > 0 ? "Each cleared idea. Pick two to four to compare, or decide from the table." : undefined} />
 
       {count === 0 ? (
         <div className="border border-[var(--ks-limestone-dark)] bg-white px-6 py-12 text-center">
@@ -377,7 +377,7 @@ export function DecisionCenter({
   submissions: Submission[]
   headingLevel?: "h1" | "h2"
   /** IB-5 (ES2 investment board only): extra compare rows and a per-column footer. */
-  comparisonExtras?: Pick<ComponentProps<typeof ComparisonView>, "extraRows" | "footer">
+  comparisonExtras?: Pick<ComponentProps<typeof ComparisonView>, "leadRows" | "extraRows" | "footer">
 }) {
   const Heading = headingLevel
   const [selectedForCompare, setSelectedForCompare] = useState<Set<string>>(new Set())
@@ -457,7 +457,7 @@ export function DecisionCenter({
           {count > 0 && (
             <>
               <p className="text-[14.5px] text-white">{countLead}</p>
-              <p className="text-[13px] text-white/72">Each cleared vetting. Pick two to four to compare, or decide from the cards.</p>
+              <p className="text-[13px] text-white/72">Each cleared idea. Pick two to four to compare, or decide from the cards.</p>
             </>
           )}
         </div>
