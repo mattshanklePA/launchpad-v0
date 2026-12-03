@@ -99,7 +99,7 @@ import { reviewerDecidesEnabled } from "@/lib/reviewerDecision"
 import { ReviewProcessRail } from "@/components/submissions/review-process-rail"
 import { ReviewProcessLoading } from "@/components/submissions/review-process-loading"
 import { fieldsStepSettled, riskStepSettled } from "@/lib/riskQuestions"
-import { buildReviewSteps, defaultReviewStep, missingBeforeApproval, type ReviewStepKey } from "@/lib/reviewSteps"
+import { buildReviewSteps, defaultReviewStep, isOwnIdea, missingBeforeApproval, type ReviewStepKey } from "@/lib/reviewSteps"
 import { PlumbMark } from "@/components/branding/plumb-mark"
 import { SectionTitle } from "@/components/cockpit"
 import { DecisionBlock, KeyFacts, RecordBandContent, type KeyFact } from "@/components/submissions/record-cockpit"
@@ -461,7 +461,11 @@ export function SubmissionDetail({ id }: { id: string }) {
     setBusy(false)
   }
 
+  // FIX-23 (ES2): a reviewer does not decide the idea they sent. An admin can.
+  const ownIdea = tenant.features.cockpitLook === true && isOwnIdea(sub, { role, email: session?.email })
+
   const setStatus = async (next: Parameters<typeof setSubmissionStatus>[1]) => {
+    if (ownIdea && (next === "approved" || next === "rejected")) return
     // Defense-in-depth: the Approve button is already disabled while blocked,
     // but re-check here so no other caller of setStatus can bypass the gate.
     if (next === "approved" && blockReason) return
@@ -546,7 +550,7 @@ export function SubmissionDetail({ id }: { id: string }) {
         level === null
           ? {}
           : level === resolvedRmf.profile.overall
-            ? buildRmfProfileReviewPatch("confirmed", resolvedRmf.profile, who)
+            ? buildRmfProfileReviewPatch("confirmed", resolvedRmf.profile, { ...who, notes: reason })
             : buildRmfProfileReviewPatch("overridden", resolvedRmf.profile, { ...who, overriddenOverall: level, notes: reason })
       const ok = await patchSubmissionFormData(sub.id, { ...answerPatch, ...(risk ?? {}) })
       await reload()
@@ -785,6 +789,7 @@ export function SubmissionDetail({ id }: { id: string }) {
               onGovernanceSaved={reload}
               governanceDraft={governanceDraft}
               blockReason={blockReason}
+              ownIdea={ownIdea}
               onApprove={() => setStatus("approved")}
               onRequestInfo={() => document.getElementById("comment-box")?.focus()}
               onReject={() => setStatus("rejected")}
@@ -1424,6 +1429,7 @@ export function SubmissionDetail({ id }: { id: string }) {
             draftedByPlumb={draftedByPlumb}
             assistantName={tenant.assistantName}
             busy={busy}
+            ownIdea={ownIdea}
             onReject={() => setStatus("rejected")}
             comment={comment}
             onCommentChange={setComment}

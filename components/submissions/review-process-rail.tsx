@@ -24,6 +24,7 @@ import type { TenantConfig } from "@/lib/tenant"
 import type { ActivityEvent } from "@/lib/activity"
 import { LIFECYCLE_STAGE_LABEL, type LifecycleStage } from "@/lib/reviewWorkflow"
 import type { ReviewStep, ReviewStepKey } from "@/lib/reviewSteps"
+import { tenantCopy } from "@/lib/tenant/copy"
 import { formatKeystoneDate } from "@/components/dashboard/command-center-data"
 import { SquareTag } from "@/components/cockpit"
 import { cn } from "@/lib/utils"
@@ -103,6 +104,7 @@ export function ReviewProcessRail({
   draftedByPlumb,
   assistantName,
   busy,
+  ownIdea,
   onReject,
   comment,
   onCommentChange,
@@ -127,6 +129,8 @@ export function ReviewProcessRail({
   draftedByPlumb: number
   assistantName: string
   busy: boolean
+  /** FIX-23 (ES2): the reviewer sent this idea, so the early Reject is off. */
+  ownIdea?: boolean
   onReject: () => void
   comment: string
   onCommentChange: (v: string) => void
@@ -217,7 +221,7 @@ export function ReviewProcessRail({
           <Button variant="ghost" size="sm" onClick={() => setExitAction("request_info")}>
             Request info
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => setExitAction("reject")}>
+          <Button variant="ghost" size="sm" disabled={!!ownIdea && !!tenantCopy(tenant).ownIdeaLine} onClick={() => setExitAction("reject")}>
             Reject
           </Button>
         </div>

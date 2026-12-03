@@ -482,6 +482,7 @@ export type TenantCopy = {
   homeNewIdeasMany: string              // {n}
   homeNewIdeasOpen: string              // link to the oldest one's review screen
   plumbSeeAttention: string             // Plumb's footer when a card on the page is at attention or worse
+  ownIdeaLine: string                   // FIX-23: under Approve/Reject when the reviewer sent the idea; empty = no such rule
   plumbInsideGates: string              // Plumb's all-clear tail, after "{nothingNeedsAttention}. "
   // IB-5: the investment board on /decisions. Read only where `features.investmentBoard` is on (ES2).
   ibHeadline: string

@@ -420,6 +420,7 @@ export const DEFAULT_COPY: TenantCopy = {
   homeNewIdeasMany: "",
   homeNewIdeasOpen: "",
   plumbSeeAttention: "",
+  ownIdeaLine: "",
   plumbInsideGates: "Every use case is inside its gates.",
   // IB-5: the investment board on /decisions. Read only where `features.investmentBoard` is on (ES2).
   ibHeadline: "Every cleared idea and its next step",

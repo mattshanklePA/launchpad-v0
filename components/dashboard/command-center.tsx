@@ -36,7 +36,7 @@ import type { EntitySelection } from "./entity-tree-data"
 import { getDashboardMetrics, scopedSubmissions } from "@/lib/dashboard/metrics"
 import { getKpiDrilldown } from "@/lib/dashboard/drilldown"
 import { getDashboardActions } from "@/lib/dashboard/actions"
-import { plumbLine } from "@/lib/dashboard/plumbLine"
+import { plumbLine, pageHasAttention } from "@/lib/dashboard/plumbLine"
 import { decisionCenterCandidates } from "@/lib/decisionCenter"
 import { boardIdeas } from "@/lib/investmentBoard"
 import { trackOf } from "@/lib/nextSteps"
@@ -161,7 +161,7 @@ export function CommandCenter({
   const hasCriticalItem = actionItems.some((i) => i.severity === "critical")
   const wantsReviewerCount = dashboardActions.filter((a) => a.kind === "unassigned").length
   // FIX-22 (ES2): the footer must not say all is well while a card on this page is at attention or worse.
-  const attentionOnPage = kpiCards.some((c) => c.status === "warning" || c.status === "critical")
+  const attentionOnPage = pageHasAttention({ cards: kpiCards, items: actionItems, rows: scopedRows })
   const plumb = plumbLine(hasCriticalItem, wantsReviewerCount, tenant, attentionOnPage)
 
   // NL-3 (#284): ES2 only. Same items, numbers and drilldowns, cockpit layout.

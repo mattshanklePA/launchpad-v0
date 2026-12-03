@@ -518,6 +518,7 @@ Use the submitter's own words. Never invent facts, figures, program names, or do
     homeNewIdeasMany: "{n} new ideas to review",
     homeNewIdeasOpen: "Open the oldest",
     plumbSeeAttention: "See the items marked Attention above.",
+    ownIdeaLine: "You sent this idea, so another reviewer in your office decides it.",
     plumbInsideGates: "Every idea is inside its gates.",
     portfolioStatusRejected: "Not approved",
     duplicatesActionLabel: "Decide",

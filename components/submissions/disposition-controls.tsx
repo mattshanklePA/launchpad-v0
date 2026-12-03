@@ -64,6 +64,7 @@ export function DispositionControls({
   blockReason,
   chipStyle,
   neutralUntilChosen,
+  selfDecide,
   onApprove,
   onRequestInfo,
   onReject,
@@ -75,6 +76,8 @@ export function DispositionControls({
   chipStyle?: boolean
   /** F7-3 (#346), ES2 only: draw Approve like the others until a decision is recorded. */
   neutralUntilChosen?: boolean
+  /** FIX-23 (ES2): the reviewer sent this idea, so Approve and Reject are off. Request info stays open. */
+  selfDecide?: boolean
   onApprove: () => void
   onRequestInfo: () => void
   onReject: () => void
@@ -99,13 +102,13 @@ export function DispositionControls({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button variant={dispositionButtonVariant("approve", status, neutralUntilChosen)} onClick={onApprove} disabled={busy || !!blockReason} title={blockReason}>
+      <Button variant={dispositionButtonVariant("approve", status, neutralUntilChosen)} onClick={onApprove} disabled={busy || !!blockReason || !!selfDecide} title={blockReason}>
         <Check className="w-4 h-4 mr-1.5" />Approve
       </Button>
       <Button variant="outline" onClick={onRequestInfo} disabled={busy}>
         <MessageSquare className="w-4 h-4 mr-1.5" />Request info
       </Button>
-      <Button variant={dispositionButtonVariant("reject", status, neutralUntilChosen)} onClick={onReject} disabled={busy}>
+      <Button variant={dispositionButtonVariant("reject", status, neutralUntilChosen)} onClick={onReject} disabled={busy || !!selfDecide}>
         <X className="w-4 h-4 mr-1.5" />Reject
       </Button>
     </div>
