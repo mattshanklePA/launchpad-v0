@@ -26,6 +26,7 @@ import { DispositionControls } from "@/components/submissions/disposition-contro
 import type { Submission } from "@/lib/submissions"
 import type { FormData } from "@/lib/steps"
 import type { TenantConfig } from "@/lib/tenant"
+import { tenantCopy } from "@/lib/tenant/copy"
 import type { SubmissionStatus } from "@/lib/reviewWorkflow"
 import type { HighImpactResult } from "@/lib/highImpactDetermination"
 import type { ResolvedRmfProfile } from "@/lib/rmfProfileReview"
@@ -316,6 +317,7 @@ function ClassicReviewProcess(props: ReviewProcessProps) {
                 placeholder="Write feedback to the submitter…"
                 rows={2}
               />
+              {tenantCopy(tenant).rvReasonHint && <p className="text-xs text-muted-foreground">{tenantCopy(tenant).rvReasonHint}</p>}
               <div className="flex items-center gap-2">
                 <Button variant="outline" size="sm" disabled={draftDisabled} onClick={onDraftWithPlumb}>
                   <PlumbMark className="mr-1.5 h-3.5 w-3.5" />Draft with {assistantName}

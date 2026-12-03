@@ -491,6 +491,7 @@ Use the submitter's own words. Never invent facts, figures, program names, or do
     similarWordingLabel: "{count} with similar wording",
     similarWordingHint: "Other use cases whose descriptions use many of the same words. A reviewer decides if they are the same idea.",
     noOtherMessages: "No other messages",
+    rvReasonHint: "If you approve or reject, this is kept as the reason.",
     submitStepLabels: "Who you are|The problem|Your solution|Constraints|Name it|Review and send",
     // F6-2 (#342): guided intake ready check.
     readyIdeaTitle: "Your idea so far",

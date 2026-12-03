@@ -91,6 +91,7 @@ export const DEFAULT_COPY: TenantCopy = {
   similarWordingLabel: "{count} similar on record",
   similarWordingHint: "",
   noOtherMessages: "No messages yet.",
+  rvReasonHint: "",
   // F5-1 (#318): portfolio report wording. Only ES2 renders the report.
   portfolioRiskHigh: "High",
   portfolioRiskMedium: "Medium",
