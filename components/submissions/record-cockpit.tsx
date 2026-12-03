@@ -49,7 +49,7 @@ export function RecordBandContent({
   return null
 }
 
-export type KeyFact = { label: string; value: ReactNode; reason?: string; tone?: SquareTagTone; tag?: boolean }
+export type KeyFact = { label: string; value: ReactNode; reason?: string; tone?: SquareTagTone; tag?: boolean; /** FIX-20: takes the whole row. */ wide?: boolean }
 
 /** K5 label and value grid. A `tag` fact renders its value as a K6 square tag; `reason` sits right beside it. */
 export function KeyFacts({ facts }: { facts: KeyFact[] }) {
@@ -59,7 +59,7 @@ export function KeyFacts({ facts }: { facts: KeyFact[] }) {
       className="m-0 grid grid-cols-1 gap-x-8 gap-y-4 border border-[var(--ks-limestone-dark)] bg-white p-5 sm:grid-cols-3"
     >
       {facts.map((f) => (
-        <div key={f.label} className={f.reason ? "sm:col-span-2" : undefined}>
+        <div key={f.label} className={f.wide ? "sm:col-span-3" : f.reason ? "sm:col-span-2" : undefined}>
           <dt className="mb-1 font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--ks-ink-700)]">{f.label}</dt>
           <dd className="m-0 flex flex-wrap items-center gap-2 text-sm leading-[1.45] text-[var(--ks-ink-900)]">
             {f.tag ? <SquareTag tone={f.tone}>{f.value}</SquareTag> : f.value}

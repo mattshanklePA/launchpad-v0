@@ -15,6 +15,7 @@ import { getTenant } from "@/lib/tenant"
 import type { Submission } from "@/lib/submissions"
 import type { RiskLevel } from "@/lib/riskProfile"
 import { businessUnitLabel, getBusinessUnit } from "@/lib/reviewWorkflow"
+import { shortBusinessUnitLabel } from "@/components/dashboard/command-center-data"
 import { riskPillLabel } from "@/components/admin/decision-center"
 import {
   boardCounts, getTrack, health, readNextStep, stepProgress, trackOf,
@@ -210,15 +211,18 @@ function Card({ s, clock, copy }: { s: Submission; clock: string; copy: Copy }) 
   const day = dayInStep(s, clock)
   const track = trackOf(s)
   const progress = stepProgress(s)
+  const title = s.formData.useCaseTitle || "Untitled idea"
   const detail = track === "to_decide"
     ? ns?.suggested ? `${fill(copy.ibSuggestedBy, { name: ns.suggested.by.name })} ${getTrack(ns.suggested.track).label}` : null
     : ns?.milestone ? `${ns.milestone.text} · ${formatKeystoneDate(`${ns.milestone.due}T12:00:00.000Z`)}` : copy.ibNoMilestone
   return (
     <Link href={`/submissions/${s.id}`} data-testid="board-card" className={`${BOX} block space-y-1 break-words p-3 text-sm hover:border-[var(--ks-ink-900)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ks-active-blue)]`}>
-      <p className="font-semibold">{s.formData.useCaseTitle || "Untitled idea"}</p>
-      <p className="text-[var(--ks-ink-700)]">{businessUnitLabel(getBusinessUnit(s))} · {riskPillLabel(riskOf(s))}</p>
-      <p><span className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-semibold ${hv.cls}`}><span aria-hidden="true">{hv.mark}</span>{copy[hv.key]}</span></p>
-      {day !== null && <p>{fill(copy.ibDaysInStep, { n: String(day) })}</p>}
+      <p data-card="title" title={title} className="line-clamp-3 font-semibold">{title}</p>
+      <p data-card="office-risk" className="text-[var(--ks-ink-700)]">{shortBusinessUnitLabel(getBusinessUnit(s))} · {riskPillLabel(riskOf(s))}</p>
+      <p data-card="health-day" className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-semibold ${hv.cls}`}><span aria-hidden="true">{hv.mark}</span>{copy[hv.key]}</span>
+        {day !== null && <span>{fill(copy.ibDaysInStep, { n: String(day) })}</span>}
+      </p>
       {progress && <p className="text-xs text-[var(--ks-ink-700)]">{fill(copy.nsStepsDone, { done: String(progress.done), total: String(progress.total) })}</p>}
       {detail && <p>{detail}</p>}
     </Link>

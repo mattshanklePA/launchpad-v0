@@ -32,7 +32,7 @@ import type { HighImpactResult } from "@/lib/highImpactDetermination"
 import type { ResolvedRmfProfile } from "@/lib/rmfProfileReview"
 import type { RmfRiskLevel } from "@/lib/nistRmf"
 import type { RationalizationCluster, Rationalization } from "@/lib/rationalization"
-import { nextReviewStep, previousReviewStep, type ReviewStep, type ReviewStepKey } from "@/lib/reviewSteps"
+import { missingBeforeApproval, nextReviewStep, previousReviewStep, type ReviewStep, type ReviewStepKey } from "@/lib/reviewSteps"
 import { PLUMB_PROGRESS_MIN_HEIGHT_CLASS, PlumbProgress } from "@/components/launchpad/plumb-progress"
 import { spellCount, uniqueSlugTail } from "@/components/dashboard/command-center-data"
 import { SectionTitle } from "@/components/cockpit"
@@ -218,6 +218,10 @@ function ClassicReviewProcess(props: ReviewProcessProps) {
   }
 
   const cockpit = !!tenant.features.cockpitLook
+  // FIX-20: the same gate as the ES2 step screen, for a cockpit-look tenant that reaches this one.
+  const gateKey = cockpit ? missingBeforeApproval(steps) : null
+  const copy = tenantCopy(tenant)
+  const gateLine = gateKey ? { high_impact: copy.approveNeedsHighImpact, rmf: copy.approveNeedsRmf, governance: copy.approveNeedsFields }[gateKey] : ""
   const showReading = cockpit && !!reading
   const leadId = cluster ? (rationalizationDecision?.leadSubmissionId || selectedLeadId || cluster.memberIds[0]) : ""
 
@@ -299,7 +303,13 @@ function ClassicReviewProcess(props: ReviewProcessProps) {
 
         {!showReading && current.key === "disposition" && (
           <div className="flex flex-col gap-4">
-            <DispositionControls status={status} busy={busy} blockReason={blockReason} onApprove={onApprove} onRequestInfo={onRequestInfo} onReject={onReject} />
+            <DispositionControls status={status} busy={busy} blockReason={blockReason || gateLine || undefined} onApprove={onApprove} onRequestInfo={onRequestInfo} onReject={onReject} />
+            {!blockReason && gateLine && (
+              <p data-review="approve-gate" className="flex items-center gap-1.5 text-xs text-attention-foreground">
+                <AlertTriangle className="h-3.5 w-3.5 flex-none" />
+                {gateLine}
+              </p>
+            )}
             {blockReason && (
               <p className="flex items-center gap-1.5 text-xs text-attention-foreground">
                 <AlertTriangle className="h-3.5 w-3.5 flex-none" />

@@ -64,6 +64,16 @@ export function totalReviewSteps(steps: ReviewStep[]): number {
   return steps.length
 }
 
+/**
+ * FIX-20 (ES2, `features.cockpitLook`): the first of high impact, risk framework and
+ * inventory fields that still has no answer, or null when all that apply are answered.
+ * Approve waits on this; the rail may still be used to look at any step.
+ */
+export function missingBeforeApproval(steps: ReviewStep[]): "high_impact" | "rmf" | "governance" | null {
+  const gated = ["high_impact", "rmf", "governance"] as const
+  return gated.find((k) => steps.some((s) => s.key === k && !s.settled)) ?? null
+}
+
 /** The step a reviewer should land on: the first unsettled step, or the last (always disposition) once everything else is settled. */
 export function defaultReviewStep(steps: ReviewStep[]): ReviewStepKey {
   const firstUnsettled = steps.find((s) => !s.settled)

@@ -11,6 +11,7 @@ import type { Submission } from "@/lib/submissions"
 import { getStatus, getComments } from "@/lib/reviewWorkflow"
 import { getBureauSignoff, getDepartmentApproval } from "@/lib/bureauSignoff"
 import { getRationalization } from "@/lib/rationalization"
+import { decisionReasonComment } from "@/lib/decisionReason"
 
 export type ActivityEvent = {
   at: string
@@ -59,9 +60,14 @@ export function buildActivity(s: Submission, tenant: TenantConfig = getTenant())
     events.push({ at: rationalization.decidedAt, label: `Cluster ${rationalization.clusterId} marked ${verb}` })
   }
 
+  // FIX-20 (ES2: the cockpit look or the board): the comment typed with Approve or Reject is the
+  // decision's reason, and the line says so.
+  const copy = tenantCopy(tenant)
+  const says = tenant.features.cockpitLook || tenant.features.investmentBoard
+  const reasonId = says && (status === "approved" || status === "rejected") ? decisionReasonComment(s, signoff?.signedOffAt)?.id : undefined
   for (const c of getComments(s)) {
     if (c.authorRole !== "reviewer" && c.authorRole !== "admin") continue
-    events.push({ at: c.createdAt, label: `${c.authorName} replied` })
+    events.push({ at: c.createdAt, label: reasonId && c.id === reasonId ? copy.activityReasonWritten.replace("{name}", c.authorName) : `${c.authorName} replied` })
   }
 
   // No field anywhere caches when Plumb's advisory read completed (it's

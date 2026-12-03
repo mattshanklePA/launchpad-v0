@@ -128,9 +128,10 @@ export function CockpitHome({
   const cards = sortKpiCardsByPriority(kpiCards)
   const rows = chunk(cards, 3)
   // FIX-19: with the board on, the Decision Center card says where the cleared ideas stand.
+  const boardWords = decisionCenter?.cleared === 1 && copy.homeDecisionCenterBoardOne ? copy.homeDecisionCenterBoardOne : copy.homeDecisionCenterBoard
   const boardLine =
-    decisionCenter && tenant.features.investmentBoard === true && copy.homeDecisionCenterBoard && decisionCenter.cleared !== undefined
-      ? copy.homeDecisionCenterBoard.replace("{cleared}", String(decisionCenter.cleared)).replace("{toDecide}", String(decisionCenter.toDecide ?? 0))
+    decisionCenter && tenant.features.investmentBoard === true && boardWords && decisionCenter.cleared !== undefined
+      ? boardWords.replace("{cleared}", String(decisionCenter.cleared)).replace("{toDecide}", String(decisionCenter.toDecide ?? 0))
       : null
 
   return (
@@ -264,6 +265,7 @@ export function CockpitHome({
                   key={card.id}
                   n={g * 3 + i + 1}
                   card={card}
+                  tenant={tenant}
                   drilldown={drilldown}
                   enterprise={enterpriseKpiById?.[card.id]?.value}
                 />
@@ -322,11 +324,13 @@ function LeadBlock({ item, label }: { item: ActionItem; label: string }) {
 function KpiPanel({
   n,
   card,
+  tenant,
   drilldown,
   enterprise,
 }: {
   n: number
   card: KpiCardData
+  tenant: TenantConfig
   drilldown: KpiDrilldown
   enterprise?: string | number
 }) {
@@ -349,7 +353,7 @@ function KpiPanel({
   ) : (
     card.value
   )
-  const meaning = kpiMeaningLine(card, enterprise)
+  const meaning = kpiMeaningLine(card, enterprise, tenant)
   return (
     <MeasurePanel
       number={n}
