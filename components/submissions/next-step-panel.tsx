@@ -181,7 +181,8 @@ function ChoosePanel({ sub, ns, copy, tenant, people, suggest, fetchAdvice, save
 }) {
   const uid = useId()
   const [advice, setAdvice] = useState<NextStepAdviceResult | "loading">("loading")
-  const [pick, setPick] = useState<TrackId | null>(null)
+  const current = ns && ns.track !== "to_decide" ? ns.track : null
+  const [pick, setPick] = useState<TrackId | null>(suggest ? null : current)
   const [owner, setOwner] = useState(ns?.owner?.email ?? "")
   const [mText, setMText] = useState(ns?.milestone?.text ?? "")
   const [mDue, setMDue] = useState(ns?.milestone?.due ?? "")
@@ -211,6 +212,8 @@ function ChoosePanel({ sub, ns, copy, tenant, people, suggest, fetchAdvice, save
   const ready = !!pick && !busy && (suggest || ((!parked || !!reason.trim()) && (pick !== "on_hold" || !!revisit) && milestoneOk))
   const sug = ns?.suggested
   const track = pick ? getTrack(pick) : null
+  const ticked = current ? (ns?.stepsDone?.length ?? 0) : 0
+  const clearsTicks = !suggest && !!pick && !!current && pick !== current && ticked > 0
 
   const submit = async () => {
     if (!pick) return
@@ -284,6 +287,7 @@ function ChoosePanel({ sub, ns, copy, tenant, people, suggest, fetchAdvice, save
           </>
         )}
 
+        {clearsTicks && <p role="status" data-testid="change-clears" className="text-sm font-semibold text-amber-800">{fill(copy.nsChangeClears, { n: String(ticked) })}</p>}
         {error && <p role="alert" className="text-sm font-semibold text-red-800">{error}</p>}
         <div className="flex flex-wrap gap-2">
           <button type="button" className={PRIMARY} disabled={!ready} onClick={submit}>{busy ? copy.nsSaving : suggest ? copy.nsSendSuggestion : copy.nsSet}</button>

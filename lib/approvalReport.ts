@@ -5,7 +5,7 @@
 // fetching submissions and streaming the response.
 
 import type { Submission } from "@/lib/submissions"
-import { businessUnitLabel, getBusinessUnit, getStatus, STATUS_LABEL } from "@/lib/reviewWorkflow"
+import { businessUnitLabel, getBusinessUnit, getStatus, statusLabel } from "@/lib/reviewWorkflow"
 import { getBureauSignoff, getDepartmentApproval } from "@/lib/bureauSignoff"
 import { csvLine } from "@/lib/csv"
 import { getTenant, type TenantConfig } from "@/lib/tenant"
@@ -31,13 +31,13 @@ export function getApprovalReportColumns(tenant: TenantConfig = getTenant()): st
 export const APPROVAL_REPORT_COLUMNS: readonly string[] = getApprovalReportColumns()
 
 /** Maps one submission to a CSV row (values in APPROVAL_REPORT_COLUMNS order). Pure — no I/O. */
-export function mapSubmissionToApprovalRow(submission: Submission): string[] {
+export function mapSubmissionToApprovalRow(submission: Submission, tenant: TenantConfig = getTenant()): string[] {
   const signoff = getBureauSignoff(submission)
   const departmentApproval = getDepartmentApproval(submission)
   return [
     businessUnitLabel(getBusinessUnit(submission)),
     String((submission.formData as Record<string, unknown>)?.useCaseTitle || ""),
-    STATUS_LABEL[getStatus(submission)],
+    statusLabel(getStatus(submission), tenant),
     signoff?.signedOffByName || "",
     signoff?.signedOffAt || "",
     departmentApproval ? `${departmentApproval.decision} by ${departmentApproval.byName}` : "",
@@ -47,6 +47,6 @@ export function mapSubmissionToApprovalRow(submission: Submission): string[] {
 /** Builds the full department approval report CSV: one row per submission. Pure — no I/O. */
 export function buildApprovalReportCsv(submissions: Submission[], tenant: TenantConfig = getTenant()): string {
   const lines = [csvLine(getApprovalReportColumns(tenant))]
-  for (const s of submissions) lines.push(csvLine(mapSubmissionToApprovalRow(s)))
+  for (const s of submissions) lines.push(csvLine(mapSubmissionToApprovalRow(s, tenant)))
   return lines.join("\n") + "\n"
 }

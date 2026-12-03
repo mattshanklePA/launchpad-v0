@@ -21,7 +21,6 @@ import { formatDays } from "@/lib/timeToDecision"
 import { getTenant, type TenantConfig } from "@/lib/tenant"
 import { tenantCopy } from "@/lib/tenant/copy"
 import type { PortfolioReport } from "@/lib/portfolioReport"
-import { STATUS_LABEL } from "@/lib/reviewWorkflow"
 import { portfolioReportFileName } from "@/lib/portfolioReportCsv"
 import type { SavedBriefing } from "@/lib/portfolioReportSession"
 
@@ -303,7 +302,7 @@ export function buildPortfolioReportPDF(report: PortfolioReport, options: Portfo
     font("normal", 7.5)
     const sub = wrap([i.office, i.program].filter(Boolean).join(", "), cellWidth(0))
     font("normal", 8)
-    const status = wrap(STATUS_LABEL[i.statusKey], cellWidth(1))
+    const status = wrap(i.status, cellWidth(1))
     const reason = wrap(i.reason, cellWidth(2))
     const days = wrap(i.days, cellWidth(3))
     const by = wrap(i.decidedBy, cellWidth(4))

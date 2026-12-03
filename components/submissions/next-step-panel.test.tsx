@@ -235,3 +235,41 @@ describe("FIX-15: assistant answer heading", () => {
     expect(box.textContent).not.toContain("Sample inventory")
   })
 })
+
+describe("FIX-16: Change next step opens on the current step", () => {
+  const picked = () => Array.from(document.body.querySelectorAll('button[aria-pressed="true"]')).map((b) => b.textContent)
+  const WARN = (n: number) => `Changing the step clears the ${n} steps already ticked.`
+  const mr = (stepsDone: string[]) => idea({ nextStep: { track: "market_research", stepsDone } })
+
+  it("opens with the current step picked and keeps it when the suggestion differs", async () => {
+    mount(mr([]), { role: "admin" })
+    click("Change next step")
+    await flush()
+    const p = picked()
+    expect(p.length).toBe(1)
+    expect(p[0]).toContain("Market research")
+  })
+  it("warns with the count when another step is picked while steps are ticked", async () => {
+    mount(mr(["need", "look"]), { role: "admin" })
+    click("Change next step")
+    await flush()
+    expect(document.body.textContent).not.toContain("clears the")
+    clickTrack("Buy")
+    expect(document.body.textContent).toContain(WARN(2))
+    clickTrack("Market research")
+    expect(document.body.textContent).not.toContain("clears the")
+  })
+  it("shows no warning when nothing is ticked", async () => {
+    mount(mr([]), { role: "admin" })
+    click("Change next step")
+    await flush()
+    clickTrack("Buy")
+    expect(document.body.textContent).not.toContain("clears the")
+  })
+  it("still takes the suggestion when the idea is still to decide", async () => {
+    mount(idea(), { role: "admin" })
+    click("Choose a next step")
+    await flush()
+    expect(picked()[0]).toContain("Vendor demos")
+  })
+})

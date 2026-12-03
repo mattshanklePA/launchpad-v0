@@ -6,7 +6,7 @@
 
 import type { Submission } from "@/lib/submissions"
 import { officeRollupRows } from "@/lib/officeRollup"
-import { STATUS_ORDER, STATUS_LABEL } from "@/lib/reviewWorkflow"
+import { STATUS_ORDER, statusLabel } from "@/lib/reviewWorkflow"
 import { getTenant } from "@/lib/tenant"
 import { Badge } from "@/components/ui/badge"
 import { SquareTag } from "@/components/cockpit/square-tag"
@@ -46,7 +46,7 @@ export function OfficeRollup({
               <th className={`${th} text-left`}>{tiers.subUnit}</th>
               {STATUS_ORDER.map((st) => (
                 <th key={st} className={th}>
-                  {STATUS_LABEL[st]}
+                  {statusLabel(st)}
                 </th>
               ))}
               <th className={th}>Total</th>
@@ -84,7 +84,7 @@ export function OfficeRollup({
               <th className="text-left font-semibold py-1 pr-3">{tiers.subUnit}</th>
               {STATUS_ORDER.map((st) => (
                 <th key={st} className="text-center font-semibold px-2 py-1 whitespace-nowrap">
-                  {STATUS_LABEL[st]}
+                  {statusLabel(st)}
                 </th>
               ))}
               <th className="text-center font-semibold px-2 py-1">Total</th>

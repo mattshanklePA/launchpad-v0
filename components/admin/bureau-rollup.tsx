@@ -10,7 +10,7 @@
 import { Fragment, useState, type ReactNode } from "react"
 import { ChevronDown, ChevronRight } from "lucide-react"
 import type { Submission } from "@/lib/submissions"
-import { getStatus, getBusinessUnit, businessUnitLabel, STATUS_ORDER, STATUS_LABEL } from "@/lib/reviewWorkflow"
+import { getStatus, getBusinessUnit, businessUnitLabel, STATUS_ORDER, statusLabel } from "@/lib/reviewWorkflow"
 import { hasCrossBureauMatch, crossBureauDuplicateCount } from "@/lib/crossBureauDuplicates"
 import { determineReportability } from "@/lib/ombReportability"
 import { determineConsolidation, consolidatedReportableEntryCount } from "@/lib/ombConsolidation"
@@ -126,7 +126,7 @@ export function BureauRollup({ submissions }: { submissions: Submission[] }) {
                 <th className={cn(TH, "text-left")}>{unitLabel}</th>
                 {STATUS_ORDER.map((st) => (
                   <th key={st} className={TH}>
-                    {STATUS_LABEL[st]}
+                    {statusLabel(st)}
                   </th>
                 ))}
                 <th className={TH}>Total</th>
@@ -235,7 +235,7 @@ export function BureauRollup({ submissions }: { submissions: Submission[] }) {
               <th className="text-left font-semibold py-2 pr-3">{unitLabel}</th>
               {STATUS_ORDER.map((st) => (
                 <th key={st} className="text-center font-semibold px-2 py-2 whitespace-nowrap">
-                  {STATUS_LABEL[st]}
+                  {statusLabel(st)}
                 </th>
               ))}
               <th className="text-center font-semibold px-2 py-2">Total</th>

@@ -6,7 +6,7 @@
 
 import type { ReactNode } from "react"
 import { SectionTitle, SquareTag, useCockpitBand, type SquareTagTone } from "@/components/cockpit"
-import { STATUS_LABEL, type SubmissionStatus } from "@/lib/reviewWorkflow"
+import { statusLabel as statusWord, type SubmissionStatus } from "@/lib/reviewWorkflow"
 import type { KeystoneStatus } from "@/lib/statusTokens"
 
 const STATUS_TONE: Record<SubmissionStatus, KeystoneStatus> = {
@@ -18,8 +18,8 @@ const STATUS_TONE: Record<SubmissionStatus, KeystoneStatus> = {
   rejected: "alert",
 }
 
-export function StatusTag({ status }: { status: SubmissionStatus }) {
-  return <SquareTag tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</SquareTag>
+export function StatusTag({ status, tenant }: { status: SubmissionStatus; tenant?: Parameters<typeof statusWord>[1] }) {
+  return <SquareTag tone={STATUS_TONE[status]}>{statusWord(status, tenant)}</SquareTag>
 }
 
 /**
@@ -43,7 +43,7 @@ export function RecordBandContent({
   justSubmitted?: boolean
 }) {
   useCockpitBand({
-    eyebrow: `${placeLabel} · ${statusLabel ?? STATUS_LABEL[status]}${justSubmitted ? " · Just submitted" : ""}`.toUpperCase(),
+    eyebrow: `${placeLabel} · ${statusLabel ?? statusWord(status)}${justSubmitted ? " · Just submitted" : ""}`.toUpperCase(),
     title,
   })
   return null

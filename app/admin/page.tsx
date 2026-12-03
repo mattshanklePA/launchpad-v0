@@ -53,7 +53,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { getTenant, type TenantConfig } from "@/lib/tenant"
 import { getFocusAreasForUnit } from "@/lib/strategicFocusAreas"
-import { getStatus, STATUS_ORDER, STATUS_LABEL, visibleSubmissions, businessUnitLabel } from "@/lib/reviewWorkflow"
+import { getStatus, STATUS_ORDER, statusLabel, visibleSubmissions, businessUnitLabel } from "@/lib/reviewWorkflow"
 import { decisionCenterCandidates } from "@/lib/decisionCenter"
 
 // Real USPTO strategic objectives:
@@ -841,7 +841,7 @@ function AdminPageInner() {
                           <div className="flex-1 min-w-[140px]">
                             <div className={`${style.bg} border-2 ${style.border} ${RL} p-4 text-center`}>
                               <div className={`text-2xl font-bold ${style.text}`}>{n}</div>
-                              <div className={`text-sm font-medium ${style.subtext}`}>{STATUS_LABEL[st]}</div>
+                              <div className={`text-sm font-medium ${style.subtext}`}>{statusLabel(st)}</div>
                               <div className={`text-xs ${style.subtext} mt-1`}>{pct}% of submitted</div>
                             </div>
                           </div>

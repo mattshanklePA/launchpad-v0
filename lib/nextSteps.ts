@@ -195,8 +195,18 @@ export type BoardCounts = {
   fielded: number
 }
 
+/** FIX-16: the move to Fielded (last history entry that moved to it, else the decided time) falls in this calendar year (display zone). */
+function fieldedInYear(s: Submission, year: string): boolean {
+  const n = readNextStep(s)
+  if (!n) return false
+  const move = [...(n.history ?? [])].reverse().find((e) => e.to === "fielded" && e.from !== "fielded")
+  const at = move?.at ?? n.decidedAt
+  return !!at && !Number.isNaN(Date.parse(at)) && todayInDisplayZone(at).slice(0, 4) === year
+}
+
 export function boardCounts(ideas: Submission[], now: string): BoardCounts {
   let waiting = 0, risky = 0, fielded = 0
+  const year = todayInDisplayZone(now).slice(0, 4)
   const days: number[] = []
   for (const s of ideas) {
     const t = trackOf(s)
@@ -204,7 +214,7 @@ export function boardCounts(ideas: Submission[], now: string): BoardCounts {
     const h = health(s, now)
     if (t === "to_decide") waiting++
     if (h === "at_risk" || h === "blocked") risky++
-    if (t === "fielded") fielded++
+    if (t === "fielded" && fieldedInYear(s, year)) fielded++
     if (t !== "to_decide") {
       const n = readNextStep(s)!
       const first = n.history?.[0]?.at ?? n.decidedAt
