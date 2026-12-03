@@ -193,3 +193,45 @@ describe("history list", () => {
     expect(items[1]).toContain("Found a vehicle")
   })
 })
+
+describe("FIX-15: Cleared line and advice heading", () => {
+  const CLEARED = "Cleared. It is in the Decision Center for a next step."
+  it("shows the Cleared line above the panel for a reviewer, with the board link", () => {
+    const el = mount(idea(), { role: "reviewer", email: "rev@x.gov" })
+    expect(el.textContent).toContain(CLEARED)
+    const a = Array.from(el.querySelectorAll("a")).find((x) => x.textContent === "See it on the board")
+    expect(a?.getAttribute("href")).toBe("/decisions?track=to_decide")
+    expect(el.textContent!.indexOf(CLEARED)).toBeLessThan(el.textContent!.indexOf("Needs a call"))
+  })
+  it("does not show it to a submitter, once chosen, or on doc", () => {
+    expect(mount(idea(), { role: "submitter", email: "s@x.gov" }).textContent).not.toContain(CLEARED)
+    expect(mount(idea({ nextStep: {} }), { role: "admin" }).textContent).not.toContain(CLEARED)
+    expect(mount(idea(), { role: "admin" }, {}, doc).textContent).not.toContain(CLEARED)
+  })
+  it("heads a rule answer as Suggested next step, and an assistant answer as the assistant's advice", async () => {
+    mount(idea(), { role: "admin" })
+    click("Choose a next step")
+    await flush()
+    const box = document.body.querySelector('[data-testid="next-step-advice"]')!
+    expect(box.textContent).not.toContain("Plumb's advice")
+    expect(box.textContent).toContain("Suggested next step")
+    expect(box.textContent).toContain("Suggested by rule")
+    expect(box.textContent).toContain("Sample inventory. Not a record of real tools, teams or contracts.")
+  })
+  it("heads the box as Suggested next step while loading", () => {
+    mount(idea(), { role: "admin" }, { fetchAdvice: () => new Promise(() => {}) })
+    click("Choose a next step")
+    expect(document.body.querySelector('[data-testid="next-step-advice"]')!.textContent).not.toContain("Plumb's advice")
+  })
+})
+describe("FIX-15: assistant answer heading", () => {
+  it("uses the assistant's advice heading when the assistant answered", async () => {
+    const plumb = async () => ({ source: "plumb" as const, advice: { track: "buy" as const, why: "x", evidence: [], pilotFirst: false } })
+    mount(idea(), { role: "admin" }, { fetchAdvice: plumb })
+    click("Choose a next step")
+    await flush()
+    const box = document.body.querySelector('[data-testid="next-step-advice"]')!
+    expect(box.textContent).toContain("Plumb's advice")
+    expect(box.textContent).not.toContain("Sample inventory")
+  })
+})

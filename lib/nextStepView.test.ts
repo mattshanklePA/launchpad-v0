@@ -1,6 +1,6 @@
 // IB-4: pure helpers behind the Next step panel.
 import { describe, it, expect } from "vitest"
-import { dayInStep, timelineOf, canChoose, canUpdate, canSuggest } from "@/lib/nextStepView"
+import { clearedLine, dayInStep, timelineOf, canChoose, canUpdate, canSuggest } from "@/lib/nextStepView"
 import type { NextStep } from "@/lib/nextSteps"
 import type { Submission } from "@/lib/submissions"
 
@@ -66,5 +66,29 @@ describe("who sees which button", () => {
     expect(canSuggest(withOwner, "reviewer")).toBe(false)
     expect(canSuggest(idea(), "submitter")).toBe(false)
     expect(canSuggest(idea(), "admin")).toBe(false)
+  })
+})
+
+describe("clearedLine (FIX-15)", () => {
+  const on = { investmentBoard: true, approved: true, track: "to_decide" as const }
+  it("shows for a reviewer, with the board link", () => {
+    expect(clearedLine({ ...on, role: "reviewer" })).toEqual({ show: true, link: true })
+  })
+  it("shows for an admin, with the board link", () => {
+    expect(clearedLine({ ...on, role: "admin" })).toEqual({ show: true, link: true })
+  })
+  it("does not show for a submitter", () => {
+    expect(clearedLine({ ...on, role: "submitter" }).show).toBe(false)
+  })
+  it("does not show when the setting is off or missing", () => {
+    expect(clearedLine({ ...on, investmentBoard: false, role: "admin" }).show).toBe(false)
+    expect(clearedLine({ ...on, investmentBoard: undefined, role: "admin" }).show).toBe(false)
+  })
+  it("does not show when the idea is not approved", () => {
+    expect(clearedLine({ ...on, approved: false, role: "admin" }).show).toBe(false)
+  })
+  it("does not show once a next step is chosen", () => {
+    expect(clearedLine({ ...on, track: "pilot", role: "admin" }).show).toBe(false)
+    expect(clearedLine({ ...on, track: null, role: "admin" }).show).toBe(false)
   })
 })

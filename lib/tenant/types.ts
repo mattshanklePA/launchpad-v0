@@ -407,6 +407,7 @@ export type TenantCopy = {
   nsBlockedPrefix: string
   nsSuggestedBy: string
   nsAdviceTitle: string
+  nsAdviceTitleRule: string
   nsAdviceLoading: string
   nsAdviceRule: string
   nsAdviceNone: string
@@ -458,13 +459,17 @@ export type TenantCopy = {
   ibFilterAll: string
   ibStrip: string
   ibDaysInStep: string
-  ibPlumbPrefix: string
+  ibSuggestedBy: string
+  ibShowing: string
+  ibShowAll: string
+  ibSampleInventory: string
   ibNoMilestone: string
   ibBoardEmpty: string
   ibRowHave: string
   ibRowHaveNone: string
   ibRowCost: string
   ibRowAdvice: string
+  ibAdviceAssistant: string
   ibAdviceRule: string
   ibAdviceLoading: string
   ibAdviceNone: string
@@ -482,10 +487,6 @@ export type TenantCopy = {
   homeOldestMany: string
   homeOpenBoard: string
   rvTitle: string
-  rvSuggestLabel: string
-  rvSuggestNone: string
-  rvSuggestSend: string
-  rvSuggestDone: string
   rvSeeBoard: string
   rpTitle: string
   rpToDecide: string

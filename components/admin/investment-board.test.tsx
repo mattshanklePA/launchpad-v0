@@ -86,12 +86,14 @@ describe("investment board on ES2", () => {
     }
   })
 
-  it("puts on hold and stopped in the strip, and shows Plumb's track on To decide", () => {
+  it("puts on hold and stopped in the strip, and shows the person's suggestion on To decide", () => {
     const el = board()
     const strip = el.querySelector('[data-testid="board-strip"]')!
     expect(strip.textContent).toContain("On hold")
     expect(strip.textContent).toContain("Stopped")
-    expect(el.querySelector('[data-track="to_decide"]')!.textContent).toContain("Plumb: Buy")
+    const col = el.querySelector('[data-track="to_decide"]')!.textContent!
+    expect(col).toContain("Suggested by Pat: Buy")
+    expect(col).not.toContain("Plumb")
   })
 
   it("cards open the idea's record", () => {
@@ -136,5 +138,56 @@ describe("with the setting off", () => {
     expect(Array.from(el.querySelectorAll("button")).map((b) => b.textContent).filter(Boolean)).toEqual(["Compare selected"])
     expect(el.querySelector('[role="tablist"]')).toBeNull()
     expect(el.textContent).not.toContain("Choose next step")
+  })
+})
+
+const showAll = (el: HTMLElement) => Array.from(el.querySelectorAll("button")).find((b) => b.textContent === "Show all")
+const countsOf = (el: HTMLElement) => Object.fromEntries(Array.from(el.querySelectorAll('[data-testid^="count-"]')).map((n) => [n.getAttribute("data-testid"), n.textContent]))
+
+describe("FIX-15: a link's filter can be cleared", () => {
+  it("track filter: label, button, then every column has its own count", () => {
+    const el = board({ initialFilters: { track: "to_decide" } })
+    expect(el.textContent).toContain("Showing: To decide")
+    expect(countsOf(el)["count-buy"]).toBe("0")
+    expect(showAll(el)).toBeTruthy()
+    click(showAll(el)!)
+    expect(showAll(el)).toBeUndefined()
+    expect(el.textContent).not.toContain("Showing:")
+    expect(countsOf(el)["count-buy"]).toBe("1")
+  })
+  it("group filter: same, and the office filter stays", () => {
+    const el = board({ initialFilters: { group: "find", office: "hrfm" } })
+    expect(el.textContent).toContain("Showing:")
+    click(showAll(el)!)
+    expect(showAll(el)).toBeUndefined()
+    expect((el.querySelector("#ib-office") as HTMLSelectElement).value).toBe("hrfm")
+  })
+  it("no track or group: no button", () => {
+    expect(showAll(board())).toBeUndefined()
+    expect(showAll(board({ initialFilters: { risk: "low" } }))).toBeUndefined()
+  })
+})
+
+describe("FIX-15: compare row", () => {
+  const advice = (source: "rule" | "plumb") => async () => ({ source, advice: { track: "buy" as const, why: "Because.", evidence: [], pilotFirst: false } })
+  const compare = async (source: "rule" | "plumb") => {
+    const el = board({ fetchAdvice: advice(source) })
+    click(tab(el, "Compare and decide"))
+    for (const t of ["Idea a", "Idea b"]) click(el.querySelector(`[aria-label="Compare ${t}"]`)!)
+    click(Array.from(el.querySelectorAll("button")).find((b) => b.textContent === "Compare selected")!)
+    await act(async () => { await Promise.resolve(); await Promise.resolve() })
+    return el.textContent!
+  }
+  it("labels the row Suggested next step, and a rule cell ends with Suggested by rule", async () => {
+    const t = await compare("rule")
+    expect(t).toContain("Suggested next step")
+    expect(t).not.toContain("Plumb's suggested next step")
+    expect(t).toContain("Suggested by rule")
+    expect(t).not.toContain("From Plumb")
+  })
+  it("an assistant cell ends with From Plumb", async () => {
+    const t = await compare("plumb")
+    expect(t).toContain("From Plumb")
+    expect(t).not.toContain("Suggested by rule")
   })
 })
