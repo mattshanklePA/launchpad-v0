@@ -15,7 +15,7 @@
 import Link from "next/link"
 import { User } from "lucide-react"
 import type { Submission } from "@/lib/submissions"
-import { getStatus, getAssigneeName, STATUS_ORDER, STATUS_LABEL } from "@/lib/reviewWorkflow"
+import { getStatus, getAssigneeName, STATUS_ORDER, statusLabel } from "@/lib/reviewWorkflow"
 import { submissionStatusPillStatus } from "@/lib/submissionStatusPill"
 import { StatusPill } from "@/components/ui/status-pill"
 import type { KeystoneStatus } from "@/lib/statusTokens"
@@ -68,7 +68,7 @@ export function QueueBoard({ submissions }: { submissions: Submission[] }) {
         return (
           <div key={st} className="w-64 shrink-0">
             <div className="mb-2 flex items-center justify-between px-1">
-              <StatusPill status={submissionStatusPillStatus(st)}>{STATUS_LABEL[st]}</StatusPill>
+              <StatusPill status={submissionStatusPillStatus(st)}>{statusLabel(st)}</StatusPill>
               <span className="text-xs font-medium text-muted-foreground">{items.length}</span>
             </div>
             <div className="min-h-[120px] space-y-2 rounded-lg bg-muted/40 p-2">

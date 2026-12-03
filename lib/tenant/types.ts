@@ -394,6 +394,7 @@ export type TenantCopy = {
   nsDayInStep: string
   nsChoose: string
   nsChange: string
+  nsChangeClears: string
   nsUpdate: string
   nsSuggest: string
   nsHealthOnTrack: string

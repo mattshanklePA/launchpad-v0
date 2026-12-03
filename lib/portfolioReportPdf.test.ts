@@ -1,4 +1,3 @@
-import { STATUS_LABEL } from "@/lib/reviewWorkflow"
 import { describe, it, expect, beforeEach, vi } from "vitest"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
@@ -116,10 +115,11 @@ describe("generatePortfolioReportPDF", () => {
     const later = [2, 3, 4, 5, 6].map(pageText).join("\n")
     for (const i of r.ideas) {
       expect(later).toContain(i.risk)
-      // PDF unchanged: it keeps the stored word, never "Cleared".
-      expect(later).toContain(STATUS_LABEL[i.statusKey])
+      // FIX-16: the rows print the report's own status word ("Cleared" on ES2, never "Approved" as a status).
+      expect(later).toContain(i.status)
     }
-    expect(later).not.toContain("Cleared")
+    expect(later).toContain("Cleared")
+    expect(later).not.toContain("Approved")
     expect(pageText(1)).not.toContain(r.ideas[r.ideas.length - 1].id)
   })
 
@@ -240,5 +240,18 @@ describe("the PDF library's HTML path stays out", () => {
     expect(src).not.toMatch(/\.html\s*\(/)
     expect(src).not.toMatch(/dompurify|html2canvas|autotable|innerHTML|outerHTML/i)
     expect(src).not.toMatch(/\bhtml\s*:/)
+  })
+})
+
+describe("FIX-16 status word in the PDF rows", () => {
+  it("prints the report's own status word, Cleared on ES2 and Approved elsewhere", () => {
+    const r = report()
+    const idea = { ...r.ideas[0], statusKey: "approved" as const, status: "Cleared" }
+    buildPortfolioReportPDF({ ...r, ideas: [idea] }, { now: NOW, demo: false, tenant: es2 })
+    expect(flat(2)).toContain("Cleared")
+    expect(flat(2)).not.toContain("Approved")
+    recorded.length = 0
+    buildPortfolioReportPDF({ ...r, ideas: [{ ...idea, status: "Approved" }] }, { now: NOW, demo: false, tenant: es2 })
+    expect(flat(2)).toContain("Approved")
   })
 })

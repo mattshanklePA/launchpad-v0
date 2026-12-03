@@ -163,6 +163,16 @@ describe("board", () => {
     expect(c.medianDaysToFirstTrack).toBe(4) // middle of [2, 4, 10]
     expect(c.fielded).toBe(1)
   })
+  it("FIX-16: fielded this year counts only moves to Fielded in the calendar year of now", () => {
+    const f = (id: string, at: string) => ({ ...idea("approved", { track: "fielded", history: [{ at, by: ME, from: null, to: "fielded", reason: "" }] }), id })
+    const last = f("l", "2025-12-30T15:00:00.000Z")
+    const thisYear = f("t", "2026-03-01T15:00:00.000Z")
+    expect(boardCounts([last, thisYear], NOW).fielded).toBe(1)
+    expect(boardCounts([last], NOW).fielded).toBe(0)
+    // no history: the decided time counts
+    const noHist = { ...idea("approved", { track: "fielded", history: [], decidedAt: "2026-02-01T15:00:00.000Z" }), id: "n" }
+    expect(boardCounts([noHist], NOW).fielded).toBe(1)
+  })
   it("median is null when none have a first track", () => {
     expect(boardCounts([idea("approved")], NOW).medianDaysToFirstTrack).toBeNull()
   })

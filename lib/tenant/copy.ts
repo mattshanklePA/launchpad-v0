@@ -333,6 +333,7 @@ export const DEFAULT_COPY: TenantCopy = {
   nsDayInStep: "Day {n} in this step",
   nsChoose: "Choose a next step",
   nsChange: "Change next step",
+  nsChangeClears: "Changing the step clears the {n} steps already ticked.",
   nsUpdate: "Update a step",
   nsSuggest: "Suggest a next step",
   nsHealthOnTrack: "On track",
