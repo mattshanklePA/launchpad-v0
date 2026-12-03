@@ -53,6 +53,7 @@ export const DEFAULT_COPY: TenantCopy = {
   decisionEyebrow: "Decided",
   decisionFactDecision: "Decision",
   decisionFactBy: "Decided by",
+  decisionFactRisk: "Risk", // FIX-19: read only where the decided record is shown (ES2)
   decisionFactDate: "Date",
   decisionFactDays: "Decided in",
   decisionFactLock: "Lock",
@@ -107,6 +108,7 @@ export const DEFAULT_COPY: TenantCopy = {
   portfolioDaysOpen: "{days} open",
   portfolioDaysToDecide: "{days} to decide",
   portfolioNotYet: "Not yet",
+  portfolioStatusRejected: "", // FIX-19: empty keeps the shared "Rejected" status word in the report table; ES2 sets "Not approved"
   portfolioNotRecorded: "Not recorded",
   portfolioNoPriority: "No priority",
   portfolioNoOffice: "No office set",
@@ -126,6 +128,7 @@ export const DEFAULT_COPY: TenantCopy = {
   reportRiskQuestion: "Which ideas carry high risk, and why?",
   reportRiskMeaning: "of {total} ideas are high risk.",
   reportRiskTopReason: "Most common reason: {reason} ({count} of {high}).",
+  reportRiskNoTopReason: "Each high-risk idea has its own reason. Open one to read it.", // FIX-19: when no reason repeats
   reportRiskLink: "See the high-risk ideas",
   reportRiskTag: "Attention",
   reportDecisionsTitle: "Decisions",
@@ -427,6 +430,14 @@ export const DEFAULT_COPY: TenantCopy = {
   homeOldestOne: "Oldest waiting {n} day.",
   homeOldestMany: "Oldest waiting {n} days.",
   homeOpenBoard: "Open the board",
+  // FIX-19: empty keeps the shared wording; ES2 sets plain words.
+  pendingGroupsOne: "",
+  pendingGroupsMany: "",
+  inventoryRowTitle: "",
+  inventoryRowWhy: "",
+  duplicatesFooterHint: "",
+  homeDecisionCenterBoard: "",
+  homeDecisionCenterOpen: "",
   rvTitle: "Cleared. It is in the Decision Center for a next step.",
   rvSeeBoard: "See it on the board",
   rpTitle: "Cleared ideas by next step",

@@ -15,12 +15,13 @@ import { getTenant } from "@/lib/tenant"
 import { tenantCopy } from "@/lib/tenant/copy"
 import type { TenantConfig, TenantCopy } from "@/lib/tenant/types"
 import {
-  NEXT_STEP_TRACKS, getTrack, helpFor, health, readNextStep, stepProgress, trackOf,
+  NEXT_STEP_TRACKS, getTrack, ownerOptionLabel, sortOwners, helpFor, health, readNextStep, stepProgress, trackOf,
   type Health, type NextStep, type NextStepChange, type Person, type TrackId,
 } from "@/lib/nextSteps"
 import { canChoose, canSuggest, clearedLine, canUpdate, dayInStep, timelineOf } from "@/lib/nextStepView"
 import { formatKeystoneDate } from "@/lib/dateFormat"
 import type { Submission } from "@/lib/submissions"
+import { getBusinessUnit } from "@/lib/reviewWorkflow"
 import type { NextStepAdviceResult } from "@/app/next-step-actions"
 import { getNextStepAdvice } from "@/app/next-step-actions"
 import { saveNextStepChange, type SaveNextStepResult } from "@/lib/nextStepClient"
@@ -219,8 +220,8 @@ function ChoosePanel({ sub, ns, copy, tenant, people, suggest, fetchAdvice, save
   const owners = useMemo(() => {
     const m = new Map<string, Person>()
     for (const p of [...(ns?.owner ? [ns.owner] : []), ...people]) m.set(p.email.toLowerCase(), p)
-    return [...m.values()]
-  }, [people, ns?.owner])
+    return sortOwners([...m.values()], getBusinessUnit(sub))
+  }, [people, ns?.owner, sub])
   const parked = pick === "on_hold" || pick === "stopped"
   const milestoneOk = (!mText.trim() && !mDue) || (!!mText.trim() && !!mDue)
   const ready = !!pick && !busy && (suggest || ((!parked || !!reason.trim()) && (pick !== "on_hold" || !!revisit) && milestoneOk))
@@ -284,7 +285,7 @@ function ChoosePanel({ sub, ns, copy, tenant, people, suggest, fetchAdvice, save
             <div><label htmlFor={`${uid}-owner`} className="text-sm font-semibold">{copy.nsOwnerLabel}</label>
               <select id={`${uid}-owner`} className={FIELD} value={owner} onChange={(e) => setOwner(e.target.value)}>
                 <option value="">{copy.nsOwnerNone}</option>
-                {owners.map((p) => <option key={p.email} value={p.email}>{p.name}</option>)}
+                {owners.map((p) => <option key={p.email} value={p.email}>{ownerOptionLabel(p)}</option>)}
               </select></div>
             <div className="grid gap-2 sm:grid-cols-2">
               <div><label htmlFor={`${uid}-mt`} className="text-sm font-semibold">{copy.nsMilestoneLabel}</label>

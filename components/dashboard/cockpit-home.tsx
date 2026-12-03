@@ -115,7 +115,7 @@ export function CockpitHome({
   enterpriseKpiById?: Record<string, KpiCardData>
   banner?: ReactNode
   headerMeta: string
-  decisionCenter?: { count: number }
+  decisionCenter?: { count: number; cleared?: number; toDecide?: number }
   scopedRows?: CockpitScopedRow[]
   scopedRowsTitle?: string
   railEyebrow: string
@@ -127,6 +127,11 @@ export function CockpitHome({
   const [lead, ...rest] = sorted
   const cards = sortKpiCardsByPriority(kpiCards)
   const rows = chunk(cards, 3)
+  // FIX-19: with the board on, the Decision Center card says where the cleared ideas stand.
+  const boardLine =
+    decisionCenter && tenant.features.investmentBoard === true && copy.homeDecisionCenterBoard && decisionCenter.cleared !== undefined
+      ? copy.homeDecisionCenterBoard.replace("{cleared}", String(decisionCenter.cleared)).replace("{toDecide}", String(decisionCenter.toDecide ?? 0))
+      : null
 
   return (
     <div className="mx-auto flex max-w-[1200px] flex-col gap-8">
@@ -200,11 +205,12 @@ export function CockpitHome({
           <div className="min-w-0 flex-1">
             <p className="font-[family-name:var(--font-head)] text-[15px] font-bold text-[var(--ks-ink-900)]">Decision Center</p>
             <p className="mt-0.5 text-[13px] text-[var(--ks-ink-700)]">
-              {decisionCenter.count} candidate{decisionCenter.count === 1 ? "" : "s"} ready to compare. Generate an executive briefing.
+              {boardLine ??
+                `${decisionCenter.count} candidate${decisionCenter.count === 1 ? "" : "s"} ready to compare. Generate an executive briefing.`}
             </p>
           </div>
           <Link href="/decisions" className={cn(LINK, "shrink-0")}>
-            Open
+            {boardLine ? copy.homeDecisionCenterOpen : "Open"}
           </Link>
         </div>
       )}

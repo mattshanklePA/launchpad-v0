@@ -14,7 +14,8 @@
 //  - A high-risk idea that is already inside a waiting duplicate group is
 //    listed once, as the group, not twice.
 //  - Group days waiting = days since the group's earliest idea was submitted.
-//    Group title = that earliest idea's title. Holder = an assigned reviewer on
+//    Group title = overlapGroupName (lib/rationalization.ts): the lead idea's
+//    title once a decision sets one, else the earliest idea's title. Holder = an assigned reviewer on
 //    an open member, else the program office of the earliest open member.
 //  - With `officeId`, duplicate groups are found across the whole portfolio
 //    (a group needs two offices), then kept when one of its ideas belongs to
@@ -28,7 +29,7 @@ import { getStatus, getBusinessUnit, getOffice, getAssigneeName, STATUS_LABEL, s
 import { clearedByNextStep, boardIdeas, type ClearedByNextStep } from "@/lib/investmentBoard"
 import { computeRiskProfile, type RiskLevel } from "@/lib/riskProfile"
 import { determineHighImpact } from "@/lib/highImpactDetermination"
-import { clusterDuplicates, isRationalizationPending, clusterHref, type RationalizationCluster } from "@/lib/rationalization"
+import { clusterDuplicates, isRationalizationPending, clusterHref, overlapGroupName, type RationalizationCluster } from "@/lib/rationalization"
 import { getBureauSignoff } from "@/lib/bureauSignoff"
 import { formatKeystoneDate } from "@/lib/dateFormat"
 import { displayDayNumber, formatDays, medianTimeToDecision, timeToDecision, decidedDays } from "@/lib/timeToDecision"
@@ -131,6 +132,23 @@ export type PortfolioReport = {
 
 type Copy = ReturnType<typeof tenantCopy>
 
+/**
+ * FIX-19: the sentence after "of N ideas are high risk." A reason is "most
+ * common" only when it repeats; when the top reason occurs once, every
+ * high-risk idea has its own and the line says so. Undefined when no idea is high risk.
+ */
+export function riskTopReasonLine(
+  copy: Pick<Copy, "reportRiskTopReason" | "reportRiskNoTopReason">,
+  risk: { high: number; topReason: { text: string; count: number } | undefined },
+): string | undefined {
+  if (!risk.topReason) return undefined
+  if (risk.topReason.count <= 1) return copy.reportRiskNoTopReason
+  return copy.reportRiskTopReason
+    .replace("{reason}", risk.topReason.text)
+    .replace("{count}", String(risk.topReason.count))
+    .replace("{high}", String(risk.high))
+}
+
 const isDecided = (s: Submission) => {
   const st = getStatus(s)
   return st === "approved" || st === "rejected"
@@ -174,6 +192,28 @@ function riskWord(level: RiskLevel, copy: Copy): string {
     default:
       return copy.portfolioRiskUnassessed
   }
+}
+
+/** FIX-19: the level word and one-sentence reason the report shows for one idea, so a decided record shows the same. */
+export function riskForIdea(s: Submission, tenant: TenantConfig): { level: RiskLevel; word: string; reason: string } {
+  const copy = tenantCopy(tenant)
+  const level = computeRiskProfile(s.formData).level
+  return { level, word: riskWord(level, copy), reason: plainReason(s, level, tenant, copy) }
+}
+
+/**
+ * FIX-19: the "Risk" fact in a decided record's decision box, ES2 only
+ * (`features.cockpitLook`): the report's own level word and one-sentence reason
+ * for the idea. Null on every other site, whose box stays as it was.
+ */
+export function decidedRiskFact(
+  s: Submission,
+  tenant: TenantConfig,
+): { label: string; value: string; reason: string; tone: "alert" | "attention" | "healthy" | "neutral" } | null {
+  if (!tenant.features.cockpitLook) return null
+  const r = riskForIdea(s, tenant)
+  const tone = r.level === "high" ? "alert" : r.level === "medium" ? "attention" : r.level === "low" ? "healthy" : "neutral"
+  return { label: tenantCopy(tenant).decisionFactRisk, value: r.word, reason: r.reason, tone }
 }
 
 function standardReason(level: RiskLevel, copy: Copy): string {
@@ -252,7 +292,7 @@ export function buildPortfolioReport(
       title: title(s),
       office: officeName(unit),
       program: programName(unit, getOffice(s)),
-      status: statusLabel(getStatus(s), tenant),
+      status: getStatus(s) === "rejected" && copy.portfolioStatusRejected ? copy.portfolioStatusRejected : statusLabel(getStatus(s), tenant),
       statusKey: getStatus(s),
       risk: riskWord(lv, copy),
       riskLevel: lv,
@@ -312,7 +352,7 @@ export function buildPortfolioReport(
       const members = earliest(c.memberIds)
       return {
         id: c.id,
-        title: title(members[0]),
+        title: overlapGroupName(members, c.id),
         offices: groupOffices(c).map(officeName),
         ideas: c.memberIds.length,
         waiting: members.some((m) => !isDecided(m) && isRationalizationPending(m, [c])),
@@ -323,7 +363,7 @@ export function buildPortfolioReport(
     ideas: new Set(groups.flatMap((c) => c.memberIds.filter((id) => inSet.has(id)))).size,
     offices: new Set(groups.flatMap(groupOffices)).size,
     largest: largestGroup
-      ? { title: title(earliest(largestGroup.memberIds)[0]), offices: groupOffices(largestGroup).map(officeName) }
+      ? { title: overlapGroupName(earliest(largestGroup.memberIds), largestGroup.id), offices: groupOffices(largestGroup).map(officeName) }
       : undefined,
   }
 
@@ -352,7 +392,7 @@ export function buildPortfolioReport(
     items.push({
       kind: "overlap",
       id: c.id,
-      title: title(all[0]),
+      title: overlapGroupName(all, c.id),
       why: copy.portfolioWaitOverlap.replace("{offices}", joinList(groupOffices(c).map(officeName), copy.portfolioListAnd)),
       daysWaiting: daysBetween(all[0].submittedAt, now),
       heldBy: reviewer || officeName(getBusinessUnit(openMembers[0])),

@@ -17,7 +17,7 @@ import { getSubmissions, type Submission } from "@/lib/submissions"
 import { getSession } from "@/lib/auth"
 import { getDashboardScope } from "@/lib/dashboard/scope"
 import { getTenant } from "@/lib/tenant"
-import { clusterDuplicates, getRationalization } from "@/lib/rationalization"
+import { clusterDuplicates, getRationalization, overlapGroupName } from "@/lib/rationalization"
 import { ClusterHeader } from "@/components/clusters/cluster-header"
 import { PlumbClusterRecommendation } from "@/components/clusters/plumb-cluster-recommendation"
 import { ClusterSignals } from "@/components/clusters/cluster-signals"
@@ -67,9 +67,9 @@ function ClusterPageInner({ id }: { id: string }) {
   const decision = members.map(getRationalization).find((r) => r?.clusterId === cluster.id)
   const currentLeadId = decision?.leadSubmissionId || selectedLeadId || cluster.memberIds[0]
 
-  // The cluster id is a code (the smallest member id); a reader gets the lead idea's title instead.
-  const leadTitle = byId.get(currentLeadId)?.formData.useCaseTitle?.trim()
-  const breadcrumb = leadTitle ? `Duplicate cluster: ${leadTitle}` : "Duplicate cluster"
+  // The cluster id is a code (the smallest member id); a reader gets the group's one name instead (FIX-19).
+  const groupName = members.length > 0 ? overlapGroupName(members, cluster.id) : ""
+  const breadcrumb = groupName ? `Duplicate cluster: ${groupName}` : "Duplicate cluster"
 
   const cockpit = !!getTenant().features.cockpitLook
 

@@ -7,6 +7,8 @@
 // An approved idea with no `nextStep` is "to decide". Any idea that is not
 // approved has no track at all (null).
 
+import type { TenantConfig } from "@/lib/tenant"
+import { optionLabel, humanizeOptionValue } from "@/lib/optionLabel"
 import type { Submission } from "@/lib/submissions"
 import { getStatus } from "@/lib/reviewWorkflow"
 import { getDecidedAt, displayDayNumber } from "@/lib/timeToDecision"
@@ -17,7 +19,31 @@ export type TrackId =
   | "buy" | "pilot" | "fielded" | "on_hold" | "stopped"
 
 export type Phase = "decide" | "find" | "get" | "prove" | "parked"
-export type Person = { name: string; email: string }
+/** `officeId`/`office`/`role` are optional: they only say who a person is in the Owner list (FIX-19). */
+export type Person = { name: string; email: string; officeId?: string; office?: string; role?: string }
+
+/** "Maria Santos · Consolidated ERP (C-ERP)", or "Name · Role" when the person has no office, else the bare name. */
+export function ownerOptionLabel(p: Person): string {
+  const who = p.office?.trim() || p.role?.trim()
+  return who ? `${p.name} · ${who}` : p.name
+}
+
+/** A person for the Owner list, from a stored user: their own office (none for an admin without one) and role, both as labels. */
+export function personFromUser(
+  u: { name: string; email: string; role: string; jobRole?: string | null; businessUnit?: string | null },
+  tenant: TenantConfig,
+): Person {
+  const officeId = u.businessUnit?.trim() || undefined
+  const office = officeId ? tenant.unit.options.find((o) => o.value === officeId)?.label : undefined
+  const role = u.jobRole ? optionLabel(tenant, u.jobRole, ["submitterRoles"]) : humanizeOptionValue(u.role)
+  return { name: u.name, email: u.email, officeId, office, role }
+}
+
+/** Owner options with people from the idea's own office first, then by name. */
+export function sortOwners(people: Person[], ideaOfficeId: string): Person[] {
+  const mine = (p: Person) => (!!ideaOfficeId && p.officeId === ideaOfficeId ? 0 : 1)
+  return [...people].sort((a, b) => mine(a) - mine(b) || a.name.localeCompare(b.name) || a.email.localeCompare(b.email))
+}
 export type TrackStep = { key: string; label: string }
 export type Track = { id: TrackId; label: string; help: string; phase: Phase; steps: TrackStep[] }
 

@@ -171,3 +171,17 @@ export function approvalTransparency(
   }))
   return { summaries, items }
 }
+
+/**
+ * FIX-19: the office of the person who decided, from their own account, never
+ * the idea's office. Undefined when the person has none (e.g. an admin) or is
+ * not found, so "Decided by" prints the name alone.
+ */
+export function deciderOfficeId(
+  signoff: { signedOffByEmail?: string } | undefined,
+  users: { email: string; businessUnit?: string | null }[],
+): string | undefined {
+  const email = signoff?.signedOffByEmail?.trim().toLowerCase()
+  if (!email) return undefined
+  return users.find((u) => u.email.toLowerCase() === email)?.businessUnit?.trim() || undefined
+}

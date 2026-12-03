@@ -118,6 +118,7 @@ export type TenantCopy = {
   decisionEyebrow: string               // last word of the band eyebrow once the record is decided
   decisionFactDecision: string          // grid labels
   decisionFactBy: string
+  decisionFactRisk: string
   decisionFactDate: string
   decisionFactDays: string
   decisionFactLock: string
@@ -157,6 +158,7 @@ export type TenantCopy = {
   portfolioDaysOpen: string
   portfolioDaysToDecide: string
   portfolioNotYet: string
+  portfolioStatusRejected: string
   portfolioNotRecorded: string
   portfolioNoPriority: string
   portfolioNoOffice: string
@@ -175,6 +177,7 @@ export type TenantCopy = {
   reportRiskQuestion: string
   reportRiskMeaning: string
   reportRiskTopReason: string
+  reportRiskNoTopReason: string
   reportRiskLink: string
   reportRiskTag: string
   reportDecisionsTitle: string
@@ -488,6 +491,14 @@ export type TenantCopy = {
   homeOldestOne: string
   homeOldestMany: string
   homeOpenBoard: string
+  // FIX-19: ES2 home words. Empty keeps the shared wording on every other site.
+  pendingGroupsOne: string              // "Do this first" headline for one waiting overlap group; {n}
+  pendingGroupsMany: string             // same for several; {n}
+  inventoryRowTitle: string             // reviewer row title; {n}
+  inventoryRowWhy: string               // that row's "why" column
+  duplicatesFooterHint: string          // overlap-group dialog footer
+  homeDecisionCenterBoard: string       // Decision Center card line with the board on; {cleared} {toDecide}
+  homeDecisionCenterOpen: string        // that card's link
   rvTitle: string
   rvSeeBoard: string
   rpTitle: string

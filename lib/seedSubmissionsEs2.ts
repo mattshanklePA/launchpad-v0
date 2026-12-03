@@ -1571,10 +1571,52 @@ function withNextStep(s: Submission): Submission {
   return { ...s, formData: { ...s.formData, nextStep: cur } as unknown as FormData }
 }
 
+// ─── FIX-19: sample numbers an executive compares on ─────────────────────────
+// Compare and decide reads "Strategic alignment", "Feasibility" and "Estimated
+// cost to deliver". Every cleared and in-review sample idea carries all three,
+// in the field's own format (a sentence, a sentence, a dollar figure). A line a
+// sample idea already has is kept; only a blank is filled. All of it is sample.
+const COMPARE_NUMBERS: Record<string, { alignment: string; feasibility: string; cost: string }> = {
+  "es2-acws-clause-recommendation": { alignment: "Directly advances faster, more accurate contract actions and audit readiness.", feasibility: "In pilot inside an accredited system.", cost: "$140,000" },
+  "es2-acws-closeout-completeness": { alignment: "Direct fit with audit readiness and data quality.", feasibility: "Low complexity once the checklist is machine-readable.", cost: "$65,000" },
+  "es2-acws-migration-data-quality": { alignment: "Advances audit readiness and the standardized, shared data goal.", feasibility: "Pilot running against the first cleanup wave.", cost: "$95,000" },
+  "es2-atis-course-content-refresh": { alignment: "Squarely on the current, accessible training content priority.", feasibility: "Pilot on one catalog area.", cost: "$110,000" },
+  "es2-atis-readiness-gap-prediction": { alignment: "Supports training currency by making the gap visible before it is reported.", feasibility: "Depends on completion history quality.", cost: "$180,000" },
+  "es2-atis-instructor-feedback-themes": { alignment: "Helps course updates follow what instructors report, on the training currency priority.", feasibility: "Feasible with existing feedback forms; themes are advisory and a person reviews each one.", cost: "$45,000" },
+  "es2-hrfm-meeting-transcription": { alignment: "Low-risk enablement of an existing commercial capability.", feasibility: "Ready to use: an existing commercial tool, no new build.", cost: "$25,000" },
+  "es2-hrfm-personnel-action-completeness": { alignment: "Supports accurate personnel actions and fewer returned packets.", feasibility: "Straightforward: a checklist comparison on packets already in the system.", cost: "$55,000" },
+  "es2-hrfm-assignment-matching": { alignment: "Speeds assignment decisions, but a person must decide who is assigned.", feasibility: "Feasible only as advice; issuing orders directly needs a human decision.", cost: "$210,000" },
+  "es2-hrfm-bonus-eligibility": { alignment: "Targets faster incentive pay decisions; fairness checks are needed first.", feasibility: "Feasible only with a person reviewing each case.", cost: "$90,000" },
+  "es2-logfin-unliquidated-obligations": { alignment: "Directly supports audit readiness by ordering the reviews that matter most.", feasibility: "Feasible on existing financial data with no new system.", cost: "$75,000" },
+  "es2-logfin-invoice-mismatch-notes": { alignment: "Cuts time spent explaining payment mismatches and supports audit readiness.", feasibility: "Straightforward: reads the invoice and the receipt already on file.", cost: "$60,000" },
+  "es2-logfin-depot-parts-forecast": { alignment: "Supports sustainment by seeing spare parts demand before a repair stalls.", feasibility: "Depends on the quality of depot repair history.", cost: "$160,000" },
+  "es2-bts-license-right-sizing": { alignment: "Squarely on reducing duplicate systems and spend.", feasibility: "Straightforward: compares license counts with actual use.", cost: "$35,000" },
+  "es2-bts-access-review-evidence": { alignment: "Supports audit readiness by assembling account access evidence.", feasibility: "Feasible on existing access logs.", cost: "$70,000" },
+  "es2-cerp-material-master-cleanup": { alignment: "Advances the standardized, shared data goal ahead of consolidation.", feasibility: "Feasible in waves; each correction is confirmed by a person.", cost: "$130,000" },
+  "es2-cerp-interface-failure-warning": { alignment: "Protects consolidated ERP operations by warning before a nightly job fails.", feasibility: "Feasible on existing job logs.", cost: "$50,000" },
+}
+
+function withCompareNumbers(s: Submission): Submission {
+  const n = COMPARE_NUMBERS[s.id]
+  if (!n) return s
+  const fd = s.formData as unknown as Record<string, unknown>
+  const keep = (key: string, value: string) => (String(fd[key] ?? "").trim() ? fd[key] : value)
+  return {
+    ...s,
+    formData: {
+      ...s.formData,
+      alignmentSummary: keep("alignmentSummary", n.alignment),
+      feasibilitySummary: keep("feasibilitySummary", n.feasibility),
+      estimatedCost: n.cost,
+    } as unknown as FormData,
+  }
+}
+
 export const es2SeedSubmissions: Submission[] = [...BASE_SEED.map(reschedule), ...es2CpeSeedSubmissions]
   .map(withDeciderConfirmations)
   .map(withPlainReason)
   .map(withSuccessMeasure)
   .map(withReuseCheck)
   .map(withNextStep)
+  .map(withCompareNumbers)
   .map(withAssignedReviewer)

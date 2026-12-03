@@ -20,7 +20,7 @@ import { formatKeystoneDate, formatKeystoneDateTime } from "@/lib/dateFormat"
 import { formatDays } from "@/lib/timeToDecision"
 import { getTenant, type TenantConfig } from "@/lib/tenant"
 import { tenantCopy } from "@/lib/tenant/copy"
-import type { PortfolioReport } from "@/lib/portfolioReport"
+import { riskTopReasonLine, type PortfolioReport } from "@/lib/portfolioReport"
 import { portfolioReportFileName } from "@/lib/portfolioReportCsv"
 import type { SavedBriefing } from "@/lib/portfolioReportSession"
 
@@ -148,7 +148,7 @@ export function buildPortfolioReportPDF(report: PortfolioReport, options: Portfo
   // The three measure sentences, then the data check.
   const sentences = [
     `${risk.high} ${fill(copy.reportRiskMeaning, { total: risk.total })}${
-      risk.topReason ? ` ${fill(copy.reportRiskTopReason, { reason: risk.topReason.text, count: risk.topReason.count, high: risk.high })}` : ""
+      riskTopReasonLine(copy, risk) ? ` ${riskTopReasonLine(copy, risk)}` : ""
     }`,
     `${decisions.decided} ${fill(copy.reportDecisionsMeaning, { total, approved: decisions.approved, notApproved: decisions.notApproved })}${
       decisions.medianDays === undefined ? "" : ` ${fill(copy.reportDecisionsMedian, { days: formatDays(decisions.medianDays) })}.`

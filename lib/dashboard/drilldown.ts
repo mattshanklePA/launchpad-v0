@@ -14,7 +14,7 @@ import { determineHighImpact } from "@/lib/highImpactDetermination"
 import { getBureauSignoff } from "@/lib/bureauSignoff"
 import { determineReportability } from "@/lib/ombReportability"
 import { determineConsolidation } from "@/lib/ombConsolidation"
-import { clusterDuplicates, isRationalizationPending, tenantHasBureauTier } from "@/lib/rationalization"
+import { clusterDuplicates, isRationalizationPending, tenantHasBureauTier, overlapGroupName } from "@/lib/rationalization"
 import { resolveRmfProfile } from "@/lib/rmfProfileReview"
 import { getTenant, type TenantConfig } from "@/lib/tenant"
 import { tenantCopy } from "@/lib/tenant/copy"
@@ -124,6 +124,8 @@ export function getKpiDrilldown(
       const pending = isRationalizationPending(lead, clusters)
       return {
         ...toItem(lead, pending ? tenantCopy(tenant).pendingClusterField : "Decided"),
+        // FIX-19: the one name every screen gives this group.
+        title: overlapGroupName(c.memberIds.map((id) => byId.get(id)).filter((m): m is Submission => !!m), c.id),
         bureau: c.bureaus.join(","),
         bureauLabel: c.bureaus.map(businessUnitLabel).join(" / "),
         memberIds: c.memberIds,

@@ -233,7 +233,7 @@ function CockpitDrilldownDialogContent({ label, items, id }: { label: string; it
           </table>
         </div>
       )}
-      <p className="border-t border-[var(--ks-limestone-dark)] px-6 py-3 text-[12.5px] text-[var(--ks-ink-700)]">{drilldownFooterHint(id)}</p>
+      <p className="border-t border-[var(--ks-limestone-dark)] px-6 py-3 text-[12.5px] text-[var(--ks-ink-700)]">{drilldownFooterHint(id, getTenant())}</p>
     </DialogContent>
   )
 }
@@ -271,7 +271,7 @@ export function DrilldownDialogContent({ label, items, id = "" }: { label: strin
           ))}
         </ul>
       )}
-      <p className="border-t px-6 py-3 text-[12.5px] text-foreground-faint">{drilldownFooterHint(id)}</p>
+      <p className="border-t px-6 py-3 text-[12.5px] text-foreground-faint">{drilldownFooterHint(id, getTenant())}</p>
     </DialogContent>
   )
 }

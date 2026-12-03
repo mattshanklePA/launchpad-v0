@@ -480,6 +480,15 @@ Use the submitter's own words. Never invent facts, figures, program names, or do
     submitSentEyebrow: "Submit an idea · Sent",
     // NL-13 (#314): plain words, from the approved mocks.
     duplicatesLabel: "Same idea in more than one office",
+    // FIX-19: plain home words for an executive.
+    pendingGroupsOne: "{n} overlap group needs a decision: combine or keep separate",
+    pendingGroupsMany: "{n} overlap groups need a decision: combine or keep separate",
+    inventoryRowTitle: "{n} ideas to check for the AI inventory",
+    inventoryRowWhy: "Decides whether each one is reported",
+    duplicatesFooterHint: "Choosing either one on the group page clears it.",
+    homeDecisionCenterBoard: "{cleared} cleared ideas, {toDecide} need a next step.",
+    homeDecisionCenterOpen: "Open the board",
+    portfolioStatusRejected: "Not approved",
     duplicatesActionLabel: "Decide",
     consolidatedColumnLabel: "Counted as one inventory entry",
     inventoryEntriesPhrase: "entries in the AI inventory",
