@@ -38,11 +38,15 @@ export type ActionItem = {
   /** A plain link instead of a button (IB-6: Open the board). */
   href?: string
   onAction?: () => Promise<ActionOutcome>
+  /** FIX-22 (ES2): sorts ahead of every other item, whatever its severity. */
+  lead?: boolean
 }
 
 const SEVERITY_RANK: Record<ActionSeverity, number> = { critical: 0, warning: 1, info: 2 }
 
 /** Most-severe-first ordering; stable for equal severities. */
 export function sortActionItemsBySeverity(items: ActionItem[]): ActionItem[] {
-  return [...items].sort((a, b) => SEVERITY_RANK[a.severity || "info"] - SEVERITY_RANK[b.severity || "info"])
+  return [...items].sort(
+    (a, b) => Number(!!b.lead) - Number(!!a.lead) || SEVERITY_RANK[a.severity || "info"] - SEVERITY_RANK[b.severity || "info"],
+  )
 }

@@ -36,6 +36,7 @@ import {
   type StepChoice,
 } from "@/lib/reviewStepScreen"
 import { RMF_OVERALL_LABELS, type RmfRiskLevel } from "@/lib/nistRmf"
+import { buildRiskAnswersPatch, prefillRiskAnswers, riskQuestionList, type RiskAnswers, type RiskQuestionKey } from "@/lib/riskQuestions"
 import { missingBeforeApproval, nextReviewStep, previousReviewStep, type ReviewStepKey } from "@/lib/reviewSteps"
 import { statusLabel } from "@/lib/reviewWorkflow"
 import { spellCount } from "@/components/dashboard/command-center-data"
@@ -44,8 +45,11 @@ import { cn } from "@/lib/utils"
 export type ReviewStepScreenProps = ReviewProcessProps & {
   /** Saves the high-impact answer. A reason goes with it when the answer differs from Plumb's. */
   onSaveHighImpactAnswer: (answer: "high_impact" | "presumed_not_high_impact" | "not_high_impact", reason?: string) => Promise<boolean>
-  /** Saves the risk-framework answer (a level). The page confirms when it equals Plumb's level and overrides when it does not. */
-  onSaveRmfAnswer: (answer: RmfRiskLevel, reason?: string) => Promise<boolean>
+  /**
+   * Saves the risk-framework answer (a level). The page confirms when it equals Plumb's level and overrides when it does not.
+   * FIX-22: `answer` is null when only the four risk questions changed; `risk` carries those answers.
+   */
+  onSaveRmfAnswer: (answer: RmfRiskLevel | null, reason?: string, risk?: Record<string, string>) => Promise<boolean>
 }
 
 const BOX = "border border-[var(--ks-limestone-dark)] bg-white p-5"
@@ -137,6 +141,8 @@ function ChoiceStep({
   title,
   busy,
   onSave,
+  beforeBox,
+  extraDirty = false,
   nextLabel,
   backLabel,
   onBack,
@@ -150,7 +156,10 @@ function ChoiceStep({
   nothingSelected: string
   title: string
   busy: boolean
-  onSave: (answer: string, reason: string | undefined) => Promise<boolean>
+  onSave: (answer: string | null, reason: string | undefined) => Promise<boolean>
+  /** FIX-22: a block above the answer box (the risk questions), and whether it holds something still to save. */
+  beforeBox?: ReactNode
+  extraDirty?: boolean
   nextLabel: string | null
   backLabel: string | null
   onBack: () => void
@@ -167,10 +176,10 @@ function ChoiceStep({
       return
     }
     setMessage("")
-    if (out.kind === "save") {
+    if (out.kind === "save" || (out.kind === "go" && extraDirty)) {
       let saved = false
       try {
-        saved = await onSave(out.answer, out.reason)
+        saved = await onSave(out.kind === "save" ? out.answer : null, out.kind === "save" ? out.reason : undefined)
       } catch {
         saved = false
       }
@@ -184,6 +193,7 @@ function ChoiceStep({
 
   return (
     <>
+      {beforeBox}
       <fieldset className={cn(BOX, "m-0 flex min-w-0 flex-col gap-3")}>
         <legend className="ks-section-head float-left w-full p-0 text-[var(--ks-ink-900)]">{title}</legend>
         <p className="m-0 clear-both text-[13px] text-[var(--ks-ink-700)]" id={`${stepKey}-none`}>
@@ -275,6 +285,61 @@ function StepButtons({
   )
 }
 
+function RiskQuestionsBlock({
+  copy,
+  selected,
+  prefill,
+  touched,
+  reviewed,
+  busy,
+  onChoose,
+}: {
+  copy: ReturnType<typeof tenantCopy>
+  selected: RiskAnswers
+  prefill: ReturnType<typeof prefillRiskAnswers>
+  touched: Set<RiskQuestionKey>
+  reviewed: boolean
+  busy: boolean
+  onChoose: (key: RiskQuestionKey, value: string) => void
+}) {
+  return (
+    <section aria-label={copy.riskQTitle} data-review="risk-questions" className={cn(BOX, "flex min-w-0 flex-col gap-4")}>
+      <SectionTitle title={copy.riskQTitle} />
+      {riskQuestionList(copy).map((q) => {
+        const isDraft = prefill[q.key].draft && !touched.has(q.key) && !reviewed && selected[q.key] === prefill[q.key].value
+        return (
+          <fieldset key={q.key} className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
+            <legend className="p-0 text-[14.5px] font-semibold text-[var(--ks-ink-900)]">
+              {q.question}
+              {isDraft ? (
+                <span data-review="plumb-draft" className="ml-2">
+                  <SquareTag tone="info">{copy.riskQDraftMark}</SquareTag>
+                </span>
+              ) : null}
+            </legend>
+            <div role="radiogroup" className="flex flex-wrap gap-x-5 gap-y-2">
+              {q.options.map((o) => (
+                <label key={o.value} className="flex cursor-pointer items-start gap-2.5 text-[14.5px] text-[var(--ks-ink-900)]">
+                  <input
+                    type="radio"
+                    name={`risk-${q.key}`}
+                    value={o.value}
+                    checked={selected[q.key] === o.value}
+                    disabled={busy}
+                    onChange={() => onChoose(q.key, o.value)}
+                    className="mt-1 h-4 w-4 shrink-0"
+                  />
+                  <span className="min-w-0 break-words">{o.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )
+      })}
+    </section>
+  )
+}
+
 export function ReviewStepScreen(props: ReviewStepScreenProps) {
   const {
     submission, tenant, status, busy, setBusy, assistantName,
@@ -292,6 +357,15 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null)
   const [confirmReject, setConfirmReject] = useState(false)
   const saveFieldsRef = useRef<(() => Promise<void>) | null>(null)
+  // FIX-22: the four risk questions. Each starts from the submission (or Plumb's read) and is marked a draft until touched.
+  const riskPrefill = prefillRiskAnswers(props.fd, governanceDraft)
+  const [riskSelected, setRiskSelected] = useState<RiskAnswers>(() => ({
+    involvesSensitiveData: riskPrefill.involvesSensitiveData.value,
+    aiDecisionalImpact: riskPrefill.aiDecisionalImpact.value,
+    aiHumanReview: riskPrefill.aiHumanReview.value,
+    aiModelSourcing: riskPrefill.aiModelSourcing.value,
+  }))
+  const [riskTouched, setRiskTouched] = useState<Set<RiskQuestionKey>>(new Set())
 
   const current = steps.find((s) => s.key === currentStepKey) ?? steps[0]
   const next = nextReviewStep(steps, current.key)
@@ -337,6 +411,7 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
     governance: `${confirmedByReviewer} of ${governanceApplicableCount} inventory fields have an answer a reviewer chose.`,
     disposition: `Status: ${statusLabel(status, tenant)}.`,
   }
+  const riskAnswersToSave = buildRiskAnswersPatch(riskSelected, props.fd)
   const attentionLine = current.key === "rmf" && resolvedRmf ? needsAttentionLine(resolvedRmf.profile, resolvedRmf.effectiveOverall, copy.stepNeedsAttention) : null
 
   let body: ReactNode = null
@@ -369,6 +444,23 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
         <ChoiceStep
           key={`${current.key}:${rmfRead.answer}`}
           stepKey="rmf"
+          beforeBox={
+            copy.riskQTitle ? (
+              <RiskQuestionsBlock
+                copy={copy}
+                selected={riskSelected}
+                prefill={riskPrefill}
+                touched={riskTouched}
+                reviewed={rmfRead.answer !== NONE_YET}
+                busy={busy}
+                onChoose={(key, value) => {
+                  setRiskSelected((prev) => ({ ...prev, [key]: value }))
+                  setRiskTouched((prev) => new Set(prev).add(key))
+                }}
+              />
+            ) : null
+          }
+          extraDirty={!!copy.riskQTitle && Object.keys(riskAnswersToSave).length > 0}
           choices={rmfChoices(rmfRead.suggestion)}
           savedAnswer={rmfRead.answer}
           suggestion={rmfRead.suggestion}
@@ -376,7 +468,7 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
           nothingSelected={copy.stepNothingSelected}
           title={copy.stepYourAnswer}
           busy={busy}
-          onSave={(a, r) => onSaveRmfAnswer(a as RmfRiskLevel, r)}
+          onSave={(a, r) => onSaveRmfAnswer(a as RmfRiskLevel | null, r, copy.riskQTitle ? riskAnswersToSave : undefined)}
           nextLabel={nextLabel}
           backLabel={backLabel}
           onBack={onBack}

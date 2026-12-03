@@ -98,6 +98,7 @@ import { ReviewStepList } from "@/components/submissions/review-step-list"
 import { reviewerDecidesEnabled } from "@/lib/reviewerDecision"
 import { ReviewProcessRail } from "@/components/submissions/review-process-rail"
 import { ReviewProcessLoading } from "@/components/submissions/review-process-loading"
+import { fieldsStepSettled, riskStepSettled } from "@/lib/riskQuestions"
 import { buildReviewSteps, defaultReviewStep, missingBeforeApproval, type ReviewStepKey } from "@/lib/reviewSteps"
 import { PlumbMark } from "@/components/branding/plumb-mark"
 import { SectionTitle } from "@/components/cockpit"
@@ -413,8 +414,9 @@ export function SubmissionDetail({ id }: { id: string }) {
     clusterSettled: !blockReason,
     highImpactSettled: !!fd.highImpact,
     rmfEnabled,
-    rmfSettled: !!resolvedRmf?.review,
-    governanceSettled: governanceComplete,
+    // FIX-22 (ES2): the risk step also needs the four questions answered; the fields step counts once saved, empty fields or not.
+    rmfSettled: tenant.features.cockpitLook ? riskStepSettled(!!resolvedRmf?.review, fd) : !!resolvedRmf?.review,
+    governanceSettled: tenant.features.cockpitLook ? fieldsStepSettled({ complete: governanceComplete, saved: !!governanceReview }) : governanceComplete,
     dispositionSettled: status === "needs_info",
   })
   // NL-12 (#313), ES2 only: the first step is picked once and kept. Elsewhere
@@ -534,17 +536,19 @@ export function SubmissionDetail({ id }: { id: string }) {
     }
   }
 
-  const saveRmfAnswer = async (level: RmfRiskLevel, reason?: string): Promise<boolean> => {
+  // FIX-22: `level` is null when only the four risk questions changed; `risk` is saved with the answer.
+  const saveRmfAnswer = async (level: RmfRiskLevel | null, reason?: string, risk?: Record<string, string>): Promise<boolean> => {
     if (!resolvedRmf) return false
     setBusy(true)
     try {
       const who = { byName: session?.name || session?.email || "Reviewer", byEmail: session?.email || "", at: new Date().toISOString() }
-      const ok = await patchSubmissionFormData(
-        sub.id,
-        level === resolvedRmf.profile.overall
-          ? buildRmfProfileReviewPatch("confirmed", resolvedRmf.profile, who)
-          : buildRmfProfileReviewPatch("overridden", resolvedRmf.profile, { ...who, overriddenOverall: level, notes: reason }),
-      )
+      const answerPatch =
+        level === null
+          ? {}
+          : level === resolvedRmf.profile.overall
+            ? buildRmfProfileReviewPatch("confirmed", resolvedRmf.profile, who)
+            : buildRmfProfileReviewPatch("overridden", resolvedRmf.profile, { ...who, overriddenOverall: level, notes: reason })
+      const ok = await patchSubmissionFormData(sub.id, { ...answerPatch, ...(risk ?? {}) })
       await reload()
       return ok
     } finally {

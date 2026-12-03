@@ -49,6 +49,13 @@ function ActionControl({ item, className }: { item: ActionItem; className?: stri
     }
   }
 
+  if (item.href) {
+    return (
+      <Link href={item.href} className={cls}>
+        {item.actionLabel || "Open"}
+      </Link>
+    )
+  }
   if (item.drilldown) {
     return (
       <Dialog>

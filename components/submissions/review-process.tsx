@@ -130,7 +130,7 @@ export type ReviewProcessProps = {
 
   /** F7-3 (#346), ES2 only: save the answers the step screen collects. Read only where `features.reviewerDecides` is on. */
   onSaveHighImpactAnswer?: (answer: "high_impact" | "presumed_not_high_impact" | "not_high_impact", reason?: string) => Promise<boolean>
-  onSaveRmfAnswer?: (answer: RmfRiskLevel, reason?: string) => Promise<boolean>
+  onSaveRmfAnswer?: (answer: RmfRiskLevel | null, reason?: string, risk?: Record<string, string>) => Promise<boolean>
 }
 
 /** NL-6 (#287): on ES2 the band above carries the record; the step is a K3 section title with today's lead line. */

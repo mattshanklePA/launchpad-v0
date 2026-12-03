@@ -247,6 +247,22 @@ export function buildActionItems(
   const items: ActionItem[] = []
   const tiers = tenant.tierLabels
 
+  // FIX-22 (ES2 only): new ideas to review lead, the oldest first, linked to its review screen.
+  const fresh = dashboardActions
+    .filter((a) => a.kind === "new_to_review")
+    .sort((a, b) => (a.submittedAt ?? "").localeCompare(b.submittedAt ?? "") || a.submissionId.localeCompare(b.submissionId))
+  if (tenant.features?.cockpitLook && fresh.length > 0 && tenantCopy(tenant).homeNewIdeasMany) {
+    const c = tenantCopy(tenant)
+    items.push({
+      id: "new-ideas-to-review",
+      title: (fresh.length === 1 ? c.homeNewIdeasOne : c.homeNewIdeasMany).replace("{n}", String(fresh.length)),
+      severity: "warning",
+      actionLabel: c.homeNewIdeasOpen,
+      href: `/submissions/${fresh[0].submissionId}`,
+      lead: true,
+    })
+  }
+
   // IB-6 (ES2 only): the lead item when cleared ideas wait for a next step.
   const waiting = dashboardActions.filter((a) => a.kind === "next_step_needed")
   if (tenant.features?.investmentBoard === true && waiting.length > 0) {
