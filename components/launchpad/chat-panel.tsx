@@ -10,6 +10,7 @@ import TextareaAutosize from "react-textarea-autosize"
 import type { FormData } from "@/lib/steps"
 import { FIELD_REGISTRY_BY_KEY } from "@/lib/fieldRegistry"
 import { useForm } from "@/context/form-context"
+import { BufferedTextareaAutosize } from "@/components/steps/buffered-text"
 import { getFormConfig } from "@/lib/formConfig"
 import { getTenant } from "@/lib/tenant"
 import { tenantCopy } from "@/lib/tenant/copy"
@@ -500,10 +501,10 @@ export function AIdChatPanel({ step, onApplySuggestion, summaryField }: LaunchPa
             </>
           ) : (
             <Field htmlFor={summaryField.key as string} label={summaryField.label} hint={summaryField.hint}>
-              <TextareaAutosize
+              <BufferedTextareaAutosize
                 id={summaryField.key as string}
                 value={(formData[summaryField.key] as string) || ""}
-                onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, [summaryField.key]: v })) }}
+                onValueChange={(v) => setFormData((prev) => ({ ...prev, [summaryField.key]: v }))}
                 placeholder="Plumb's draft will appear here once you ask for it..."
                 minRows={3}
                 className="w-full rounded-md border border-input bg-background px-3 py-2 text-[14.5px]"

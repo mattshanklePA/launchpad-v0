@@ -25,6 +25,7 @@ import { Input } from "@/components/ui/input"
 import TextareaAutosize from "react-textarea-autosize"
 import { useFieldVisibility } from "@/lib/formConfig"
 import { getTenant } from "@/lib/tenant"
+import { BufferedTextarea } from "./buffered-text"
 import { Field, StepCard, pillToggleClass, segmentClass } from "./step-frame"
 
 const MAX_FEATURES = 3
@@ -93,10 +94,10 @@ export function Step3SolutionBenefits() {
       <StepCard>
         {isVisible("proposedSolution") && (
           <Field label="Describe your proposed solution" htmlFor="proposedSolution" required>
-            <Textarea
+            <BufferedTextarea
               id="proposedSolution"
               value={formData.proposedSolution}
-              onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, proposedSolution: v })) }}
+              onValueChange={(v) => setFormData((prev) => ({ ...prev, proposedSolution: v }))}
               placeholder="Provide a short narrative of your solution."
               rows={4}
               className="text-[15px]"
@@ -131,10 +132,10 @@ export function Step3SolutionBenefits() {
 
             {isVisible("userValue") && (
               <Field label="What benefits will users gain?" htmlFor="userValue" required>
-                <Textarea
+                <BufferedTextarea
                   id="userValue"
                   value={formData.userValue}
-                  onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, userValue: v })) }}
+                  onValueChange={(v) => setFormData((prev) => ({ ...prev, userValue: v }))}
                   placeholder="Describe the primary benefits for the end user."
                   rows={3}
                   className="text-[15px]"
@@ -144,10 +145,10 @@ export function Step3SolutionBenefits() {
 
             {isVisible("businessValue") && (
               <Field label="What is the expected business impact?" htmlFor="businessValue" required>
-                <Textarea
+                <BufferedTextarea
                   id="businessValue"
                   value={formData.businessValue}
-                  onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, businessValue: v })) }}
+                  onValueChange={(v) => setFormData((prev) => ({ ...prev, businessValue: v }))}
                   placeholder="Describe the impact on the agency."
                   rows={3}
                   className="text-[15px]"

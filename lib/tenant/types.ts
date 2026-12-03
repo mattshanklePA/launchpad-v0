@@ -569,6 +569,10 @@ export type TenantConfig = {
   // "you@uspto.gov"), so no tenant ever shows another tenant's domain.
   loginEmailPlaceholder: string
 
+  // FIX-21: the example in the idea title field (step 5 of the form). Missing
+  // means the shared default, which names a USPTO example; ES2 sets its own.
+  ideaTitlePlaceholder?: string
+
   // Public-inquiry address substituted for individual submitters' emails in
   // the public OMB AI use case inventory CSV (docs/omb-2025-inventory-fields.md's
   // contact_email redaction rule; see lib/ombExport.ts). Never a real person's
