@@ -50,6 +50,7 @@ import { getPlumbRead, draftGovernanceFields } from "@/app/actions"
 import { pushApprovedSubmission } from "@/app/systemConnector-actions"
 import { getTenant, type TenantConfig } from "@/lib/tenant"
 import { tenantCopy } from "@/lib/tenant/copy"
+import { decisionReasonComment, decisionReasonText, saveDecisionReason } from "@/lib/decisionReason"
 import {
   rmfBadgeClass,
   rmfFunctionStatusBadgeClass,
@@ -157,28 +158,6 @@ function RiskRow({ ok, label }: { ok: boolean; label: string }) {
       {label}
     </Badge>
   )
-}
-
-/**
- * The reviewer's own words for why a decided record landed where it did: the
- * most recent reviewer/admin comment at or after the decision. Falls back to
- * "No reason was recorded." — there is no separate department-approval or
- * sign-off "note" field in the data model (`lib/bureauSignoff.ts`'s
- * `BureauSignoff`/`DepartmentApproval` carry a decision + who/when, not a
- * reason), so that middle fallback the issue describes never has a source to
- * read from today.
- */
-function decisionReasonComment(sub: Submission, decidedAt: string | undefined): SubmissionComment | undefined {
-  const reviewerComments = getComments(sub).filter((c) => {
-    if (c.authorRole !== "reviewer" && c.authorRole !== "admin") return false
-    if (!decidedAt) return true
-    return new Date(c.createdAt).getTime() >= new Date(decidedAt).getTime()
-  })
-  return reviewerComments[reviewerComments.length - 1]
-}
-
-function decisionReasonText(sub: Submission, decidedAt: string | undefined): string {
-  return decisionReasonComment(sub, decidedAt)?.body || "No reason was recorded."
 }
 
 export function SubmissionDetail({ id }: { id: string }) {
@@ -480,6 +459,16 @@ export function SubmissionDetail({ id }: { id: string }) {
     // but re-check here so no other caller of setStatus can bypass the gate.
     if (next === "approved" && blockReason) return
     setBusy(true)
+    // FIX-17: text typed in the feedback box before Approve or Reject is kept as the reason.
+    if ((next === "approved" || next === "rejected") && (role === "reviewer" || role === "admin")) {
+      const saved = await saveDecisionReason(
+        comment,
+        (c) => addSubmissionComment(sub.id, c),
+        { name: session?.name || "You", role },
+        newCommentId,
+      )
+      if (saved) setComment("")
+    }
     if ((next === "approved" || next === "rejected") && tenantHasBureauTier()) {
       // Record the bureau sign-off in the same patch as the status flip (see
       // lib/bureauSignoff.ts) — "each bureau signs its own" now leaves a record
@@ -947,6 +936,7 @@ export function SubmissionDetail({ id }: { id: string }) {
                       placeholder={isReviewer ? "Write feedback to the submitter…" : "Reply to the reviewer…"}
                       rows={2}
                     />
+                    {isReviewer && tenantCopy(tenant).rvReasonHint && <p className="text-xs text-muted-foreground">{tenantCopy(tenant).rvReasonHint}</p>}
                     <div className="flex items-center gap-2">
                       {isReviewer ? (
                         <>
@@ -1375,6 +1365,7 @@ export function SubmissionDetail({ id }: { id: string }) {
                   placeholder={isReviewer ? "Write feedback to the submitter…" : "Reply to the reviewer…"}
                   rows={2}
                 />
+                {isReviewer && tenantCopy(tenant).rvReasonHint && <p className="text-xs text-muted-foreground">{tenantCopy(tenant).rvReasonHint}</p>}
                 <div className="flex items-center gap-2">
                   {isReviewer ? (
                     <>

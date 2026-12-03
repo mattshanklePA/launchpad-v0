@@ -478,6 +478,7 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
           )}
           <div className="space-y-2 border-t border-[var(--ks-limestone-dark)] pt-3">
             <Textarea id="comment-box" value={comment} onChange={(e) => onCommentChange(e.target.value)} placeholder="Write feedback to the submitter…" rows={2} />
+            {copy.rvReasonHint && <p className="text-xs text-muted-foreground">{copy.rvReasonHint}</p>}
             <div className="flex flex-wrap items-center gap-2">
               <Button type="button" variant="outline" size="sm" disabled={draftDisabled} onClick={onDraftWithPlumb}>
                 <PlumbMark className="mr-1.5 h-3.5 w-3.5" />Draft with {assistantName}

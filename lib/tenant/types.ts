@@ -140,6 +140,7 @@ export type TenantCopy = {
   rmfOnTrackRationale: string           // RMF profile line when every step is covered
   similarWordingLabel: string           // record compliance value, "{count}" = matches
   similarWordingHint: string            // hover text for it
+  rvReasonHint: string                  // FIX-17: line under the reviewer feedback box; empty shows nothing
   noOtherMessages: string               // decided record, conversation with no other messages
   // F5-1 (#318): executive portfolio report. Read only where `features.portfolioReport` is on (ES2).
   portfolioRiskHigh: string
