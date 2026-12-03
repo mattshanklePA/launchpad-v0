@@ -447,6 +447,24 @@ export type TenantCopy = {
   nsHistoryTitle: string
   nsHistoryEmpty: string
   nsHistorySuggested: string
+  nsHistoryUpdated: string              // FIX-20: history line for "Update a step" with no move; {track} {done} {total}
+  nsHistoryMilestoneSet: string         // FIX-20: added to that line when the milestone changed; {milestone}
+  activityReasonWritten: string         // FIX-20: activity line for the comment that is the decision's reason; {name}
+  homeDecisionCenterBoardOne: string    // FIX-20: the Decision Center card line for exactly one cleared idea; {cleared} {toDecide}
+  highImpactCardLabel: string           // FIX-20: home card label for the high-impact count
+  kpiPipelineMany: string               // FIX-20: the line beside the big number on each home card
+  kpiPipelineOne: string
+  kpiDuplicatesNoun: string             // "groups of {noun}"
+  kpiHighImpactMany: string
+  kpiHighImpactOne: string
+  kpiRmfMany: string
+  kpiRmfOne: string
+  recordFactRiskLevel: string           // FIX-20: header fact: the idea's level (ES2 only, with the cockpit look)
+  recordFactRiskReview: string          // FIX-20: header fact: the risk framework's status
+  riskLevelNotAssessed: string          // FIX-20: header fact value when the idea has no level
+  approveNeedsHighImpact: string        // FIX-20: line under the buttons when Approve waits on this step (ES2 only)
+  approveNeedsRmf: string
+  approveNeedsFields: string
   // IB-5: the investment board on /decisions. Read only where `features.investmentBoard` is on (ES2).
   ibHeadline: string
   ibSubline: string

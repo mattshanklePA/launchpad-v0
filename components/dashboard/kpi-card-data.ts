@@ -6,7 +6,7 @@ import type { KpiDrilldown, KpiDrilldownItem, DuplicateClusterDrilldownItem } fr
 import type { GlossaryTermKey } from "@/lib/glossary"
 import { STATUS_BORDER_L_CLASS, type KeystoneStatus } from "@/lib/statusTokens"
 import { clusterHref } from "@/lib/rationalization"
-import { tenantCopy } from "@/lib/tenant/copy"
+import { DEFAULT_COPY, tenantCopy } from "@/lib/tenant/copy"
 
 export type KpiTrendDirection = "up" | "down" | "flat"
 export type KpiStatus = "neutral" | "good" | "warning" | "critical"
@@ -189,22 +189,24 @@ export function drilldownFooterHint(id: string, tenant?: Parameters<typeof tenan
  * card fields only; `enterprise` is the enterprise-wide figure at office or
  * program scope.
  */
-export function kpiMeaningLine(card: KpiCardData, enterprise?: string | number): string {
+export function kpiMeaningLine(card: KpiCardData, enterprise?: string | number, tenant?: Parameters<typeof tenantCopy>[0]): string {
   const n = Number(card.value)
   const plural = n !== 1
+  // FIX-20: each word comes from the tenant's copy; the defaults are the words this line always had.
+  const copy = tenant ? tenantCopy(tenant) : DEFAULT_COPY
   let line: string
   switch (card.id) {
     case "pipeline":
-      line = plural ? "use cases in the pipeline" : "use case in the pipeline"
+      line = plural ? copy.kpiPipelineMany : copy.kpiPipelineOne
       break
     case "duplicates":
-      line = `${plural ? "groups" : "group"} of look-alike use cases${card.delta ? `, ${card.delta.value}` : ""}`
+      line = `${plural ? "groups" : "group"} of ${copy.kpiDuplicatesNoun}${card.delta ? `, ${card.delta.value}` : ""}`
       break
     case "high-impact":
-      line = plural ? "use cases recommended as high-impact" : "use case recommended as high-impact"
+      line = plural ? copy.kpiHighImpactMany : copy.kpiHighImpactOne
       break
     case "rmf":
-      line = plural ? "use cases need attention on the risk framework" : "use case needs attention on the risk framework"
+      line = plural ? copy.kpiRmfMany : copy.kpiRmfOne
       break
     case "time-to-decision":
       line = "from submission to decision, middle value"

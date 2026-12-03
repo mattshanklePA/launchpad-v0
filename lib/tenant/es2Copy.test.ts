@@ -80,7 +80,7 @@ describe("ES2 copy and credibility sweep (#269)", () => {
 
   it("uses the plain-word replacements", () => {
     const c = tenantCopy(es2)
-    expect(c.rmfAtRiskLabel).toBe("Risk framework needs attention")
+    expect(c.rmfAtRiskLabel).toBe("Risk review not done")
     expect(c.pendingDecisionLabel).toBe("Waiting on a decision: combine or keep separate")
     expect(c.keepSeparate).toBe("keep separate")
     expect(c.nothingNeedsAttention).toBe("Nothing needs attention")

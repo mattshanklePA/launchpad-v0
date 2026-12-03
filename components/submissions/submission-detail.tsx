@@ -5,6 +5,7 @@ import { NextStepSection } from "@/components/submissions/next-step-panel"
 import { getCachedUsers } from "@/lib/dataCache"
 import { deciderOfficeId } from "@/lib/bureauSignoff"
 import { decidedRiskFact } from "@/lib/portfolioReport"
+import { buildDecidedFacts, buildRiskFacts } from "@/components/submissions/record-facts"
 import { personFromUser } from "@/lib/nextSteps"
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
@@ -97,7 +98,7 @@ import { ReviewStepList } from "@/components/submissions/review-step-list"
 import { reviewerDecidesEnabled } from "@/lib/reviewerDecision"
 import { ReviewProcessRail } from "@/components/submissions/review-process-rail"
 import { ReviewProcessLoading } from "@/components/submissions/review-process-loading"
-import { buildReviewSteps, defaultReviewStep, type ReviewStepKey } from "@/lib/reviewSteps"
+import { buildReviewSteps, defaultReviewStep, missingBeforeApproval, type ReviewStepKey } from "@/lib/reviewSteps"
 import { PlumbMark } from "@/components/branding/plumb-mark"
 import { SectionTitle } from "@/components/cockpit"
 import { DecisionBlock, KeyFacts, RecordBandContent, type KeyFact } from "@/components/submissions/record-cockpit"
@@ -462,6 +463,8 @@ export function SubmissionDetail({ id }: { id: string }) {
     // Defense-in-depth: the Approve button is already disabled while blocked,
     // but re-check here so no other caller of setStatus can bypass the gate.
     if (next === "approved" && blockReason) return
+    // FIX-20 (ES2): nor before the risk review is answered.
+    if (next === "approved" && tenant.features.cockpitLook && missingBeforeApproval(reviewSteps)) return
     setBusy(true)
     // FIX-17: text typed in the feedback box before Approve or Reject is kept as the reason.
     if ((next === "approved" || next === "rejected") && (role === "reviewer" || role === "admin")) {
@@ -630,17 +633,7 @@ export function SubmissionDetail({ id }: { id: string }) {
   // NL-6 (#287): ES2 only. The same values the page already shows, regrouped.
   const cockpit = !!tenant.features.cockpitLook
   const keyFacts: KeyFact[] = [
-    ...(resolvedRmf
-      ? [{
-          label: "Risk level",
-          value: RMF_OVERALL_LABELS[resolvedRmf.effectiveOverall],
-          reason: resolvedRmf.profile.rationale,
-          tag: true,
-          tone: (resolvedRmf.effectiveOverall === "on_track" ? "healthy"
-            : resolvedRmf.effectiveOverall === "attention" ? "attention"
-            : resolvedRmf.effectiveOverall === "at_risk" ? "alert" : "neutral") as KeyFact["tone"],
-        }]
-      : []),
+    ...buildRiskFacts(sub, tenant, resolvedRmf),
     { label: "Status", value: statusLabel(status), tag: true, tone: status === "in_review" ? "attention" : status === "needs_info" ? "alert" : "neutral" },
     { label: "Office", value: businessUnitLabel(getBusinessUnit(sub)) },
     { label: "Owner", value: getAssigneeName(sub) || fd.submitterName || "Anonymous" },
@@ -664,21 +657,18 @@ export function SubmissionDetail({ id }: { id: string }) {
   const daysToDecision = timeToDecision(sub)
   const decidedRisk = decidedRiskFact(sub, tenant)
   const decidedFacts: KeyFact[] = decision
-    ? [
-        { label: copy.decisionFactDecision, value: decision === "approved" ? "Approved" : "Rejected", tag: true, tone: decision === "approved" ? "healthy" : "alert" },
-        ...(decidedByName
-          ? [{ label: copy.decisionFactBy, value: `${decidedByName}${decidedByUnitShort ? ` · ${decidedByUnitShort}` : ""}` }]
-          : []),
+    ? buildDecidedFacts({
+        copy,
+        decision,
+        decidedByName,
+        decidedByUnitShort,
         // FIX-19: the report's own level and reason for this idea (ES2 only).
-        ...(decidedRisk ? [{ ...decidedRisk, tag: true }] : []),
-        ...(decidedAt ? [{ label: copy.decisionFactDate, value: formatKeystoneDate(decidedAt) }] : []),
-        ...(decidedAt && daysToDecision !== undefined && tenant.features.timeToDecision
-          ? [{ label: copy.decisionFactDays, value: formatDays(daysToDecision) }]
-          : []),
-        locked
-          ? { label: copy.decisionFactLock, value: copy.decisionLockedTag, tag: true, tone: "neutral" as const, reason: reversibilityText }
-          : { label: copy.decisionFactLock, value: reversibilityText },
-      ]
+        risk: decidedRisk,
+        decidedAtText: decidedAt ? formatKeystoneDate(decidedAt) : undefined,
+        daysText: decidedAt && daysToDecision !== undefined && tenant.features.timeToDecision ? formatDays(daysToDecision) : undefined,
+        locked,
+        reversibilityText,
+      })
     : []
   const decidedBand = cockpit && decided ? (
     <>

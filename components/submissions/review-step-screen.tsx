@@ -36,7 +36,7 @@ import {
   type StepChoice,
 } from "@/lib/reviewStepScreen"
 import { RMF_OVERALL_LABELS, type RmfRiskLevel } from "@/lib/nistRmf"
-import { nextReviewStep, previousReviewStep, type ReviewStepKey } from "@/lib/reviewSteps"
+import { missingBeforeApproval, nextReviewStep, previousReviewStep, type ReviewStepKey } from "@/lib/reviewSteps"
 import { statusLabel } from "@/lib/reviewWorkflow"
 import { spellCount } from "@/components/dashboard/command-center-data"
 import { cn } from "@/lib/utils"
@@ -308,6 +308,11 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
   }
   const title = titles[current.key]
 
+  // FIX-20: with the cockpit look on, Approve waits until high impact, risk framework and inventory fields are answered.
+  const gateKey = tenant.features.cockpitLook ? missingBeforeApproval(steps) : null
+  const gateLine = gateKey ? { high_impact: copy.approveNeedsHighImpact, rmf: copy.approveNeedsRmf, governance: copy.approveNeedsFields }[gateKey] : ""
+  const gateStep = gateKey ? steps.find((s) => s.key === gateKey) : undefined
+
   const nextLabel = next ? copy.stepSaveGo.replace("{n}", String(next.index)) : null
   const backLabel = previous ? copy.stepBack.replace("{n}", String(previous.index)) : null
   const onBack = () => previous && onNavigateStep(previous.key)
@@ -442,7 +447,7 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
           <DispositionControls
             status={status}
             busy={busy}
-            blockReason={blockReason}
+            blockReason={blockReason || gateLine || undefined}
             neutralUntilChosen
             onApprove={onApprove}
             onRequestInfo={onRequestInfo}
@@ -473,6 +478,15 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
               {blockReason}
               <button type="button" className="ml-1 font-semibold text-primary hover:underline" onClick={() => onNavigateStep("cluster")}>
                 {copy.stepBack.replace("{n}", "1")}
+              </button>
+            </p>
+          )}
+          {!blockReason && gateLine && gateStep && (
+            <p data-review="approve-gate" className="m-0 flex flex-wrap items-center gap-1.5 text-[13px] text-attention-foreground">
+              <AlertTriangle className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
+              {gateLine}
+              <button type="button" className="ml-1 font-semibold text-primary hover:underline" onClick={() => onNavigateStep(gateStep.key)}>
+                {copy.stepBack.replace("{n}", String(gateStep.index))}
               </button>
             </p>
           )}

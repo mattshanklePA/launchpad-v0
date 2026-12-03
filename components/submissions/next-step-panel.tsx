@@ -15,7 +15,7 @@ import { getTenant } from "@/lib/tenant"
 import { tenantCopy } from "@/lib/tenant/copy"
 import type { TenantConfig, TenantCopy } from "@/lib/tenant/types"
 import {
-  NEXT_STEP_TRACKS, getTrack, ownerOptionLabel, sortOwners, helpFor, health, readNextStep, stepProgress, trackOf,
+  NEXT_STEP_TRACKS, getTrack, historyLine, ownerOptionLabel, sortOwners, helpFor, health, readNextStep, stepProgress, trackOf,
   type Health, type NextStep, type NextStepChange, type Person, type TrackId,
 } from "@/lib/nextSteps"
 import { canChoose, canSuggest, clearedLine, canUpdate, dayInStep, timelineOf } from "@/lib/nextStepView"
@@ -135,7 +135,7 @@ function Section({ submission, viewer, tenant = getTenant(), people = [], now, f
           <ul data-testid="next-step-history" className="mt-1 space-y-1 text-sm">
             {history.map((e, i) => (
               <li key={i}>
-                <span>{formatKeystoneDate(e.at)}</span> · <span>{getTrack(e.from ?? "to_decide").label} → {getTrack(e.to).label}</span> · <span>{e.by.name}</span>
+                <span>{formatKeystoneDate(e.at)}</span> · <span>{historyLine(e, copy) ?? `${getTrack(e.from ?? "to_decide").label} → ${getTrack(e.to).label}`}</span> · <span>{e.by.name}</span>
                 {e.reason ? <> · <span>{e.reason}</span></> : null}
                 {e.note ? <> · <span>{e.note}</span></> : null}
               </li>

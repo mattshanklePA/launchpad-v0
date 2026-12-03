@@ -97,7 +97,7 @@ export function buildKpiCards(
     },
     {
       id: "high-impact",
-      label: "Recommended high-impact",
+      label: tenantCopy(tenant).highImpactCardLabel,
       value: highImpact.count,
       status: highImpact.count > 0 ? "warning" : "neutral",
     },

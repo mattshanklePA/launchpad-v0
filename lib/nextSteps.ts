@@ -134,6 +134,21 @@ export type NextStepHistoryEntry = {
   to: TrackId
   reason: string
   note?: string
+  /** FIX-20: set only by "Update a step", which does not move the idea: steps done, and the new milestone when it changed. */
+  update?: { done: number; total: number; milestone?: string }
+}
+
+/** FIX-20: the line for an "Update a step" entry, or null for an entry that is a move. */
+export function historyLine(
+  e: NextStepHistoryEntry,
+  copy: { nsHistoryUpdated: string; nsHistoryMilestoneSet: string },
+): string | null {
+  if (!e.update) return null
+  const line = copy.nsHistoryUpdated
+    .replace("{track}", getTrack(e.to).label)
+    .replace("{done}", String(e.update.done))
+    .replace("{total}", String(e.update.total))
+  return e.update.milestone ? `${line}, ${copy.nsHistoryMilestoneSet.replace("{milestone}", e.update.milestone)}` : line
 }
 
 export type NextStep = {
@@ -347,7 +362,14 @@ export function applyNextStepChange(prev: NextStep | null, change: NextStepChang
       else next.blocked = { reason: str(c.blocked.reason), at: now }
     }
     const note = str(c.note)
-    next.history.push({ at: now, by: actor, from: track, to: track, reason: "", ...(note ? { note } : {}) })
+    const steps = getTrack(track).steps
+    const milestoneChanged = c.milestone !== undefined && !!next.milestone && (next.milestone.text !== base.milestone?.text || next.milestone.due !== base.milestone?.due)
+    const update = {
+      done: steps.filter((st) => next.stepsDone.includes(st.key)).length,
+      total: steps.length,
+      ...(milestoneChanged && next.milestone ? { milestone: next.milestone.text } : {}),
+    }
+    next.history.push({ at: now, by: actor, from: track, to: track, reason: "", update, ...(note ? { note } : {}) })
     return { ok: true, nextStep: next }
   }
 
