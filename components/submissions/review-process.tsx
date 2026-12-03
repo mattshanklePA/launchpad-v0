@@ -106,6 +106,8 @@ export type ReviewProcessProps = {
 
   // Step 5 — disposition.
   blockReason?: string
+  /** FIX-23 (ES2): the signed-in reviewer sent this idea. */
+  ownIdea?: boolean
   onApprove: () => void
   onRequestInfo: () => void
   onReject: () => void
@@ -303,7 +305,13 @@ function ClassicReviewProcess(props: ReviewProcessProps) {
 
         {!showReading && current.key === "disposition" && (
           <div className="flex flex-col gap-4">
-            <DispositionControls status={status} busy={busy} blockReason={blockReason || gateLine || undefined} onApprove={onApprove} onRequestInfo={onRequestInfo} onReject={onReject} />
+            <DispositionControls status={status} busy={busy} blockReason={blockReason || gateLine || undefined} selfDecide={!!props.ownIdea && !!tenantCopy(tenant).ownIdeaLine} onApprove={onApprove} onRequestInfo={onRequestInfo} onReject={onReject} />
+            {props.ownIdea && tenantCopy(tenant).ownIdeaLine && (
+              <p data-review="own-idea" className="flex items-center gap-1.5 text-xs text-attention-foreground">
+                <AlertTriangle className="h-3.5 w-3.5 flex-none" />
+                {tenantCopy(tenant).ownIdeaLine}
+              </p>
+            )}
             {!blockReason && gateLine && (
               <p data-review="approve-gate" className="flex items-center gap-1.5 text-xs text-attention-foreground">
                 <AlertTriangle className="h-3.5 w-3.5 flex-none" />

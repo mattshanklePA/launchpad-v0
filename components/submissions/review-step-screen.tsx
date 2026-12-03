@@ -541,6 +541,7 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
             busy={busy}
             blockReason={blockReason || gateLine || undefined}
             neutralUntilChosen
+            selfDecide={!!props.ownIdea && !!copy.ownIdeaLine}
             onApprove={onApprove}
             onRequestInfo={onRequestInfo}
             onReject={() => setConfirmReject(true)}
@@ -564,6 +565,12 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
               </div>
             </DialogContent>
           </Dialog>
+          {props.ownIdea && copy.ownIdeaLine && (
+            <p data-review="own-idea" className="m-0 flex flex-wrap items-center gap-1.5 text-[13px] text-attention-foreground">
+              <AlertTriangle className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
+              {copy.ownIdeaLine}
+            </p>
+          )}
           {blockReason && (
             <p className="m-0 flex flex-wrap items-center gap-1.5 text-[13px] text-attention-foreground">
               <AlertTriangle className="h-3.5 w-3.5 flex-none" aria-hidden="true" />

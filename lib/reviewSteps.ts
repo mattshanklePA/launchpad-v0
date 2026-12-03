@@ -13,6 +13,17 @@
 // source of truth, and nothing here is persisted — step state is derived
 // from the record on every render, per the issue's "persist nothing new."
 
+import type { Submission } from "@/lib/submissions"
+import { getOwnerEmail } from "@/lib/reviewWorkflow"
+
+/**
+ * FIX-23 (ES2): a reviewer who sent the idea does not decide it. An admin still can. No email, no match.
+ */
+export function isOwnIdea(sub: Submission, viewer: { role?: string; email?: string }): boolean {
+  const email = (viewer.email ?? "").trim().toLowerCase()
+  return viewer.role === "reviewer" && !!email && getOwnerEmail(sub) === email
+}
+
 export type ReviewStepKey = "cluster" | "high_impact" | "rmf" | "governance" | "disposition"
 
 export type ReviewStep = {

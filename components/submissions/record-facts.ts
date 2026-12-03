@@ -14,12 +14,24 @@ import type { RiskLevel } from "@/lib/riskProfile"
 type Tone = KeyFact["tone"]
 const RISK_TONE: Record<RiskLevel, Tone> = { high: "alert", medium: "attention", low: "healthy", unknown: "neutral" }
 
-function rmfFact(label: string, rmf: ResolvedRmfProfile): KeyFact {
+/**
+ * ES2's "Risk review" line. Once a reviewer has saved an answer: their reason (first line), else the standard
+ * line for that answer. Until then: the profile's own line.
+ */
+function savedAnswerLine(rmf: ResolvedRmfProfile, copy: TenantCopy): string {
+  if (!rmf.review) return rmf.profile.rationale
+  const reason = (rmf.review.notes ?? "").trim().split(/\r?\n/)[0].trim()
+  if (reason) return reason
+  const o = rmf.effectiveOverall
+  return o === "on_track" ? copy.rmfOnTrackRationale : o === "attention" ? copy.rmfPartialRationale : o === "at_risk" ? copy.rmfAtRiskRationale : rmf.profile.rationale
+}
+
+function rmfFact(label: string, rmf: ResolvedRmfProfile, reason: string = rmf.profile.rationale): KeyFact {
   const o = rmf.effectiveOverall
   return {
     label,
     value: RMF_OVERALL_LABELS[o],
-    reason: rmf.profile.rationale,
+    reason,
     tag: true,
     tone: o === "on_track" ? "healthy" : o === "attention" ? "attention" : o === "at_risk" ? "alert" : "neutral",
   }
@@ -46,7 +58,7 @@ export function buildRiskFacts(
       tag: true,
       tone: RISK_TONE[risk.level],
     },
-    ...(rmf ? [rmfFact(copy.recordFactRiskReview, rmf)] : []),
+    ...(rmf ? [rmfFact(copy.recordFactRiskReview, rmf, savedAnswerLine(rmf, copy))] : []),
   ]
 }
 
