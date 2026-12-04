@@ -22,6 +22,11 @@ import { canChoose, canSuggest, clearedLine, canUpdate, dayInStep, timelineOf } 
 import { formatKeystoneDate } from "@/lib/dateFormat"
 import type { Submission } from "@/lib/submissions"
 import { getBusinessUnit } from "@/lib/reviewWorkflow"
+import { shortBusinessUnitLabel } from "@/components/dashboard/command-center-data"
+import { riskPillLabel } from "@/components/admin/decision-center"
+import { computeRiskProfile } from "@/lib/riskProfile"
+import { clearedDay } from "@/lib/investmentBoard"
+import { getBureauSignoff } from "@/lib/bureauSignoff"
 import type { NextStepAdviceResult } from "@/app/next-step-actions"
 import { getNextStepAdvice } from "@/app/next-step-actions"
 import { saveNextStepChange, type SaveNextStepResult } from "@/lib/nextStepClient"
@@ -233,6 +238,10 @@ function ChoosePanel({ sub, ns, copy, tenant, people, suggest, fetchAdvice, save
   const ticked = current ? (ns?.stepsDone?.length ?? 0) : 0
   const clearsTicks = !suggest && !!pick && !!current && pick !== current && ticked > 0
 
+  const day = clearedDay(sub)
+  const signer = getBureauSignoff(sub)?.signedOffByName
+  const clearedText = day ? (signer ? fill(copy.nsClearedBy, { date: day, name: signer }) : fill(copy.nsClearedOn, { date: day })) : ""
+
   const submit = async () => {
     if (!pick) return
     setBusy(true); setError("")
@@ -249,23 +258,25 @@ function ChoosePanel({ sub, ns, copy, tenant, people, suggest, fetchAdvice, save
 
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose() }}>
-      <DialogContent className="left-auto right-0 top-0 h-full max-w-xl translate-x-0 translate-y-0 content-start overflow-y-auto sm:rounded-none">
-        <DialogHeader>
-          <DialogTitle>{suggest ? copy.nsSuggest : copy.nsChoose}</DialogTitle>
+      <DialogContent className="left-auto right-0 top-0 h-full max-w-[640px] translate-x-0 translate-y-0 content-start overflow-y-auto rounded-none px-8 py-7 shadow-none sm:rounded-none">
+        <DialogHeader className="space-y-1 text-left">
+          <p data-panel="eyebrow" className="m-0 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ks-ink-500)]">{suggest ? copy.nsSuggest : copy.nsChoose}</p>
+          <DialogTitle className="font-heading text-2xl font-black">{sub.formData.useCaseTitle || "Untitled idea"}</DialogTitle>
+          <p data-panel="meta" className="m-0 text-[13px] text-[var(--ks-ink-500)]">{[shortBusinessUnitLabel(getBusinessUnit(sub)), riskPillLabel(computeRiskProfile(sub.formData).level), clearedText].filter(Boolean).join(" · ")}</p>
           <DialogDescription className="sr-only">{copy.nsPickTrack}</DialogDescription>
         </DialogHeader>
 
-        <div data-testid="next-step-advice" className="space-y-1 rounded border border-[var(--ks-limestone-dark)] bg-[var(--ks-limestone)] p-3 text-sm">
-          <p className="font-semibold">{advice !== "loading" && advice.source !== "rule" ? copy.nsAdviceTitle : copy.nsAdviceTitleRule}</p>
-          {advice === "loading" ? <p role="status">{copy.nsAdviceLoading}</p> : advice.advice ? (
-            <>
-              <p>{getTrack(advice.advice.track).label}: {advice.advice.why}</p>
-              {advice.source === "rule" && <p className="text-xs font-semibold">{copy.nsAdviceRule}</p>}
+        <div data-testid="next-step-advice" className="flex gap-2.5 border border-[var(--ks-limestone-dark)] bg-[var(--ks-limestone)] px-3.5 py-3 text-[13px]">
+          <svg width="12" height="20" viewBox="0 0 14 22" aria-hidden="true" className="mt-0.5 shrink-0"><line x1="7" y1="0" x2="7" y2="14" stroke="var(--ks-ink-900)" strokeWidth="1.5" /><path d="M2 14h10l-5 7z" fill="var(--ks-active-blue-dark)" /></svg>
+          {advice === "loading" ? <p role="status" className="m-0">{copy.nsAdviceLoading}</p> : advice.advice ? (
+            <div className="space-y-1">
+              <p className="m-0"><strong>{fill(copy.nsAdviceLead, { title: advice.source !== "rule" ? copy.nsAdviceTitle : copy.nsAdviceTitleRule, track: getTrack(advice.advice.track).label })}</strong> {advice.advice.why}{" "}
+                <span className="text-[var(--ks-ink-500)]">{advice.source === "rule" ? `${copy.nsAdviceRule}.` : ""}</span></p>
               {advice.advice.evidence.length > 0 && (
-                <div><p className="text-xs">{copy.nsAdviceEvidence}</p><ul className="list-disc pl-5">{advice.advice.evidence.map((e) => <li key={e.name}>{e.name}</li>)}</ul><p className="mt-1 text-xs">{copy.ibSampleInventory}</p></div>
+                <div><p className="m-0 text-xs">{copy.nsAdviceEvidence}</p><ul className="m-0 list-disc pl-5">{advice.advice.evidence.map((e) => <li key={e.name}>{e.name}</li>)}</ul><p className="m-0 mt-1 text-xs">{copy.ibSampleInventory}</p></div>
               )}
-            </>
-          ) : <p>{copy.nsAdviceNone}</p>}
+            </div>
+          ) : <p className="m-0">{copy.nsAdviceNone}</p>}
         </div>
         {sug && <p className="text-sm">{fill(copy.nsSuggestedBy, { name: sug.by.name, track: getTrack(sug.track).label })}</p>}
 
@@ -280,10 +291,10 @@ function ChoosePanel({ sub, ns, copy, tenant, people, suggest, fetchAdvice, save
 
         {track && !suggest && (
           <>
-            <div className="text-sm">
-              <p className="font-semibold">{copy.nsStepsHeading}</p>
-              {track.steps.length === 0 ? <p>{copy.nsNoSteps}</p> : <ol className="list-decimal pl-5">{track.steps.map((s) => <li key={s.key}>{s.label}</li>)}</ol>}
-              <p className="mt-1 text-xs">{helpFor(track.id, tenant.nextStepHelp)}</p>
+            <div className="border border-[var(--ks-limestone-dark)] px-3.5 py-3 text-[13px]">
+              <p data-panel="steps-label" className="m-0 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ks-amber-dark)]">{fill(copy.nsStepsIn, { track: track.label })}</p>
+              {track.steps.length === 0 ? <p className="m-0 mt-1.5">{copy.nsNoSteps}</p> : <ol className="m-0 mt-1.5 list-decimal pl-[18px] leading-[1.6] text-[var(--ks-ink-700)]">{track.steps.map((s) => <li key={s.key}>{s.label}</li>)}</ol>}
+              <p data-panel="rule" className="m-0 mt-2"><strong>{copy.nsRulePrefix}</strong> {helpFor(track.id, tenant.nextStepHelp)}</p>
             </div>
             <div><label htmlFor={`${uid}-owner`} className="text-sm font-semibold">{copy.nsOwnerLabel}</label>
               <select id={`${uid}-owner`} className={FIELD} value={owner} onChange={(e) => setOwner(e.target.value)}>
@@ -296,7 +307,7 @@ function ChoosePanel({ sub, ns, copy, tenant, people, suggest, fetchAdvice, save
               <div><label htmlFor={`${uid}-md`} className="text-sm font-semibold">{copy.nsMilestoneDue}</label>
                 <input id={`${uid}-md`} type="date" className={FIELD} value={mDue} onChange={(e) => setMDue(e.target.value)} /></div>
             </div>
-            <div><label htmlFor={`${uid}-r`} className="text-sm font-semibold">{parked ? copy.nsReasonRequired : copy.nsReasonLabel}</label>
+            <div><label htmlFor={`${uid}-r`} className="text-sm font-semibold">{copy.nsReasonLabel}</label>
               <textarea id={`${uid}-r`} className={FIELD} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} /></div>
             {pick === "on_hold" && (
               <div><label htmlFor={`${uid}-rv`} className="text-sm font-semibold">{copy.nsRevisitLabel}</label>
@@ -309,7 +320,8 @@ function ChoosePanel({ sub, ns, copy, tenant, people, suggest, fetchAdvice, save
         {error && <p role="alert" className="text-sm font-semibold text-red-800">{error}</p>}
         <div className="flex flex-wrap gap-2">
           <button type="button" className={PRIMARY} disabled={!ready} onClick={submit}>{busy ? copy.nsSaving : suggest ? copy.nsSendSuggestion : copy.nsSet}</button>
-          <button type="button" className={SECONDARY} onClick={onClose}>{copy.nsCancel}</button>
+          <button type="button" className="text-sm text-[var(--ks-ink-700)] underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ks-active-blue)]" onClick={onClose}>{copy.nsCancel}</button>
+          {!suggest && <span className="ml-auto text-xs text-[var(--ks-ink-500)]">{copy.nsKept}</span>}
         </div>
       </DialogContent>
     </Dialog>

@@ -142,7 +142,7 @@ describe("FIX-18 compare", () => {
     click(Array.from(el.querySelectorAll('[role="tab"]')).find((t) => t.textContent === "Compare and decide")!)
     for (const t of ["Idea a", "Idea b"]) click(el.querySelector(`[aria-label="Compare ${t}"]`)!)
     click(Array.from(el.querySelectorAll("button")).find((x) => x.textContent === "Compare selected")!)
-    const labels = Array.from(el.querySelectorAll("p")).map((p) => p.textContent)
+    const labels = Array.from(el.querySelectorAll("p, th")).map((p) => p.textContent)
     expect(labels).toContain("Next step")
     expect(labels).toContain("Owner")
     const t = el.textContent!

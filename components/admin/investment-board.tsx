@@ -7,7 +7,10 @@
 
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import { DecisionCenter } from "@/components/admin/decision-center"
+import { DecisionCenter, fmt } from "@/components/admin/decision-center"
+import { COMPARE_ROWS } from "@/components/admin/comparison-view"
+import { computeRiskProfile } from "@/lib/riskProfile"
+import { determineHighImpact } from "@/lib/highImpactDetermination"
 import { SquareTag, useCockpitBand, type SquareTagTone } from "@/components/cockpit"
 import { HEALTH, ChooseNextStepButton, type NextStepViewer } from "@/components/submissions/next-step-panel"
 import { tenantCopy } from "@/lib/tenant/copy"
@@ -26,7 +29,7 @@ import { dayInStep } from "@/lib/nextStepView"
 import { adviseNextStep, inventoryMatches } from "@/lib/nextStepAdvice"
 import {
   filterBoard, groupByPhase, trackCounts, needsAttention, officeRows, officeTotals, officeCsv,
-  medianDaysInStep, estimatedCost, riskOf, NOT_GIVEN, boardTileNotes, statusSummary, weekOfLabel, shortDate, type BoardFilters,
+  medianDaysInStep, estimatedCost, clearedDay, riskOf, NOT_GIVEN, boardTileNotes, statusSummary, weekOfLabel, shortDate, type BoardFilters,
 } from "@/lib/investmentBoard"
 import type { NextStepAdviceResult } from "@/app/next-step-actions"
 import { getNextStepAdvice } from "@/app/next-step-actions"
@@ -104,8 +107,14 @@ export function InvestmentBoard({ submissions, viewer, initialFilters, tenant = 
 
   const summary = useMemo(() => statusSummary(ideas, clock), [ideas, clock])
   const plural = (n: number, one: string, many: string) => (n === 1 ? one : fill(many, { n: String(n) }))
+  const waiting = boardCounts(ideas, clock).waiting
   const inBand = useCockpitBand(
-    tab === "status"
+    tab === "compare"
+      ? {
+          eyebrow: copy.ibCmpEyebrow,
+          title: waiting === 0 ? copy.ibCmpTitleNone : plural(waiting, copy.ibCmpTitleOne, copy.ibCmpTitle),
+        }
+    : tab === "status"
       ? {
           eyebrow: fill(copy.ibStatusEyebrow, { week: weekOfLabel(clock) }),
           title: copy.ibStatusTitle,
@@ -359,6 +368,7 @@ function CompareTab({ ideas, clock, viewer, tenant, people, copy, fetchAdvice, s
   ideas: Submission[]; clock: string; viewer: NextStepViewer; tenant: TenantConfig; people?: Person[]; copy: Copy
   fetchAdvice: (id: string) => Promise<NextStepAdviceResult>; save: Props["save"]; onSaved: (id: string, n: NextStep) => void
 }) {
+  // FIX-18: the next step each idea is on, and its owner, stay first.
   const leadRows = [
     {
       label: copy.nsPanelTitle,
@@ -397,12 +407,45 @@ function CompareTab({ ideas, clock, viewer, tenant, people, copy, fetchAdvice, s
     },
     { label: copy.ibRowAdvice, render: (s: Submission) => <AdviceCell id={s.id} fetchAdvice={fetchAdvice} copy={copy} /> },
   ]
+  const pick = (label: string) => COMPARE_ROWS.find((r) => r.label === label)!
+  const rows = [
+    ...leadRows,
+    {
+      label: copy.ibCmpRowRisk,
+      render: (s: Submission) => { const r = computeRiskProfile(s.formData); return <span>{riskPillLabel(r.level)}. {r.rationale}</span> },
+    },
+    { label: copy.ibCmpRowHighImpact, render: (s: Submission) => <span>{determineHighImpact(s.formData, tenant).recommendation === "yes" ? copy.ibCmpYes : copy.ibCmpNo}</span> },
+    pick("Users"), pick("Time saved"), pick("Cost saved"),
+    {
+      label: copy.ibCmpRowPriority,
+      render: (s: Submission) => <span>{s.formData.alignmentSummary || s.formData.relevantOkrs ? fmt(s.formData.alignmentSummary || s.formData.relevantOkrs) : copy.portfolioNoPriority}</span>,
+    },
+    ...extraRows,
+  ]
+  const advicePanel = (shown: Submission[]) => (
+    <section data-testid="compare-advice" className="flex gap-3.5 border border-[var(--ks-limestone-dark)] bg-white px-5 py-4">
+      <svg width="14" height="22" viewBox="0 0 14 22" aria-hidden="true" className="mt-0.5 shrink-0"><line x1="7" y1="0" x2="7" y2="14" stroke="var(--ks-ink-900)" strokeWidth="1.5" /><path d="M2 14h10l-5 7z" fill="var(--ks-active-blue-dark)" /></svg>
+      <div>
+        <h2 className="m-0 mb-1.5 font-heading text-base font-bold">{fill(copy.ibCmpAdviceTitle, { n: String(shown.length) })}</h2>
+        <ul className="m-0 list-none p-0 text-sm leading-6 text-[var(--ks-ink-700)]">
+          {shown.map((s) => {
+            const a = adviseNextStep(s, tenant, ideas)
+            return <li key={s.id}><strong>{s.formData.useCaseTitle || "Untitled idea"}:</strong> {getTrack(a.track).label}. {a.why}</li>
+          })}
+        </ul>
+        <p className="m-0 mt-2 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--ks-ink-500)]">{copy.ibCmpAdviceTag}</p>
+      </div>
+    </section>
+  )
   return (
     <DecisionCenter
       submissions={ideas}
       comparisonExtras={{
-        leadRows,
-        extraRows,
+        table: {
+          corner: copy.ibCmpCorner,
+          subhead: (s) => fill(copy.ibCmpCleared, { office: shortBusinessUnitLabel(getBusinessUnit(s)), date: clearedDay(s) ?? "" }).replace(/ cleared $/, ""),
+          rows, callLabel: copy.ibCmpRowCall, below: advicePanel,
+        },
         footer: (s) => (
           <ChooseNextStepButton
             submission={s} viewer={viewer} tenant={tenant} people={people} fetchAdvice={fetchAdvice} save={save}
