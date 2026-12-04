@@ -34,6 +34,9 @@ export type Rationalization = {
   leadSubmissionId?: string
   decidedBy: string
   decidedAt: string
+  // FIX-28 (ES2): the one-line reason, and who decided (for the undo window). Absent on older decisions.
+  reason?: string
+  decidedByEmail?: string
 }
 
 export type RationalizationCluster = {
@@ -70,6 +73,8 @@ export function clusterDuplicates(
   tenant: TenantConfig = getTenant(),
 ): RationalizationCluster[] {
   if (!tenantHasBureauTier(tenant)) return []
+  // FIX-28: a combined idea is the result of a group, never a member of one.
+  submissions = submissions.filter((s) => !(s.formData as unknown as Record<string, unknown>)?.combinedFrom)
 
   const parent = new Map<string, string>()
   const find = (id: string): string => {

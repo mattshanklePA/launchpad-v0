@@ -9,6 +9,7 @@ import type { Submission } from "@/lib/submissions"
 import { overlapGroupName, type RationalizationCluster, type Rationalization } from "@/lib/rationalization"
 import { getTenant, type TenantConfig } from "@/lib/tenant"
 import { tenantCopy } from "@/lib/tenant/copy"
+import { decisionLine } from "@/components/clusters/overlap-choice"
 import { useCockpitBand } from "@/components/cockpit"
 import { spellCount, formatKeystoneDate } from "@/components/dashboard/command-center-data"
 
@@ -70,6 +71,10 @@ export function ClusterHeader({
   const cockpitTitle = decision ? `${spellCount(count)} ideas, one problem` : copy.overlapBandTitle.replace("{n}", countWord)
   useCockpitBand(cockpit ? { eyebrow: eyebrow.toUpperCase(), title: cockpitTitle } : null)
   if (cockpit) {
+    // FIX-28 (ES2): a decided group reads as decided: one line naming the decision, who, when and why.
+    if (decision) {
+      return <p data-cockpit="cluster-explanation" className="m-0 max-w-[68ch] text-[15px] leading-[1.55] text-[var(--ks-ink-900)]">{decisionLine(decision)}</p>
+    }
     const intro = copy.overlapIntro
       .replace("{offices}", spellCount(cluster.bureaus.length))
       .replace("{name}", overlapGroupName(members, cluster.id))

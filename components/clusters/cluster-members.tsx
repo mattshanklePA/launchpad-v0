@@ -6,6 +6,7 @@
 
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
+import { combineCopy } from "@/lib/combineCopy"
 import { RankedTable, SquareTag } from "@/components/cockpit"
 import { tenantCopy } from "@/lib/tenant/copy"
 import { KindTag } from "@/components/ui/kind-tag"
@@ -34,7 +35,7 @@ function oldestMemberId(members: Submission[]): string | null {
 }
 
 /** The single member furthest along STATUS_ORDER, ties broken by id for determinism. */
-function furthestAlongMemberId(members: Submission[]): string | null {
+export function furthestAlongMemberId(members: Submission[]): string | null {
   if (members.length === 0) return null
   return members.reduce((furthest, m) => {
     const mi = STATUS_ORDER.indexOf(getStatus(m))
@@ -121,7 +122,10 @@ export function ClusterMembers({
   onSelectLead,
   currentSubmissionId,
   cockpit = false,
+  decisionKind,
 }: {
+  /** FIX-28 (ES2): once decided, the Lead column reads Lead / Combined, or Linked when kept separate. */
+  decisionKind?: "consolidated" | "keep_separate"
   members: Submission[]
   currentLeadId: string
   decided: boolean
@@ -145,6 +149,7 @@ export function ClusterMembers({
         members={ordered}
         currentLeadId={currentLeadId}
         decided={decided}
+        decisionKind={decisionKind}
         onSelectLead={onSelectLead}
         tagFor={(id) => derivedTag(id, oldestId, furthestId, currentSubmissionId)}
       />
@@ -175,9 +180,11 @@ function MembersTable({
   members,
   currentLeadId,
   decided,
+  decisionKind,
   onSelectLead,
   tagFor,
 }: {
+  decisionKind?: "consolidated" | "keep_separate"
   members: Submission[]
   currentLeadId: string
   decided: boolean
@@ -200,7 +207,11 @@ function MembersTable({
           key: "lead",
           header: copy.overlapColLead,
           render: (m: Submission) =>
-            m.id === currentLeadId ? (
+            decided && decisionKind === "keep_separate" ? (
+              <SquareTag tone="neutral">{combineCopy.colLinked}</SquareTag>
+            ) : decided && decisionKind === "consolidated" ? (
+              m.id === currentLeadId ? <SquareTag tone="info">{combineCopy.colLead}</SquareTag> : <SquareTag tone="neutral">{combineCopy.colCombined}</SquareTag>
+            ) : m.id === currentLeadId ? (
               <SquareTag tone="info">Lead if consolidated</SquareTag>
             ) : decided ? null : (
               <button

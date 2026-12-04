@@ -255,6 +255,27 @@ describe("/clusters/[id]", () => {
 })
 
 // FIX-27: the group screen in ES2 words, and a decision returns to the groups list.
+// FIX-28: the ES2 decision goes through /api/combine, with a required reason.
+const fetchMock = vi.fn()
+const setReason = (el: HTMLElement, value: string) => {
+  const area = el.querySelector("textarea")!
+  const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!
+  act(() => {
+    setter.call(area, value)
+    area.dispatchEvent(new Event("input", { bubbles: true }))
+  })
+}
+const buttonsStartingWith = (el: HTMLElement, label: string) => [...el.querySelectorAll("button")].filter((b) => (b.textContent ?? "").startsWith(label))
+const settle = async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve() }
+beforeEach(() => {
+  fetchMock.mockReset()
+  fetchMock.mockResolvedValue({ ok: true, json: async () => ({ ok: true, told: [{ name: "A", why: "x" }] }) })
+  vi.stubGlobal("fetch", fetchMock)
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
 describe("/clusters/[id] FIX-27 (ES2)", () => {
   const es2Group = () => {
     process.env.NEXT_PUBLIC_TENANT = "es2"
@@ -274,12 +295,13 @@ describe("/clusters/[id] FIX-27 (ES2)", () => {
   it("Keep separate and link returns to the groups list", async () => {
     es2Group()
     const el = await flush(render(<ClusterPage />))
-    const keep = [...el.querySelectorAll("button")].find((b) => b.textContent === "Keep separate and link")!
-    await act(async () => {
-      keep.click()
-      await Promise.resolve()
-      await Promise.resolve()
-    })
+    await act(async () => { buttonsStartingWith(el, "Keep separate and link")[0].click() }) // the option
+    setReason(el, "Different data and buying paths.")
+    const confirm = buttonsStartingWith(el, "Keep separate and link").pop()!
+    await act(async () => { confirm.click(); await settle() })
+    const call = JSON.parse(fetchMock.mock.calls[0][1].body)
+    expect(call.action).toBe("keep_separate")
+    expect(call.reason).toBe("Different data and buying paths.")
     expect(push).toHaveBeenCalledWith("/clusters")
   })
   it("doc stays on the page after a decision, and keeps its words", async () => {
@@ -358,13 +380,17 @@ describe("/clusters/[id] MOCK-4 (ES2)", () => {
     expect(el.querySelector("[data-profile-sample], [data-testid=profile-sample]")).toBeNull()
   })
 
-  it("the choice panel has the mock's words and three buttons, primary first", async () => {
+  it("the choice panel has the mock words: two options, a reason, what happens, who is told", async () => {
     es2Group("ita")
     const el = await open()
     const panel = el.querySelector('[data-overlap-choice]')!
     expect(panel.textContent).toContain("Your choice")
     expect(panel.textContent).toContain("Either choice clears the hold on all three ideas.")
-    expect([...panel.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Keep separate and link", "Make one the lead", "Compare the full text"])
+    expect(panel.textContent).toContain("Combine into one idea")
+    expect(panel.textContent).toContain("Which idea leads?")
+    expect(panel.textContent).toContain("What happens when you confirm")
+    expect(panel.textContent).toMatch(/Who is told · \d+ (people|person)/)
+    expect(panel.textContent).toContain("Compare the full text")
     expect(text(el)).not.toContain("Consolidate into lead")
     expect(text(el)).not.toContain("Your call")
   })
@@ -408,14 +434,39 @@ describe("/clusters/[id] MOCK-4 (ES2)", () => {
     expect(document.body.textContent).toContain("Solution")
   })
 
-  it("Make one the lead records a consolidation and returns to the groups list", async () => {
+  it("Combine records a consolidation with a reason and returns to the groups list", async () => {
     es2Group("ita")
     const el = await open()
-    const btn = [...el.querySelectorAll("button")].find((b) => b.textContent === "Make one the lead")!
-    await act(async () => { btn.click(); await Promise.resolve(); await Promise.resolve() })
-    const patch = patchSubmissionFormData.mock.calls[0][1] as { rationalization: { decision: string } }
-    expect(patch.rationalization.decision).toBe("consolidated")
+    const confirm = () => buttonsStartingWith(el, "Combine into one idea").pop()!
+    // No reason: refused, nothing sent.
+    await act(async () => { confirm().click(); await settle() })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(el.querySelector('[role="alert"]')!.textContent).toMatch(/reason/i)
+    setReason(el, "Same problem, same users.")
+    await act(async () => { confirm().click(); await settle() })
+    const call = JSON.parse(fetchMock.mock.calls[0][1].body)
+    expect(call.action).toBe("combine")
+    expect(call.reason).toBe("Same problem, same users.")
+    expect(call.leadId).toBeTruthy()
     expect(push).toHaveBeenCalledWith("/clusters")
+  })
+
+  it("a decided group reads as decided: one line, Undo, and Lead / Combined in the table", async () => {
+    es2Group("ita")
+    const rec = {
+      clusterId: paramsId, decision: "consolidated", leadSubmissionId: submissions[0].id,
+      decidedBy: "Avery Lang", decidedAt: new Date().toISOString(), reason: "Same problem.",
+    }
+    submissions = submissions.map((s) => ({ ...s, formData: { ...s.formData, rationalization: rec } as never }))
+    const el = await open()
+    const intro = el.querySelector('[data-cockpit="cluster-explanation"]')!.textContent!
+    expect(intro).toContain("Combined by Avery Lang")
+    expect(intro).toContain("Same problem.")
+    expect(intro).not.toContain("None of the three ideas can be approved")
+    expect(text(el)).not.toContain("Either choice clears the hold")
+    expect(text(el)).not.toContain("Lead if consolidated")
+    expect(text(el)).toContain("Combined")
+    expect([...el.querySelectorAll("button")].some((b) => /Undo/.test(b.textContent ?? ""))).toBe(true)
   })
 
   it("doc is unchanged: old title, old cards, old buttons, no aside", async () => {

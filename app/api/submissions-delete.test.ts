@@ -8,6 +8,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 let submissions: { id: string }[] = []
 let reads: { submission_id: string }[] = []
 let readsTableExists = true
+let updatesRows: { id: string }[] = []
 
 vi.mock("@/lib/supabaseClient", () => ({
   getSupabaseAdmin: () => ({
@@ -21,6 +22,10 @@ vi.mock("@/lib/supabaseClient", () => ({
           if (table === "plumb_reads") {
             if (!readsTableExists) return { error: { message: 'relation "public.plumb_reads" does not exist' } }
             reads = []
+            return { error: null }
+          }
+          if (table === "updates") {
+            updatesRows = []
             return { error: null }
           }
           return { error: { message: `unexpected table ${table}` } }
@@ -41,6 +46,7 @@ beforeEach(() => {
   submissions = [{ id: "s1" }, { id: "s2" }]
   reads = [{ submission_id: "s1" }, { submission_id: "s2" }]
   readsTableExists = true
+  updatesRows = [{ id: "u1" }]
   vi.spyOn(console, "warn").mockImplementation(() => {})
 })
 
@@ -58,5 +64,12 @@ describe("DELETE /api/submissions", () => {
     const res = await press()
     expect(res.status).toBe(200)
     expect(submissions).toEqual([])
+  })
+
+  // FIX-28 (ES2): Reset Demo Data leaves no Updates (and the combined ideas are submissions, so they go with them).
+  it("clears the Updates along with the ideas", async () => {
+    const res = await press()
+    expect(res.status).toBe(200)
+    expect(updatesRows).toEqual([])
   })
 })

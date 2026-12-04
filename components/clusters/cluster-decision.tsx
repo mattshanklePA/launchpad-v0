@@ -16,6 +16,7 @@ import { getSession } from "@/lib/auth"
 import type { RationalizationCluster, RationalizationDecision, Rationalization } from "@/lib/rationalization"
 import { applyRationalizationDecision, undoRationalizationDecision } from "@/lib/rationalizationActions"
 import { CompareFullTextDialog } from "@/components/clusters/cluster-signals"
+import { OverlapChoice } from "@/components/clusters/overlap-choice"
 import { spellCount } from "@/components/dashboard/command-center-data"
 
 export function ClusterDecision({
@@ -26,7 +27,10 @@ export function ClusterDecision({
   onDecided,
   onRecorded,
   cockpit = false,
+  onSelectLead,
 }: {
+  /** FIX-28 (ES2): picks the lead from the choice panel; shared with the ideas table. */
+  onSelectLead?: (id: string) => void
   cluster: RationalizationCluster
   members: Submission[]
   decision: Rationalization | undefined
@@ -90,39 +94,9 @@ export function ClusterDecision({
   }
 
   if (cockpit) {
-    const copy = tenantCopy(getTenant())
-    return (
-      <div data-overlap-choice="" className="flex flex-col gap-3 border border-[var(--ks-limestone-dark)] bg-white p-5">
-        <p className="m-0 font-heading text-[17px] font-bold text-[var(--ks-ink-900)]">{copy.overlapChoiceTitle}</p>
-        <p className="m-0 text-[14px] text-[var(--ks-ink-700)]">{copy.overlapChoiceBody.replace("{n}", spellCount(count).toLowerCase())}</p>
-        <div className="flex flex-wrap gap-3">
-          {decision ? (
-            <Button type="button" variant="secondary" disabled={busy} onClick={undo}>
-              Undo decision
-            </Button>
-          ) : (
-            <>
-              <Button type="button" disabled={busy} onClick={() => decide("keep_separate")}>
-                {copy.overlapKeep}
-              </Button>
-              <Button type="button" variant="secondary" disabled={busy} onClick={() => decide("consolidated")}>
-                {copy.overlapLead}
-              </Button>
-            </>
-          )}
-          <CompareFullTextDialog
-            members={members}
-            trigger={
-              <Button type="button" variant="secondary">
-                {copy.overlapCompare}
-              </Button>
-            }
-          />
-        </div>
-      </div>
-    )
+    // FIX-28 (ES2): the call does something (combine or link), tells people, and can be undone the same day.
+    return <OverlapChoice cluster={cluster} members={members} decision={decision} leadId={leadId} onSelectLead={onSelectLead ?? (() => {})} onDecided={onDecided} onRecorded={onRecorded} />
   }
-
   return (
     <div className="flex flex-col items-start gap-4 rounded-md border border-border-subtle bg-card p-5 shadow-sm sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1">

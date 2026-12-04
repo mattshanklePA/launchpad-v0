@@ -17,6 +17,7 @@ const STATUS_TONE: Record<SubmissionStatus, KeystoneStatus> = {
   needs_info: "alert",
   approved: "healthy",
   rejected: "alert",
+  combined: "neutral",
 }
 
 export function StatusTag({ status, tenant }: { status: SubmissionStatus; tenant?: Parameters<typeof statusWord>[1] }) {

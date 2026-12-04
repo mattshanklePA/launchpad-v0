@@ -6,7 +6,7 @@ import type { PipelineStatusCard } from "@/lib/dashboard/metrics"
 describe("pipelineStatusChartData", () => {
   it("returns one row per status, in pipeline order, with the card's count", () => {
     const card: PipelineStatusCard = {
-      counts: { draft: 1, submitted: 3, in_review: 2, needs_info: 0, approved: 5, rejected: 1 },
+      counts: { draft: 1, submitted: 3, in_review: 2, needs_info: 0, approved: 5, rejected: 1, combined: 0 },
       total: 12,
     }
     const rows = pipelineStatusChartData(card)

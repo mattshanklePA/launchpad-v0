@@ -16,6 +16,7 @@ import type { TenantConfig } from "@/lib/tenant"
 import { tenantCopy } from "@/lib/tenant/copy"
 import type { KpiDrilldown } from "@/lib/dashboard/drilldown"
 import { MeasurePanel, MeasureRow, RankedTable, SectionTitle, SquareTag, type SquareTagTone } from "@/components/cockpit"
+import { UpdatesBlock } from "./updates-block"
 import { DrilldownDialogContent } from "./kpi-card"
 import { countFromTitle, splitLeadingCount } from "./command-center-data"
 import { sortActionItemsBySeverity, type ActionItem } from "./action-center-data"
@@ -144,6 +145,8 @@ export function CockpitHome({
   return (
     <div className="mx-auto flex max-w-[1200px] flex-col gap-8">
       {banner}
+
+      <UpdatesBlock />
 
       <section aria-label={copy.homeLeadLabel} className="flex flex-col gap-4">
         <SectionTitle title={copy.homeLeadLabel} context={headerMeta} />

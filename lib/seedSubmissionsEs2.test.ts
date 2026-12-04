@@ -59,7 +59,7 @@ describe("es2SeedSubmissions golden state", () => {
 
   // F4-3 (#304): was exactly two rejected; the CPE-wide set has 4 to 6.
   it("spreads across every pipeline status, with exactly one draft and four to six rejected", () => {
-    const statuses = S.map((s) => s.formData.reviewStatus)
+    const statuses: (string | undefined)[] = S.map((s) => s.formData.reviewStatus)
     for (const st of STATUS_ORDER) expect(new Set(statuses).has(st), st).toBe(true)
     expect(statuses.filter((s) => s === "draft")).toHaveLength(1)
     const rejected = statuses.filter((s) => s === "rejected").length

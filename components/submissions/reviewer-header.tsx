@@ -25,6 +25,7 @@ const STATUS_KEYSTONE: Record<SubmissionStatus, KeystoneStatus> = {
   needs_info: "alert",
   approved: "healthy",
   rejected: "alert",
+  combined: "neutral",
 }
 
 export function ReviewerHeader({
