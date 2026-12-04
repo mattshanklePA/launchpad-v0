@@ -158,6 +158,7 @@ export const DEFAULT_COPY: TenantCopy = {
   reportRiskNotAssessed: "", // FIX-38: ES2 only
   reportOverlapKept: "",
   reportOverlapCombined: "",
+  reportOverlapNoneWaiting: "",
   reportGroupReview: "",
   // MOCK-5: ES2 only; empty elsewhere.
   reportDecisionsGoalCaption: "",
@@ -364,6 +365,18 @@ export const DEFAULT_COPY: TenantCopy = {
   stepSuggests: "",
   stepNotSure: "",
   stepNoAdvice: "",
+  stepDecideApprove: "", // FIX-39: ES2 only; empty keeps "no advice" on the Decide step
+  stepDecideAsk: "",
+  stepDecideReasonLine: "",
+  stepDecideRiskLow: "",
+  stepDecideRiskMedium: "",
+  stepDecideRiskHigh: "",
+  stepDecideImpactNot: "",
+  stepDecideImpactYes: "",
+  stepDecideFieldsSet: "",
+  stepDecideFieldsOpen: "",
+  stageClearedLabel: "Use Case", // FIX-39: the old word; ES2 says "Cleared idea"
+  isWithheldQuestion: "Should this AI use case be withheld from public reporting?",
   stepYourAnswer: "",
   stepNothingSelected: "",
   stepReasonLabel: "",

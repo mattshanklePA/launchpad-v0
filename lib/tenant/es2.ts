@@ -418,6 +418,7 @@ Use the submitter's own words. Never invent facts, figures, program names, or do
     reportRiskNotAssessed: "Not assessed yet",
     reportOverlapKept: "{n} kept separate",
     reportOverlapCombined: "{n} combined",
+    reportOverlapNoneWaiting: "waiting",
     reportGroupReview: "Review this group",
     // MOCK-5: the report matches docs/design/cockpit/Portfolio-Report.dc.html.
     reportDecisionsLink: "Open the breakdown",
@@ -667,6 +668,20 @@ Use the submitter's own words. Never invent facts, figures, program names, or do
     stepSuggests: "Suggests:",
     stepNotSure: "Not sure about:",
     stepNoAdvice: "{assistant} has no advice on this step yet. You can still answer.",
+    // FIX-39: Plumb's one line on the Decide step, built from the three saved steps.
+    stepDecideApprove: "Approve",
+    stepDecideAsk: "Ask for more information",
+    stepDecideReasonLine: "{risk}, {impact}, {fields}.",
+    stepDecideRiskLow: "Low risk",
+    stepDecideRiskMedium: "Medium risk",
+    stepDecideRiskHigh: "High risk",
+    stepDecideImpactNot: "not high impact",
+    stepDecideImpactYes: "high impact",
+    stepDecideFieldsSet: "inventory fields set",
+    stepDecideFieldsOpen: "inventory fields not all set",
+    // FIX-39: submitters see "idea" words only; the reviewer's inventory names stay.
+    stageClearedLabel: "Cleared idea",
+    isWithheldQuestion: "Should this AI idea be withheld from public reporting?",
     stepYourAnswer: "Your answer",
     stepNothingSelected: "Nothing is selected until you choose.",
     stepReasonLabel: "Your reason (required if you disagree with {assistant})",

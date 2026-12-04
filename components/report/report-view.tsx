@@ -359,13 +359,15 @@ export function ReportView({
               {ov.groups === 0
                 ? overlap.groups === 0 || !overlapSummary
                   ? copy.reportOverlapNone
-                  : null
+                  : decidedLine && copy.reportOverlapNoneWaiting
+                    ? `${copy.reportOverlapNoneWaiting} \u00b7 `
+                    : null
                 : fill(copy.reportOverlapMeaning, {
                     groups: count(ov.groups, "group", "groups"),
                     ideas: count(ov.ideas, "idea", "ideas"),
                     offices: count(ov.offices, "office", "offices"),
                   })}
-              {decidedLine ? <span data-overlap-decided className="mt-1 block">{decidedLine}</span> : null}
+              {decidedLine ? <span data-overlap-decided className={ov.groups === 0 && copy.reportOverlapNoneWaiting ? undefined : "mt-1 block"}>{decidedLine}</span> : null}
             </>
           }
           track={

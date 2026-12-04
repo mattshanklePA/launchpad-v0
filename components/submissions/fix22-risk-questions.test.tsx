@@ -78,8 +78,9 @@ describe("FIX-22 #1: the risk questions on the risk step", () => {
     click(byName(el, "risk-aiDecisionalImpact", "no"))
     click(byName(el, "risk-aiHumanReview", "yes"))
     click(byName(el, "risk-aiModelSourcing", "american_built"))
-    // Plumb's own level, so no reason is needed.
-    const suggested = readReviewerStep("rmf", initialFormData, es2).suggestion
+    // Plumb's own level, read from the four answers (FIX-39), so no reason is needed.
+    const suggested = readReviewerStep("rmf", answered, es2).suggestion
+    expect(suggested).toBe("on_track")
     click(byName(el, "rmf-answer", suggested))
     await clickAsync(button(el, "Save and go to step"))
     expect(save).toHaveBeenCalledWith(suggested, undefined, { involvesSensitiveData: "no", aiDecisionalImpact: "no", aiHumanReview: "yes", aiModelSourcing: "american_built" })

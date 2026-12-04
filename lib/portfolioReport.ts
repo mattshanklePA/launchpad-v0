@@ -372,7 +372,22 @@ export function buildPortfolioReport(
   }
 
   // ── Summary: overlap ──
-  const groups = clusters.filter((c) => c.memberIds.some((id) => inSet.has(id)))
+  // FIX-39: an idea combined into another leaves `set`, but its group was still decided for that office, so the
+  // office still touches it. A group touches the scope through any member in it, combined or not.
+  const touched = new Set((officeId ? submissions.filter((s) => getBusinessUnit(s) === officeId) : submissions).map((s) => s.id))
+  const groups = clusters.filter((c) => c.memberIds.some((id) => inSet.has(id) || touched.has(id)))
+  // FIX-39: a viewer limited to one office is handed only that office's ideas, so a group with other offices in it
+  // cannot form for them. Its decision is on their own idea, so the group is still known as decided, from that alone.
+  const formed = new Set(clusters.map((c) => c.id))
+  const decidedOnly = new Map<string, Submission[]>()
+  if (officeId) {
+    for (const s of submissions) {
+      if (!touched.has(s.id)) continue
+      const r = getRationalization(s)
+      if (!r?.clusterId || formed.has(r.clusterId) || (r.decision !== "keep_separate" && r.decision !== "consolidated")) continue
+      decidedOnly.set(r.clusterId, [...(decidedOnly.get(r.clusterId) ?? []), s])
+    }
+  }
   const earliest = (ids: string[]) =>
     ids
       .map((id) => byId.get(id)!)
@@ -382,8 +397,24 @@ export function buildPortfolioReport(
     (a, b) => b.memberIds.length - a.memberIds.length || b.maxSimilarity - a.maxSimilarity || a.id.localeCompare(b.id),
   )
   const largestGroup = byLargest[0]
+  const decidedOnlyList = [...decidedOnly.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([id, found]) => {
+      const members = earliest(found.map((m) => m.id))
+      return {
+        id,
+        title: overlapGroupName(members, id),
+        offices: [...new Set(members.map(getBusinessUnit))].map(officeName),
+        ideas: members.length,
+        memberIds: members.map((m) => m.id),
+        stage: statusLabel(getStatus(members[0])),
+        waiting: false,
+        outcome: getRationalization(members[0])?.decision,
+        href: clusterHref(id),
+      }
+    })
   const overlap = {
-    list: byLargest.map((c) => {
+    list: [...byLargest.map((c) => {
       const members = earliest(c.memberIds)
       return {
         id: c.id,
@@ -398,8 +429,8 @@ export function buildPortfolioReport(
           : members.map(getRationalization).find((r) => r && r.clusterId === c.id)?.decision,
         href: clusterHref(c.id),
       }
-    }),
-    groups: groups.length,
+    }), ...decidedOnlyList],
+    groups: groups.length + decidedOnlyList.length,
     ideas: new Set(groups.flatMap((c) => c.memberIds.filter((id) => inSet.has(id)))).size,
     offices: new Set(groups.flatMap(groupOffices)).size,
     largest: largestGroup

@@ -13,6 +13,7 @@ import { useEffect, useId, useMemo, useState } from "react"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { getTenant } from "@/lib/tenant"
 import { tenantCopy } from "@/lib/tenant/copy"
+import { outcomeMeasureText } from "@/lib/outcomeMeasure"
 import type { TenantConfig, TenantCopy } from "@/lib/tenant/types"
 import {
   NEXT_STEP_TRACKS, getTrack, historyLine, ownerOptionLabel, sortOwners, helpFor, health, readNextStep, stepProgress, trackOf,
@@ -61,7 +62,6 @@ const LABEL = "m-0 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(-
 const shortDay = (iso: string) => formatKeystoneDate(iso).replace(/ \d{4}$/, "")
 const fill = (s: string, vars: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "")
 
-const fdText = (s: Submission, k: string) => String((s.formData as unknown as Record<string, unknown>)[k] ?? "").trim()
 
 export function NextStepSection(props: Props) {
   const tenant = props.tenant ?? getTenant()
@@ -102,7 +102,7 @@ function Section({ submission, viewer, tenant = getTenant(), people = [], now, f
   const labelFor = (k: string) => (k === "submitted" ? copy.nsTimelineSubmitted : k === "cleared" ? copy.nsTimelineCleared : getTrack(k as TrackId).label)
 
   const cf = cameFrom(sub)
-  const measure = [fdText(sub, "metricsSummary"), fdText(sub, "successMetrics")].find(Boolean) ?? ""
+  const measure = outcomeMeasureText(sub.formData, tenant)
   const boxes = [
     { title: copy.nsMeasuresTitle, body: measure || copy.nsMeasuresNone },
     // FIX-38: a To decide idea has no step yet, so no "Why" box.
