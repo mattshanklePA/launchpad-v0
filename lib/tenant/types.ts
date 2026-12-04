@@ -341,6 +341,21 @@ export type TenantCopy = {
   sentLoadFailed: string  // ES2 only: shown when the office decision time could not be read
   sentToastTitle: string  // ES2 only: toast title after a guided idea is sent; empty keeps the default
   profileSample: string  // ES2 only: note under the profile table heading
+  overlapIntro: string  // MOCK-4, ES2 only: sentence under the band on the overlap group; {offices} and {n} are spelled counts
+  overlapBandTitle: string  // MOCK-4, ES2 only: band title on the overlap group; {n} is a spelled count
+  overlapReadLabel: string  // MOCK-4, ES2 only: label of Plumb's panel on the overlap group
+  overlapReasonsTitle: string  // MOCK-4, ES2 only: section title for the three plain reasons
+  overlapReasonProblem: string  // MOCK-4, ES2 only: reason line label
+  overlapReasonUsers: string  // MOCK-4, ES2 only: reason line label
+  overlapReasonData: string  // MOCK-4, ES2 only: reason line label
+  overlapReasonAll: string  // MOCK-4, ES2 only: a reason every idea words the same way; {count} is a spelled count
+  overlapReasonNone: string  // MOCK-4, ES2 only: a reason no idea has text for
+  overlapChoiceTitle: string  // MOCK-4, ES2 only: title of the choice panel
+  overlapChoiceBody: string  // MOCK-4, ES2 only: line in the choice panel; {n} is a spelled count
+  overlapKeep: string  // MOCK-4, ES2 only: primary choice button
+  overlapLead: string  // MOCK-4, ES2 only: consolidate choice button
+  overlapCompare: string  // MOCK-4, ES2 only: opens the side-by-side text
+  profileAdd: string  // MOCK-4, ES2 only: after profileNone, where a program has no profile
   sentMissing: string  // shown if the saved record is not in the signed-in list
   // F9-2b (#372): "Something similar may already exist" in guided intake. Read only where `features.alreadyHave` is on (ES2); empty elsewhere.
   alreadyHaveTitle: string  // panel title

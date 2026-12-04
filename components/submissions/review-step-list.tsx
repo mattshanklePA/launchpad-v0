@@ -43,6 +43,7 @@ export function ReviewStepList({
   tenant,
   submission,
   status,
+  showSteps = true,
 }: {
   steps: ReviewStep[]
   currentStepKey: ReviewStepKey
@@ -50,6 +51,8 @@ export function ReviewStepList({
   tenant: TenantConfig
   submission: Submission
   status: SubmissionStatus
+  /** MOCK-4: false for a leader on the overlap group, who sees the submission without the review steps. */
+  showSteps?: boolean
 }) {
   const copy = tenantCopy(tenant)
   const [expanded, setExpanded] = useState(false)
@@ -82,7 +85,7 @@ export function ReviewStepList({
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <section aria-label={copy.stepYourReview} className="border border-[var(--ks-limestone-dark)] bg-white p-5">
+      {showSteps ? <section aria-label={copy.stepYourReview} className="border border-[var(--ks-limestone-dark)] bg-white p-5">
         <p className={LABEL}>{copy.stepYourReview}</p>
         <ol className="m-0 list-none p-0">
           {steps.map((step) => {
@@ -110,7 +113,7 @@ export function ReviewStepList({
             )
           })}
         </ol>
-      </section>
+      </section> : null}
 
       <section id="review-submission" aria-label={copy.stepSubmissionTitle} className="flex flex-col gap-2.5 border border-[var(--ks-limestone-dark)] bg-white p-5">
         <p className={LABEL}>{copy.stepSubmissionTitle}</p>

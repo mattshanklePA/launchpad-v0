@@ -18,6 +18,12 @@ import { getSession } from "@/lib/auth"
 import { getDashboardScope } from "@/lib/dashboard/scope"
 import { getTenant } from "@/lib/tenant"
 import { clusterDuplicates, getRationalization, overlapGroupName } from "@/lib/rationalization"
+import { buildReviewSteps } from "@/lib/reviewSteps"
+import { getBusinessUnit, getOffice, getStatus } from "@/lib/reviewWorkflow"
+import { recordPlaceShortLabel } from "@/components/dashboard/command-center-data"
+import { ReviewStepList } from "@/components/submissions/review-step-list"
+import { tenantCopy } from "@/lib/tenant/copy"
+import { ClusterReasons } from "@/components/clusters/cluster-reasons"
 import { ClusterHeader } from "@/components/clusters/cluster-header"
 import { PlumbClusterRecommendation } from "@/components/clusters/plumb-cluster-recommendation"
 import { ClusterSignals } from "@/components/clusters/cluster-signals"
@@ -72,11 +78,79 @@ function ClusterPageInner({ id }: { id: string }) {
   const groupName = members.length > 0 ? overlapGroupName(members, cluster.id) : ""
   const breadcrumb = groupName ? `Duplicate cluster: ${groupName}` : "Duplicate cluster"
 
-  const cockpit = !!getTenant().features.cockpitLook
+  const tenant = getTenant()
+  const cockpit = !!tenant.features.cockpitLook
 
   const reload = async () => {
     await refetchSubmissions()
     setSubmissions(getSubmissions())
+  }
+
+  if (cockpit) {
+    // MOCK-4: review step 1 for a reviewer; a leader (no office) gets the same layout without the review steps.
+    const session = getSession()
+    const reviewer = !!session?.businessUnit
+    const thisOne = members.find((m) => m.id === cluster.memberIds[0]) ?? members[0]
+    const copy = tenantCopy(tenant)
+    const steps = buildReviewSteps({
+      hasCluster: true,
+      clusterSettled: !!decision,
+      highImpactSettled: !!thisOne.formData.highImpact,
+      rmfEnabled: !!tenant.features.rmf,
+      rmfSettled: false,
+      governanceSettled: false,
+      dispositionSettled: false,
+    })
+    const step = steps.find((x) => x.key === "cluster")
+    const reviewEyebrow =
+      reviewer && step
+        ? `${copy.stepEyebrow} · ${recordPlaceShortLabel(getBusinessUnit(thisOne), getOffice(thisOne))} · ${copy.stepOf.replace("{n}", String(step.index)).replace("{m}", String(steps.length))}`
+        : undefined
+    const choice = (
+      <ClusterDecision cluster={cluster} members={members} decision={decision} leadId={currentLeadId} onDecided={reload}
+        // FIX-27 (ES2): the next group is one click away from the list.
+        onRecorded={() => router.push("/clusters")}
+        cockpit
+      />
+    )
+
+    return (
+      <DashboardShell
+        baseScope={getDashboardScope(getSession())}
+        hierarchy={{ bureaus: [] }}
+        selection={null}
+        onSelect={() => {}}
+        breadcrumb={breadcrumb}
+      >
+        <div className="flex flex-wrap items-start gap-6">
+          <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
+            <ClusterHeader cluster={cluster} members={members} decision={decision} cockpit reviewEyebrow={reviewEyebrow} />
+            <PlumbClusterRecommendation members={members} cockpit />
+            <ClusterReasons members={members} />
+            <ClusterProfiles members={members} currentSubmissionId={thisOne.id} hideSample />
+            {choice}
+            <ClusterMembers
+              members={members}
+              currentLeadId={currentLeadId}
+              decided={!!decision}
+              onSelectLead={setSelectedLeadId}
+              cockpit
+            />
+          </div>
+          <aside className="flex min-w-0 flex-[1_1_380px] flex-col gap-4">
+            <ReviewStepList
+              steps={steps}
+              currentStepKey="cluster"
+              onNavigateStep={() => router.push(`/submissions/${thisOne.id}`)}
+              tenant={tenant}
+              submission={thisOne}
+              status={getStatus(thisOne)}
+              showSteps={reviewer}
+            />
+          </aside>
+        </div>
+      </DashboardShell>
+    )
   }
 
   return (

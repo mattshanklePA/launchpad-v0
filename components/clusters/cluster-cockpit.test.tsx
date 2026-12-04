@@ -24,7 +24,7 @@ function member(id: string, title: string): Submission {
   }
 }
 const members = [member("m1", "First idea"), member("m2", "Second idea")]
-const cluster = { id: "m1", memberIds: ["m1", "m2"], maxSimilarity: 0.5 } as never
+const cluster = { id: "m1", memberIds: ["m1", "m2"], maxSimilarity: 0.5, bureaus: ["ita", "census"] } as never
 
 describe("overlap group", () => {
   it("ES2: members are a K5 table with today's fields and controls", () => {
@@ -48,7 +48,7 @@ describe("overlap group", () => {
     expect(Array.from(el.querySelectorAll("button")).some((b) => b.textContent === "Make lead")).toBe(false)
   })
 
-  it("ES2: band carries today's heading", () => {
+  it("ES2: band asks the question the screen answers", () => {
     process.env.NEXT_PUBLIC_TENANT = "es2"
     const el = render(
       <BandHost>
@@ -56,7 +56,7 @@ describe("overlap group", () => {
       </BandHost>,
     )
     expect(el.querySelectorAll('[data-cockpit="header-band"]').length).toBe(1)
-    expect(el.querySelector("h1")?.textContent).toBe("Two ideas, one problem")
+    expect(el.querySelector("h1")?.textContent).toBe("Is this one effort, or two?")
     // FIX-11: no match percentage on ES2.
     expect(el.querySelector('[data-band="eyebrow"]')?.textContent).not.toMatch(/MATCH/)
   })
