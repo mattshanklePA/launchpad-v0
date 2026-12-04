@@ -26,7 +26,7 @@ function sharedAffectedAreaLabel(members: Submission[], tenant: TenantConfig): s
 
 function shortDescription(members: Submission[], tenant: TenantConfig): string {
   const shared = sharedAffectedAreaLabel(members, tenant)
-  return shared ? `touch ${shared.toLowerCase()}` : "were flagged as the same effort by the duplicate detector"
+  return shared ? `touch ${shared.toLowerCase()}` : tenantCopy(tenant).clusterIntroFlagged
 }
 
 export function ClusterHeader({

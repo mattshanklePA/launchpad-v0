@@ -9,7 +9,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { useParams } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import { RequireAuth } from "@/components/auth/require-auth"
 import { DashboardShell } from "@/components/dashboard/dashboard-shell"
 import { useDataProvider } from "@/components/data-provider"
@@ -49,6 +49,7 @@ function ClusterNotFound({ breadcrumb }: { breadcrumb: string }) {
 
 function ClusterPageInner({ id }: { id: string }) {
   const { loaded, refetchSubmissions } = useDataProvider()
+  const router = useRouter()
   const [submissions, setSubmissions] = useState<Submission[]>([])
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null)
 
@@ -104,7 +105,10 @@ function ClusterPageInner({ id }: { id: string }) {
           cockpit={cockpit}
         />
 
-        <ClusterDecision cluster={cluster} members={members} decision={decision} leadId={currentLeadId} onDecided={reload} />
+        <ClusterDecision cluster={cluster} members={members} decision={decision} leadId={currentLeadId} onDecided={reload}
+          // FIX-27 (ES2): the next group is one click away from the list.
+          onRecorded={cockpit ? () => router.push("/clusters") : undefined}
+        />
       </div>
     </DashboardShell>
   )

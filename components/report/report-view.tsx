@@ -15,6 +15,9 @@ import type { TenantConfig } from "@/lib/tenant"
 import type { ReportResponse } from "@/lib/portfolioReportApi"
 import { riskTopReasonLine, officeShortCode, type PortfolioIdea, type OfficeRow } from "@/lib/portfolioReport"
 import { OverlapGroups } from "./overlap-groups"
+import { Dialog, DialogTrigger } from "@/components/ui/dialog"
+import { DrilldownDialogContent } from "@/components/dashboard/kpi-card"
+import type { DuplicateClusterDrilldownItem } from "@/lib/dashboard/drilldown"
 import { boardHrefFor } from "@/lib/investmentBoard"
 import { formatKeystoneDate } from "@/lib/dateFormat"
 import { formatDays } from "@/lib/timeToDecision"
@@ -128,22 +131,29 @@ export function ReportView({
     [report.ideas, filters],
   )
 
+  // FIX-27 (ES2): filtered to overlapping ideas, rows sit under their group, not their office.
+  const reviewGroups = !!copy.reportOverlapReview
+  const byGroup = reviewGroups && filters.overlap
+  const overlapList = overlap.list
+
   const groups = useMemo(() => {
-    const order = report.offices.rows.map((r) => r.label)
+    const order = byGroup ? overlapList.map((g) => g.id) : report.offices.rows.map((r) => r.label)
+    const names0 = new Map<string, string>(byGroup ? overlapList.map((g) => [g.id, g.title]) : [])
+    const keyOf = (i: PortfolioIdea) => (byGroup ? (overlapList.find((g) => g.memberIds.includes(i.id))?.id ?? i.office) : i.office)
     const sorted = sortIdeas(filtered, sort)
-    const byOffice = new Map<string, PortfolioIdea[]>()
-    for (const i of sorted) byOffice.set(i.office, [...(byOffice.get(i.office) ?? []), i])
-    const names = [...order.filter((n) => byOffice.has(n)), ...[...byOffice.keys()].filter((n) => !order.includes(n))]
+    const byKey = new Map<string, PortfolioIdea[]>()
+    for (const i of sorted) byKey.set(keyOf(i), [...(byKey.get(keyOf(i)) ?? []), i])
+    const keys = [...order.filter((n) => byKey.has(n)), ...[...byKey.keys()].filter((n) => !order.includes(n))]
     let left = showAll ? Infinity : FIRST_ROWS
-    return names
-      .map((name) => {
-        const all = byOffice.get(name)!
+    return keys
+      .map((key) => {
+        const all = byKey.get(key)!
         const rows = all.slice(0, Math.max(0, left))
         left -= rows.length
-        return { name, all, rows }
+        return { key, name: names0.get(key) ?? key, groupId: names0.has(key) ? key : undefined, all, rows }
       })
       .filter((g) => g.rows.length > 0)
-  }, [filtered, sort, showAll, report.offices.rows])
+  }, [filtered, sort, showAll, report.offices.rows, byGroup, overlapList])
 
   const sortLabel: Record<SortKey, string> = {
     idea: copy.reportColIdea.toLowerCase(),
@@ -181,6 +191,16 @@ export function ReportView({
   const topReasonLine = riskTopReasonLine(copy, risk)
   // FIX-25: ES2 only. An empty key keeps the panel as it was.
   const overlapSummary = !!copy.reportOverlapSeeGroups
+  // FIX-27: the same list My work opens, built from the report's own groups.
+  const groupEntries: DuplicateClusterDrilldownItem[] = overlap.list.map((g) => ({
+    id: g.id,
+    title: g.title,
+    bureau: g.offices.join(","),
+    bureauLabel: g.offices.map(officeShortCode).join(" / "),
+    stage: g.stage,
+    cardField: g.waiting ? copy.pendingClusterField : "Decided",
+    memberIds: g.memberIds,
+  }))
   const anyFilter = JSON.stringify(filters) !== JSON.stringify(NO_FILTERS)
 
   return (
@@ -305,9 +325,27 @@ export function ReportView({
                   ))}
                 </ul>
                 )}
-                <a href="#report-ideas" onClick={jump({ overlap: true })} className={`w-fit text-sm ${LINK}`}>
-                  {copy.reportOverlapLink}
-                </a>
+                {reviewGroups ? (
+                  // FIX-27: the last link opens the groups, not a filtered list.
+                  overlap.list.length === 1 ? (
+                    <Link href={overlap.list[0].href} className={`w-fit text-sm ${LINK}`}>
+                      {copy.reportOverlapReviewOne}
+                    </Link>
+                  ) : (
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <button type="button" aria-haspopup="dialog" className={`w-fit text-sm ${LINK}`}>
+                          {copy.reportOverlapReview.replace("{n}", String(overlap.list.length))}
+                        </button>
+                      </DialogTrigger>
+                      <DrilldownDialogContent label={copy.duplicatesLabel} items={groupEntries} id="duplicates" />
+                    </Dialog>
+                  )
+                ) : (
+                  <a href="#report-ideas" onClick={jump({ overlap: true })} className={`w-fit text-sm ${LINK}`}>
+                    {copy.reportOverlapLink}
+                  </a>
+                )}
               </div>
             ) : undefined
           }
@@ -525,10 +563,10 @@ export function ReportView({
               </tr>
             </thead>
             {groups.map((g) => (
-              <tbody key={g.name} data-report-group={g.name}>
+              <tbody key={g.key} data-report-group={g.name} data-overlap-group={g.groupId}>
                 <tr>
                   <th scope="rowgroup" colSpan={6} className="border-b border-[var(--ks-limestone-dark)] bg-[var(--ks-limestone)] px-4 py-3 text-left">
-                    <span className="block font-[family-name:var(--font-head)] text-base font-bold text-[var(--ks-ink-900)]">{g.name}</span>
+                    <span data-group-name className="block font-[family-name:var(--font-head)] text-base font-bold text-[var(--ks-ink-900)]">{g.name}</span>
                     <span className="block text-xs font-normal text-[var(--ks-ink-700)]">
                       {fill(copy.reportGroupSummary, {
                         ideas: count(g.all.length, "idea", "ideas"),
@@ -536,6 +574,11 @@ export function ReportView({
                         decided: g.all.filter((i) => i.decided).length,
                       })}
                     </span>
+                    {g.groupId ? (
+                      <Link href={overlapList.find((o) => o.id === g.groupId)!.href} className={`mt-1 inline-block text-sm ${LINK}`}>
+                        {copy.reportGroupReview}
+                      </Link>
+                    ) : null}
                   </th>
                 </tr>
                 {g.rows.map((i) => (

@@ -11,9 +11,10 @@ import { initialFormData, type FormData } from "@/lib/steps"
 import type { Submission } from "@/lib/submissions"
 
 let paramsId = "m1"
+const push = vi.fn()
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: paramsId }),
-  useRouter: () => ({ push: () => {}, replace: () => {} }),
+  useRouter: () => ({ push: (...a: unknown[]) => push(...a), replace: () => {} }),
   usePathname: () => "/clusters/m1",
 }))
 
@@ -91,6 +92,7 @@ function member(
 beforeEach(() => {
   process.env.NEXT_PUBLIC_TENANT = "doc"
   paramsId = "m1"
+  push.mockClear()
   patchSubmissionFormData.mockClear()
   assessCluster.mockReset()
   assessCluster.mockResolvedValue({
@@ -249,5 +251,46 @@ describe("/clusters/[id]", () => {
     expect(el.querySelectorAll("tbody tr")).toBeTruthy()
     expect(el.querySelectorAll("[data-profile-scroll] thead th")).toHaveLength(3)
     expect(text).not.toContain("this one")
+  })
+})
+
+// FIX-27: the group screen in ES2 words, and a decision returns to the groups list.
+describe("/clusters/[id] FIX-27 (ES2)", () => {
+  const es2Group = () => {
+    process.env.NEXT_PUBLIC_TENANT = "es2"
+    submissions = es2SeedSubmissions.filter((x) => x.id.includes("supplier") || x.id.includes("vendor-past"))
+    paramsId = clusterDuplicates(submissions).find((c) => c.memberIds.some((id) => id.includes("supplier")))!.id
+  }
+  it("the table header is Idea and the intro does not say duplicate detector", async () => {
+    es2Group()
+    const el = await flush(render(<ClusterPage />))
+    const heads = [...el.querySelectorAll("th")].map((h) => h.textContent)
+    expect(heads).toContain("Idea")
+    expect(heads).not.toContain("Use case")
+    const intro = el.querySelector('[data-cockpit="cluster-explanation"]')!.textContent!
+    expect(intro).not.toContain("duplicate detector")
+    expect(intro).toContain("were flagged as the same effort when they were sent.")
+  })
+  it("Keep separate and link returns to the groups list", async () => {
+    es2Group()
+    const el = await flush(render(<ClusterPage />))
+    const keep = [...el.querySelectorAll("button")].find((b) => b.textContent === "Keep separate and link")!
+    await act(async () => {
+      keep.click()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    expect(push).toHaveBeenCalledWith("/clusters")
+  })
+  it("doc stays on the page after a decision, and keeps its words", async () => {
+    const el = await flush(render(<ClusterPage />))
+    expect(el.textContent).toContain("were flagged as the same effort by the duplicate detector")
+    const keep = [...el.querySelectorAll("button")].find((b) => b.textContent === "Keep separate and link")!
+    await act(async () => {
+      keep.click()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    expect(push).not.toHaveBeenCalled()
   })
 })

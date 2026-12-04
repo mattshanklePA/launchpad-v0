@@ -23,6 +23,7 @@ export function ClusterDecision({
   decision,
   leadId,
   onDecided,
+  onRecorded,
 }: {
   cluster: RationalizationCluster
   members: Submission[]
@@ -30,6 +31,8 @@ export function ClusterDecision({
   /** The tentative (pre-decision) or recorded (post-decision) lead's submission id. */
   leadId: string
   onDecided: () => void | Promise<void>
+  /** FIX-27 (ES2): runs after a keep-separate or consolidate is recorded (not after an undo). */
+  onRecorded?: () => void
 }) {
   const { toast } = useToast()
   const [busy, setBusy] = useState(false)
@@ -53,6 +56,7 @@ export function ClusterDecision({
         title: nextDecision === "consolidated" ? "Consolidated into lead" : "Kept separate and linked",
         description: tenantCopy(getTenant()).decisionClearsHold.replace("{count}", String(count)),
       })
+      onRecorded?.()
     } catch (error) {
       toast({
         variant: "destructive",

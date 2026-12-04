@@ -150,6 +150,11 @@ export const DEFAULT_COPY: TenantCopy = {
   reportOverlapSeeGroupsOne: "",
   reportOverlapGroupIdeas: "",
   reportOverlapPopoverLabel: "",
+  reportOverlapReview: "", // FIX-27: ES2 only
+  reportOverlapReviewOne: "",
+  reportGroupReview: "",
+  clusterColIdea: "Use case",
+  clusterIntroFlagged: "were flagged as the same effort by the duplicate detector",
   reportDataCheckLabel: "Data check:",
   reportDataCheckComplete: "{count} of {total} ideas have an office and a risk level",
   reportDataCheckNoMeasure: "{count} ideas have no way to measure success yet",

@@ -72,6 +72,10 @@ export type OverlapGroupRow = {
   ideas: number
   /** Still waiting on a combine or keep-separate decision. */
   waiting: boolean
+  /** Every idea id in the group (FIX-27: the idea table groups under it). */
+  memberIds: string[]
+  /** The stage of the group's first idea, as the My work list shows it. */
+  stage: string
   href: string
 }
 
@@ -355,6 +359,8 @@ export function buildPortfolioReport(
         title: overlapGroupName(members, c.id),
         offices: groupOffices(c).map(officeName),
         ideas: c.memberIds.length,
+        memberIds: members.map((m) => m.id),
+        stage: statusLabel(getStatus(byId.get(c.memberIds[0])!)),
         waiting: members.some((m) => !isDecided(m) && isRationalizationPending(m, [c])),
         href: clusterHref(c.id),
       }
