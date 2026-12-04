@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client"
 import { ReviewProcess, type ReviewProcessProps } from "./review-process"
 import { ReviewStepList } from "./review-step-list"
 import { es2 } from "@/lib/tenant/es2"
+import { tenantCopy } from "@/lib/tenant/copy"
 import { doc } from "@/lib/tenant/doc"
 import { dow } from "@/lib/tenant/dow"
 import { uspto } from "@/lib/tenant/uspto"
@@ -122,7 +123,6 @@ describe("ES2 review step screen: the frame", () => {
   it("overlap step: keeps its own decision controls inside the frame", () => {
     const cluster = { memberIds: ["a", "b"], bureaus: ["x", "y"], maxSimilarity: 0.9 } as never
     const el = render(<ReviewProcess {...props(es2, "cluster", { steps: steps(true), cluster, clusterAllMembers: [submission, submission] })} />)
-    expect(el.textContent).toContain("Are these one effort?")
     expect(el.textContent).toContain("Your answer")
     expect(el.textContent).toContain("PLUMB ADVICE")
   })
@@ -155,7 +155,9 @@ describe("ES2 review step screen: the frame", () => {
     ]
     for (const [key, title] of titles) {
       const el = render(<ReviewProcess {...props(es2, key)} />)
-      expect(el.querySelector('[data-cockpit="section-title"]')!.textContent).toBe(title)
+      // MOCK-3: the question is the band's title now, so the step's body does not repeat it.
+      expect(Array.from(el.querySelectorAll('[data-cockpit="section-title"]')).map((t) => t.textContent)).not.toContain(title)
+      expect(tenantCopy(es2)[{ high_impact: "stepTitleHighImpact", rmf: "stepTitleRmf", governance: "stepTitleFields", disposition: "stepTitleDecide" }[key as "rmf"] as "stepTitleRmf"]).toBe(title)
     }
   })
 
@@ -370,7 +372,7 @@ describe("ES2 review step screen: one step list", () => {
   it("gives each step a word as well as a mark, and marks the current one", () => {
     const el = render2(false, "rmf")
     const items = Array.from(el.querySelectorAll("ol li button"))
-    expect(items.map((b) => b.textContent)).toEqual(["High impactTo do", "Risk frameworkCurrent", "Inventory fieldsTo do", "DecisionTo do"])
+    expect(items.map((b) => b.textContent)).toEqual(["Is this high impact?To do", "Does the risk profile hold?Current", "Are the inventory fields right?To do", "DecideTo do"])
     expect(items[1].getAttribute("aria-current")).toBe("step")
     expect(el.textContent).not.toMatch(/Step \d+ of \d+/)
   })

@@ -237,7 +237,8 @@ describe("cockpit look sweep: roll-up, admin, cluster, record (NL-11)", () => {
         />
         <DecisionBlock
           title="Decision"
-          facts={[{ label: "Decision", value: "Approved", tag: true, tone: "healthy" }]}
+          decision="approved"
+          facts={[{ role: "decision", label: "Decision", value: "Approved", tag: true, tone: "healthy" }, { role: "lock", label: "Record", value: "Locked", tag: true, tone: "neutral" }]}
         />
       </>,
     )

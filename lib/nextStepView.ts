@@ -40,6 +40,33 @@ export function timelineOf(s: Submission): TimelineEntry[] {
   return out
 }
 
+export type TimelineStamp = { from: string | null; to: string | null }
+
+/** MOCK-3: when each entry of `timelineOf` began and ended (ISO times), in the same order. Null where the idea has no such time. */
+export function timelineStamps(s: Submission): TimelineStamp[] {
+  const entries = timelineOf(s)
+  if (entries.length === 0) return []
+  const ns = readNextStep(s)
+  const starts: string[] = []
+  let last: TrackId | null = null
+  for (const h of ns?.history ?? []) {
+    if (h.reason === "Suggested" || h.from === h.to) continue
+    if (last !== h.to) { starts.push(h.at); last = h.to }
+  }
+  const tracks = entries.filter((e) => e.key !== "submitted" && e.key !== "cleared" && e.state !== "next")
+  // A current track with no history line starts when the next step was set.
+  while (starts.length < tracks.length) starts.push(ns?.decidedAt ?? "")
+  const tracksOnly = tracks.map((_, i) => starts[i] || null)
+  let t = 0
+  return entries.map((e) => {
+    if (e.key === "submitted") return { from: s.submittedAt ?? null, to: null }
+    if (e.key === "cleared") return { from: getDecidedAt(s) ?? null, to: null }
+    if (e.state === "next") return { from: null, to: null }
+    const i = t++
+    return { from: tracksOnly[i], to: tracksOnly[i + 1] ?? null }
+  })
+}
+
 export const canChoose = (role: string): boolean => role === "admin"
 
 export function canUpdate(s: Submission, viewer: { role: string; email?: string }): boolean {

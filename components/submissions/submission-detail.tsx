@@ -647,15 +647,28 @@ export function SubmissionDetail({ id }: { id: string }) {
     { label: "Owner", value: getAssigneeName(sub) || fd.submitterName || "Anonymous" },
     { label: "Submitted", value: formatKeystoneDate(sub.submittedAt) },
   ]
+  // MOCK-3 (#440): a reviewer in the ES2 step screen reads "REVIEW · place · STEP n OF m" in the band, with the step's question as the title.
+  const stepScreen = cockpit && isReviewer && !decided && reviewerDecidesEnabled(tenant)
+  const stepCopy = tenantCopy(tenant)
+  const stepQuestions: Record<ReviewStepKey, string> = {
+    cluster: stepCopy.stepTitleCluster,
+    high_impact: stepCopy.stepTitleHighImpact,
+    rmf: stepCopy.stepTitleRmf,
+    governance: stepCopy.stepTitleFields,
+    disposition: stepCopy.stepTitleDecide,
+  }
+  const currentStep = reviewSteps.find((st) => st.key === currentReviewStepKey) ?? reviewSteps[0]
+  const riskOnlyFacts = keyFacts.filter((f) => f.label === stepCopy.recordFactRiskLevel || f.label === stepCopy.recordFactRiskReview)
   const cockpitBand = cockpit ? (
     <>
       <RecordBandContent
         placeLabel={recordPlaceShortLabel(getBusinessUnit(sub), getOffice(sub))}
         status={status}
-        title={fd.useCaseTitle || "Untitled idea"}
+        title={stepScreen && currentStep ? stepQuestions[currentStep.key] : fd.useCaseTitle || "Untitled idea"}
         justSubmitted={isJustSubmitted(sub.submittedAt)}
+        step={stepScreen && currentStep ? { label: stepCopy.stepEyebrow, of: stepCopy.stepOf.replace("{n}", String(currentStep.index)).replace("{m}", String(reviewSteps.length)) } : undefined}
       />
-      <KeyFacts facts={keyFacts} />
+      <KeyFacts facts={stepScreen ? riskOnlyFacts : keyFacts} />
     </>
   ) : null
 
@@ -686,7 +699,7 @@ export function SubmissionDetail({ id }: { id: string }) {
         statusLabel={copy.decisionEyebrow}
         title={fd.useCaseTitle || "Untitled idea"}
       />
-      <DecisionBlock title={copy.decisionBlockTitle} facts={decidedFacts} />
+      <DecisionBlock title={copy.decisionBlockTitle} decision={decision!} facts={decidedFacts} />
     </>
   ) : null
 
@@ -723,7 +736,7 @@ export function SubmissionDetail({ id }: { id: string }) {
 
   return (
     <div className="flex flex-col items-stretch gap-[18px] lg:flex-row lg:items-start">
-      <div className={cn(PRIMARY_COLUMN_CLASS, "min-w-0 flex-1 space-y-[18px]")}>
+      <div className={cn(stepScreen ? "" : PRIMARY_COLUMN_CLASS, "min-w-0 flex-1 space-y-[18px]")}>
         <Link href="/home" className="text-sm text-uspto-blue-primary hover:underline"><ArrowLeft className="w-4 h-4 inline mr-1" />Back</Link>
 
         {cockpit && !decided ? cockpitBand : null}
@@ -854,9 +867,9 @@ export function SubmissionDetail({ id }: { id: string }) {
         <Tabs value={tab} onValueChange={changeTab}>
           <TabsList className={cockpit && !decided ? COCKPIT_TABS_LIST_CLASS : TABS_LIST_CLASS}>
             <TabsTrigger value="decision" className={cockpit && !decided ? COCKPIT_TAB_TRIGGER_CLASS : TAB_TRIGGER_CLASS}>{decided ? "The decision" : "Review"}</TabsTrigger>
-            <TabsTrigger value="governance" className={cockpit && !decided ? COCKPIT_TAB_TRIGGER_CLASS : TAB_TRIGGER_CLASS}>Governance record</TabsTrigger>
+            <TabsTrigger value="governance" className={cockpit && !decided ? COCKPIT_TAB_TRIGGER_CLASS : TAB_TRIGGER_CLASS}>{cockpit && decided ? copy.tabRecordDecided : "Governance record"}</TabsTrigger>
             <TabsTrigger value="conversation" className={cockpit && !decided ? COCKPIT_TAB_TRIGGER_CLASS : TAB_TRIGGER_CLASS}>
-              Conversation <span className="ml-1 font-mono text-[11px] text-muted-foreground">({conversationComments.length})</span>
+              {cockpit && decided ? "Conversation" : <>Conversation <span className="ml-1 font-mono text-[11px] text-muted-foreground">({conversationComments.length})</span></>}
             </TabsTrigger>
           </TabsList>
 
@@ -877,9 +890,10 @@ export function SubmissionDetail({ id }: { id: string }) {
                 assist={assist}
                 assistSavedAt={assistSavedAt}
                 onProduceRead={produceRead}
-                comments={comments}
+                comments={cockpit ? conversationComments : comments}
                 submitterFirstName={(fd.submitterName || "the submitter").split(" ")[0]}
                 onSeeAllConversation={() => changeTab("conversation")}
+                cockpit={cockpit}
               />
             ) : (
               // Undecided ("in review") records keep today's whole page —
@@ -1402,7 +1416,7 @@ export function SubmissionDetail({ id }: { id: string }) {
         )}
       </div>
 
-      <div className="w-full shrink-0 lg:w-[300px]">
+      <div className={cn("w-full shrink-0", stepScreen ? "lg:w-[380px]" : "lg:w-[300px]")}>
         {isReviewer && !decided && reviewerDecidesEnabled(tenant) ? (
           <ReviewStepList
             steps={reviewSteps}
