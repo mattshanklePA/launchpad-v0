@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Idea record with next step</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo:wght@500;700;900&amp;family=Hanken+Grotesk:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0;background:#f4f2ec}
+a{color:#0086ca}a:hover{color:#006ba1}
+</style>
+</helmet>
+<div style="font-family:'Hanken Grotesk',sans-serif;color:#2a333c;background:#f4f2ec;min-height:100vh">
+  <header style="background:#1e252c;color:#f4f2ec;display:flex;flex-wrap:wrap;align-items:center;gap:32px;padding:14px 32px">
+    <div style="display:flex;align-items:center;gap:10px;font-family:Chivo,sans-serif;font-weight:700;font-size:18px"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h10l-2 14H7z" fill="#c77d3a"></path><path d="M5 3h10l-.6 4H5.6z" fill="#dca061"></path></svg>Keystone</div>
+    <nav aria-label="Main" style="display:flex;flex-wrap:wrap;gap:24px;font-size:14px">
+      <a href="WaysIn.dc.html" style="color:#d6cebe;text-decoration:none">My work</a>
+      <a href="#" style="color:#ffffff;text-decoration:none;font-weight:600;border-bottom:2px solid #c77d3a;padding-bottom:2px">Ideas</a>
+      <a href="Main.dc.html" style="color:#d6cebe;text-decoration:none">Decision Center</a>
+      <a href="Status.dc.html" style="color:#d6cebe;text-decoration:none">Portfolio report</a>
+    </nav>
+    <span style="margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:#97a0a9">SAMPLE DATA</span>
+  </header>
+  <section style="background:#2a333c;color:#f4f2ec;padding:24px 32px">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:#dca061">FINANCE · USE CASE · CLEARED</div>
+    <h1 style="font-family:Chivo,sans-serif;font-weight:900;font-size:30px;margin:6px 0 4px">Payment holds triage</h1>
+    <p style="margin:0;color:#d6cebe;font-size:15px">Sorts payments on hold by likely cause so a technician starts with the right fix.</p>
+  </section>
+  <main style="max-width:1440px;margin:0 auto;padding:24px 32px 40px;box-sizing:border-box;display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+    <section aria-label="Next step" style="flex:1 1 100%;background:#ffffff;border:1px solid #e7e1d6;border-top:3px solid #0086ca;border-radius:8px;padding:20px">
+      <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+        <div style="flex:1 1 220px">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:#6c7680">NEXT STEP</div>
+          <div style="font-family:Chivo,sans-serif;font-weight:900;font-size:26px;margin-top:4px">Pilot</div>
+          <div style="font-size:13px;color:#4a545e">Day 40 of 90 · set by K. Brandt, 23 Oct</div>
+        </div>
+        <div style="flex:1 1 160px"><div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:#6c7680">HEALTH</div><div style="margin-top:8px"><span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.06em;padding:3px 8px;border-radius:3px;color:#fff;background:#2e9e7b">ON TRACK</span></div></div>
+        <div style="flex:1 1 180px"><div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:#6c7680">OWNER</div><div style="margin-top:6px;font-size:15px">D. Okafor, Finance</div></div>
+        <div style="flex:1 1 220px"><div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:#6c7680">NEXT MILESTONE</div><div style="margin-top:6px;font-size:15px">Mid-pilot review · 19 Dec</div></div>
+        <div style="flex:0 0 auto;display:flex;gap:10px;flex-wrap:wrap">
+          <a href="NextStep.dc.html" style="background:#0086ca;color:#fff;text-decoration:none;padding:10px 16px;border-radius:5px;font-weight:600;font-size:14px">Change next step</a>
+          <a href="#" style="border:1px solid #d6cebe;color:#2a333c;text-decoration:none;padding:10px 16px;border-radius:5px;font-size:14px">Update a step</a>
+        </div>
+      </div>
+      <ol aria-label="Timeline" style="list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0">
+        <sc-for list="{{steps}}" as="s" hint-placeholder-count="6">
+          <li style="border-top:4px solid {{s.c}};padding-top:8px;padding-right:8px">
+            <div style="font-weight:600;font-size:13px;color:{{s.tc}}">{{s.name}}</div>
+            <div style="font-size:12px;color:#6c7680">{{s.when}}</div>
+          </li>
+        </sc-for>
+      </ol>
+      <div style="margin-top:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+        <div style="background:#f4f2ec;border-radius:5px;padding:10px 12px;font-size:13px"><strong>Success measures</strong><br>Holds cleared in 5 days, up from 11 · Technician time per hold down 30%</div>
+        <div style="background:#f4f2ec;border-radius:5px;padding:10px 12px;font-size:13px"><strong>Why a pilot</strong><br>High risk: touches payments to vendors. Pilot before fielding.</div>
+        <div style="background:#f4f2ec;border-radius:5px;padding:10px 12px;font-size:13px"><strong>Came from</strong><br>Buy, through Tradewinds, awarded 21 Oct</div>
+      </div>
+    </section>
+    <section style="flex:2 1 560px;min-width:0;background:#fff;border:1px solid #e7e1d6;border-radius:8px;padding:20px">
+      <h2 style="font-family:Chivo,sans-serif;font-size:17px;margin:0 0 10px">The review record</h2>
+      <p style="margin:0;font-size:14px;color:#4a545e;line-height:1.5">Unchanged from today: risk level and reason, the review steps with who and when, the inventory fields, and the decided record. Cleared 12 Sep by reviewer M. Ortiz.</p>
+    </section>
+    <section style="flex:1 1 360px;min-width:0;background:#fff;border:1px solid #e7e1d6;border-radius:8px;padding:20px">
+      <h2 style="font-family:Chivo,sans-serif;font-size:17px;margin:0 0 10px">Next step history</h2>
+      <ul style="list-style:none;margin:0;padding:0;font-size:13px;color:#4a545e;line-height:1.5">
+        <li style="border-top:1px solid #e7e1d6;padding:8px 0"><strong>23 Oct</strong> · Buy to Pilot · K. Brandt · "Award made; prove it on Q1 holds."</li>
+        <li style="border-top:1px solid #e7e1d6;padding:8px 0"><strong>4 Oct</strong> · Vendor demos to Buy · K. Brandt · "Two of three demos met the bar."</li>
+        <li style="border-top:1px solid #e7e1d6;padding:8px 0"><strong>13 Sep</strong> · To decide to Vendor demos · K. Brandt</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+const done='#2a333c', now='#0086ca', next='#d6cebe';
+const s=(name,when,c)=>({name,when,c,tc:c===next?'#6c7680':'#2a333c'});
+return { steps:[s('Submitted','2 Sep',done),s('Cleared','12 Sep',done),s('Vendor demos','13 Sep to 4 Oct',done),s('Buy','4 to 23 Oct',done),s('Pilot','23 Oct to 21 Jan',now),s('Fielded','Leader decides',next)] };
+}
+}
+</script>
+</body>
+</html>
