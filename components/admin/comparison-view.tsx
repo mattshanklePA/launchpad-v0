@@ -199,7 +199,11 @@ export function ComparisonView({ submissions, onClose, Heading = "h2", leadRows 
         {table ? (
           <>
             <div className={`overflow-x-auto ${box}`}>
-              <table className="w-full min-w-[980px] border-collapse text-sm">
+              <table className="w-full min-w-[980px] table-fixed border-collapse text-sm">
+                <colgroup>
+                  <col style={{ width: "220px" }} />
+                  {submissions.map((s) => <col key={s.id} />)}
+                </colgroup>
                 <thead>
                   <tr className="bg-[var(--ks-limestone)]">
                     <th scope="col" className="w-[220px] px-4 py-3.5 text-left font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--ks-ink-500)]">{table.corner}</th>

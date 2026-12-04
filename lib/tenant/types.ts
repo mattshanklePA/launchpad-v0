@@ -639,6 +639,13 @@ export type TenantCopy = {
   ibCmpCorner: string
   ibCmpCleared: string
   ibCmpRowRisk: string
+  ibCmpRiskUnknown: string
+  ibCmpRiskHighSource: string
+  ibCmpRiskHighSourceUnknown: string
+  ibCmpRiskHighNoReview: string
+  ibCmpRiskMediumDecision: string
+  ibCmpRiskMediumData: string
+  ibCmpRiskLow: string
   ibCmpRowHighImpact: string
   ibCmpYes: string
   ibCmpNo: string

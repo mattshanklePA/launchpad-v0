@@ -7,8 +7,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import { DecisionCenter, fmt } from "@/components/admin/decision-center"
-import { COMPARE_ROWS } from "@/components/admin/comparison-view"
+import { DecisionCenter, fmt, prettyEnum } from "@/components/admin/decision-center"
 import { computeRiskProfile } from "@/lib/riskProfile"
 import { determineHighImpact } from "@/lib/highImpactDetermination"
 import { SquareTag, useCockpitBand, type SquareTagTone } from "@/components/cockpit"
@@ -400,15 +399,28 @@ function CompareTab({ ideas, clock, viewer, tenant, people, copy, fetchAdvice, s
     },
     { label: copy.ibRowAdvice, render: (s: Submission) => <AdviceCell id={s.id} fetchAdvice={fetchAdvice} copy={copy} /> },
   ]
-  const pick = (label: string) => COMPARE_ROWS.find((r) => r.label === label)!
+  // FIX-30: ES2 value rows: regular grey text, and "Not given" where empty (never a long dash).
+  const plain = (label: string, value: (s: Submission) => string | undefined) => ({
+    label,
+    render: (s: Submission) => { const v = prettyEnum(value(s)); return <span>{v === "—" ? NOT_GIVEN : v}</span> },
+  })
+  const riskReason = (s: Submission): string => {
+    const f = s.formData
+    const r = computeRiskProfile(f)
+    if (r.level === "unknown") return copy.ibCmpRiskUnknown
+    if (f.aiModelSourcing === "foreign") return copy.ibCmpRiskHighSource
+    if (f.aiModelSourcing === "unknown") return copy.ibCmpRiskHighSourceUnknown
+    if (r.level === "high") return copy.ibCmpRiskHighNoReview
+    if (r.level === "medium") return f.aiDecisionalImpact === "yes" ? copy.ibCmpRiskMediumDecision : copy.ibCmpRiskMediumData
+    return copy.ibCmpRiskLow
+  }
   const rows = [
     ...leadRows,
-    {
-      label: copy.ibCmpRowRisk,
-      render: (s: Submission) => { const r = computeRiskProfile(s.formData); return <span>{riskPillLabel(r.level)}. {r.rationale}</span> },
-    },
+    { label: copy.ibCmpRowRisk, render: (s: Submission) => <span>{riskReason(s)}</span> },
     { label: copy.ibCmpRowHighImpact, render: (s: Submission) => <span>{determineHighImpact(s.formData, tenant).recommendation === "yes" ? copy.ibCmpYes : copy.ibCmpNo}</span> },
-    pick("Users"), pick("Time saved"), pick("Cost saved"),
+    plain("Users", (s) => s.formData.impactedUsersCount),
+    plain("Time saved", (s) => s.formData.userTimeSavings),
+    plain("Cost saved", (s) => s.formData.costSavings),
     {
       label: copy.ibCmpRowPriority,
       render: (s: Submission) => <span>{s.formData.alignmentSummary || s.formData.relevantOkrs ? fmt(s.formData.alignmentSummary || s.formData.relevantOkrs) : copy.portfolioNoPriority}</span>,

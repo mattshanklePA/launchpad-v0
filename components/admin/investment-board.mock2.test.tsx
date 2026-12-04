@@ -90,6 +90,70 @@ describe("MOCK-2 Compare and decide", () => {
   })
 })
 
+// FIX-30 (#449): four differences left from the mock, ES2 only.
+describe("FIX-30 Compare and decide, ES2", () => {
+  const rowCells = (el: Element, label: string) => {
+    const tr = Array.from(el.querySelectorAll("table tbody tr")).find((r) => r.querySelector("th")?.textContent === label)!
+    return Array.from(tr.querySelectorAll("td"))
+  }
+  it("writes the risk reason in plain words: no PII, no decisional, no abbreviations, no model maker", async () => {
+    const el = await compare()
+    for (const td of rowCells(el, "Risk level and reason")) {
+      expect(td.textContent).not.toMatch(/PII|decisional|American|open-source|Med\b/i)
+      expect(td.textContent!.length).toBeGreaterThan(10)
+    }
+  })
+  it("reads 'Low. No personal data, no decision about a person, and a person reviews every output.' for a clean profile", async () => {
+    process.env.NEXT_PUBLIC_TENANT = "es2"
+    const clean = { ...list[0], formData: { ...list[0].formData, involvesSensitiveData: "no", aiDecisionalImpact: "no", aiModelSourcing: "american", aiHumanReview: "yes" } } as unknown as Submission
+    const el = render(<BandHost><InvestmentBoard submissions={[clean, list[1]]} viewer={viewer} now={NOW} fetchAdvice={advice} /></BandHost>)
+    click(Array.from(el.querySelectorAll('[role="tab"]')).find((t) => t.textContent === "Compare and decide")!)
+    for (const s of [clean, list[1]]) click(el.querySelector(`[aria-label="Compare ${s.formData.useCaseTitle}"]`)!)
+    click(Array.from(el.querySelectorAll("button")).find((b) => b.textContent === "Compare selected")!)
+    await flush()
+    expect(rowCells(el, "Risk level and reason")[0].textContent).toBe("Low. No personal data, no decision about a person, and a person reviews every output.")
+  })
+  it("prints 'Not given' and no long dash when time saved or cost saved is empty", async () => {
+    process.env.NEXT_PUBLIC_TENANT = "es2"
+    const bare = { ...list[0], formData: { ...list[0].formData, userTimeSavings: "", costSavings: "", impactedUsersCount: "" } } as unknown as Submission
+    const el = render(<BandHost><InvestmentBoard submissions={[bare, list[1]]} viewer={viewer} now={NOW} fetchAdvice={advice} /></BandHost>)
+    click(Array.from(el.querySelectorAll('[role="tab"]')).find((t) => t.textContent === "Compare and decide")!)
+    for (const s of [bare, list[1]]) click(el.querySelector(`[aria-label="Compare ${s.formData.useCaseTitle}"]`)!)
+    click(Array.from(el.querySelectorAll("button")).find((b) => b.textContent === "Compare selected")!)
+    await flush()
+    for (const label of ["Users", "Time saved", "Cost saved"]) {
+      expect(rowCells(el, label)[0].textContent).toBe("Not given")
+      expect(rowCells(el, label)[0].textContent).not.toContain("—")
+    }
+  })
+  it("gives every idea column an equal share after the 220-pixel label column", async () => {
+    const el = await compare()
+    const table = el.querySelector("table")!
+    expect(table.className).toContain("table-fixed")
+    const cols = Array.from(table.querySelectorAll("colgroup col"))
+    expect(cols).toHaveLength(3)
+    expect(cols[0].getAttribute("style")).toContain("220px")
+    expect(cols[1].getAttribute("style")).toBe(cols[2].getAttribute("style"))
+  })
+  it("shows no value in bold", async () => {
+    const el = await compare()
+    for (const label of ["Risk level and reason", "High impact?", "Users", "Time saved", "Cost saved", "Tied to a priority"]) {
+      for (const td of rowCells(el, label)) expect(td.innerHTML).not.toMatch(/font-(semi)?bold|<strong|<b>/)
+    }
+  })
+})
+
+describe("FIX-30 other sites keep today's compare rows", () => {
+  it("leaves the shared Users, Time saved and Cost saved rows bold, with a dash when empty", async () => {
+    const { COMPARE_ROWS } = await import("./comparison-view")
+    const empty = { ...list[0], formData: { ...list[0].formData, userTimeSavings: "" } } as unknown as Submission
+    const row = COMPARE_ROWS.find((r) => r.label === "Time saved")!
+    const html = render(<div>{row.render(empty)}</div>).innerHTML
+    expect(html).toContain("font-semibold")
+    expect(html).toContain("—")
+  })
+})
+
 describe("MOCK-2 Choose a next step panel", () => {
   const sub = { ...list[1], formData: { ...list[1].formData, nextStep: undefined } } as Submission
   async function open() {
