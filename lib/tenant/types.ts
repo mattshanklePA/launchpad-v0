@@ -657,6 +657,7 @@ export type TenantCopy = {
   ibStatusAttentionNone: string
   ibStatusByOffice: string
   ibStatusDownload: string
+  ibStatusDownloadPdf: string
   ibStatusOpenBoard: string
   // IB-6: ways in to the board. Read only where `features.investmentBoard` is on (ES2).
   homeNextStepOne: string

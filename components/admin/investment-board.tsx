@@ -31,6 +31,7 @@ import {
   filterBoard, groupByPhase, trackCounts, needsAttention, officeRows, officeTotals, officeCsv,
   medianDaysInStep, estimatedCost, clearedDay, riskOf, NOT_GIVEN, boardTileNotes, statusSummary, weekOfLabel, shortDate, type BoardFilters,
 } from "@/lib/investmentBoard"
+import { generateStatusPDF, type StatusPdfInput } from "@/lib/statusPdf"
 import type { NextStepAdviceResult } from "@/app/next-step-actions"
 import { getNextStepAdvice } from "@/app/next-step-actions"
 
@@ -47,6 +48,8 @@ type Props = {
   save?: Parameters<typeof ChooseNextStepButton>[0]["save"]
   /** Called with the CSV text; the default downloads it as a file. */
   onDownload?: (csv: string, filename: string) => void
+  /** FIX-29: called with the Status tab's content; the default downloads it as a PDF. */
+  onDownloadPdf?: (input: StatusPdfInput) => void
 }
 
 const fill = (s: string, vars: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "")
@@ -55,24 +58,15 @@ const FIELD = "rounded border border-[var(--ks-limestone-dark)] bg-white px-2 py
 const RISKS: RiskLevel[] = ["low", "medium", "high", "unknown"]
 const HEALTHS: Health[] = ["needs_call", "on_track", "at_risk", "blocked", "done", "parked"]
 
-// FIX-26: widths in pixels. An empty column stays narrow (FIX-24); a column with
-// cards needs room to read. A group is never narrower than its columns plus gaps.
+// FIX-29: as in docs/design/board/Board.dc.html, every column in a phase is
+// flex 1 1 0 (equal shares, empty or not, no fixed narrow width), the phases
+// share the board 1, 3, 2, 2, and the board scrolls sideways inside its own area.
 export const COLUMN_GAP = 8
-export const EMPTY_COLUMN_WIDTH = 72
-export const FULL_COLUMN_MIN = 180
-
-// MOCK-1: phases share the width Decide 1, Find 3, Get 2, Prove and field 2.
 export const PHASE_GROW: Record<string, number> = { decide: 1, find: 3, get: 2, prove: 2 }
 export const BOARD_MIN_WIDTH = 1360
 
 const HEALTH_TONE: Record<Health, SquareTagTone> = {
   on_track: "healthy", at_risk: "attention", blocked: "alert", needs_call: "neutral", done: "healthy", parked: "neutral",
-}
-
-export function groupLayout(counts: number[]): { minWidth: number; grow: number } {
-  const columns = counts.reduce((sum, c) => sum + (c > 0 ? FULL_COLUMN_MIN : EMPTY_COLUMN_WIDTH), 0)
-  const minWidth = columns + COLUMN_GAP * Math.max(counts.length - 1, 0)
-  return { minWidth, grow: Math.max(counts.filter((c) => c > 0).length, 0.4) }
 }
 
 function downloadCsv(csv: string, filename: string) {
@@ -84,7 +78,7 @@ function downloadCsv(csv: string, filename: string) {
   URL.revokeObjectURL(url)
 }
 
-export function InvestmentBoard({ submissions, viewer, initialFilters, tenant = getTenant(), people, now, fetchAdvice = getNextStepAdvice, save, onDownload = downloadCsv }: Props) {
+export function InvestmentBoard({ submissions, viewer, initialFilters, tenant = getTenant(), people, now, fetchAdvice = getNextStepAdvice, save, onDownload = downloadCsv, onDownloadPdf }: Props) {
   const copy = tenantCopy(tenant)
   const [clock] = useState(() => now ?? new Date().toISOString())
   const [tab, setTab] = useState<Tab>("board")
@@ -156,7 +150,7 @@ export function InvestmentBoard({ submissions, viewer, initialFilters, tenant = 
       )}
       {tab === "status" && (
         <StatusTab
-          ideas={ideas} clock={clock} copy={copy} onDownload={onDownload}
+          ideas={ideas} clock={clock} copy={copy} onDownload={onDownload} onDownloadPdf={onDownloadPdf ?? ((i) => generateStatusPDF(i, clock))}
           onOpenTrack={(track) => { setFilters({ track }); setTab("board") }}
         />
       )}
@@ -247,9 +241,8 @@ function BoardTab({ ideas, offices, filters, set, clearLink, clock, copy, tenant
       <div data-testid="board-scroll" className="overflow-x-auto pb-2">
         <div className="flex gap-3" style={{ minWidth: BOARD_MIN_WIDTH }}>
           {phases.map((p) => {
-            const layout = groupLayout(p.columns.map((c) => c.count))
             return (
-            <section key={p.phase} aria-label={p.heading} data-phase={p.phase} style={{ flexGrow: PHASE_GROW[p.phase] ?? layout.grow, flexShrink: 0, flexBasis: layout.minWidth, minWidth: layout.minWidth }} className="space-y-2">
+            <section key={p.phase} aria-label={p.heading} data-phase={p.phase} style={{ flexGrow: PHASE_GROW[p.phase] ?? 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }} className="space-y-2">
               <h2 className="mb-2 border-b-2 border-[var(--ks-ink-900)] pb-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--ks-ink-500)]">{p.heading}</h2>
               <div className="flex items-start" style={{ gap: COLUMN_GAP }}>
                 {p.columns.map((c) => (
@@ -297,10 +290,10 @@ function Column({ track, count, ideas, clock, copy, plumb }: { track: ReturnType
   const visible = open || rest <= 0 ? sorted : sorted.slice(0, FOLD)
   const linkCls = "text-sm font-semibold text-[var(--ks-active-blue-dark)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ks-active-blue)]"
   return (
-    <div data-track={track.id} data-well="true" data-empty={count === 0 ? "true" : undefined} style={count === 0 ? { flex: `0 0 ${EMPTY_COLUMN_WIDTH}px` } : { minWidth: FULL_COLUMN_MIN }} className={`min-w-0 rounded-lg bg-[var(--ks-limestone)] p-2.5 ${count === 0 ? "" : "flex-1 basis-0"}`}>
-      <div data-column-head className="mb-2 flex items-baseline justify-between gap-1">
-        <h3 className="m-0 break-words font-heading text-sm font-bold">{track.label}</h3>
-        <span data-testid={`count-${track.id}`} className="font-mono text-xs text-[var(--ks-ink-700)]">{count}</span>
+    <div data-track={track.id} data-well="true" data-empty={count === 0 ? "true" : undefined} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }} className="rounded-lg bg-[var(--ks-limestone)] p-2.5">
+      <div data-column-head className="mb-2 flex items-baseline justify-between gap-1 whitespace-nowrap">
+        <h3 className="m-0 min-w-0 truncate font-heading text-sm font-bold" title={track.label}>{track.label}</h3>
+        <span data-testid={`count-${track.id}`} className="shrink-0 font-mono text-xs text-[var(--ks-ink-700)]">{count}</span>
       </div>
       <div className="flex flex-col gap-2">
         {visible.map((s) => <Card key={s.id} s={s} clock={clock} copy={copy} plumbTrack={plumb.get(s.id) ?? null} />)}
@@ -464,12 +457,13 @@ const BAR: Partial<Record<TrackId, { tone: string; cls: string }>> = {
   on_hold: { tone: "muted", cls: "bg-[var(--ks-ink-700)] opacity-50" },
   stopped: { tone: "muted", cls: "bg-[var(--ks-ink-700)] opacity-50" },
 }
+const DOWNLOAD = "rounded-[5px] border border-[var(--ks-limestone-dark)] bg-white px-3 py-1.5 text-[13px] text-[var(--ks-ink-900)]"
 const PANEL = "min-w-0 rounded-lg border border-[var(--ks-limestone)] bg-white p-5"
 const TH = "px-2 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--ks-ink-500)]"
 const ATTENTION_TONE = { blocked: "alert", at_risk: "attention", waiting: "neutral" } as const
 
-function StatusTab({ ideas, clock, copy, onDownload, onOpenTrack }: {
-  ideas: Submission[]; clock: string; copy: Copy; onDownload: (csv: string, filename: string) => void; onOpenTrack: (t: TrackId) => void
+function StatusTab({ ideas, clock, copy, onDownload, onDownloadPdf, onOpenTrack }: {
+  ideas: Submission[]; clock: string; copy: Copy; onDownload: (csv: string, filename: string) => void; onDownloadPdf: (input: StatusPdfInput) => void; onOpenTrack: (t: TrackId) => void
 }) {
   const bars = trackCounts(ideas)
   const max = Math.max(1, ...bars.map((b) => b.count))
@@ -478,6 +472,27 @@ function StatusTab({ ideas, clock, copy, onDownload, onOpenTrack }: {
   const total = officeTotals(rows)
   const tag = { blocked: copy.ibBlockedTag, at_risk: copy.ibAtRiskTag, waiting: copy.ibWaitingTag }
   const cell = "px-2 py-2.5 text-left"
+  const officeHeader = ["Office", "To decide", "Find", "Get", "Pilot", "Fielded", "At risk", "Median days in step"]
+  const median = (m: number | null) => String(m ?? copy.ibNoneYet)
+  const pdfInput: StatusPdfInput = {
+    kicker: fill(copy.ibStatusEyebrow, { week: weekOfLabel(clock) }),
+    title: copy.ibStatusTitle,
+    sample: copy.sampleDataNotice,
+    byTrackHeading: copy.ibStatusByTrack,
+    bars: bars.map((b) => ({ label: b.track.label, count: b.count })),
+    attentionHeading: copy.ibStatusAttention,
+    attentionNone: copy.ibStatusAttentionNone,
+    attention: attention.map((a) => {
+      const t = trackOf(a.idea)
+      return { title: a.idea.formData.useCaseTitle || "Untitled idea", tag: tag[a.kind], line: `${t ? `${getTrack(t).label} · ` : ""}${a.why}` }
+    }),
+    officeHeading: copy.ibStatusByOffice,
+    officeHeader,
+    officeRows: [
+      ...rows.map((r) => [businessUnitLabel(r.office), ...[r.toDecide, r.find, r.get, r.pilot, r.fielded, r.atRisk].map(String), median(r.medianDaysInStep)]),
+      ["Total", ...[total.toDecide, total.find, total.get, total.pilot, total.fielded, total.atRisk].map(String), median(medianDaysInStep(ideas, clock))],
+    ],
+  }
   return (
     <div className="flex flex-wrap gap-5">
       <section aria-label={copy.ibStatusByTrack} className={`${PANEL} flex-[3_1_640px]`}>
@@ -528,15 +543,20 @@ function StatusTab({ ideas, clock, copy, onDownload, onOpenTrack }: {
       <section aria-label={copy.ibStatusByOffice} className={`${PANEL} flex-[1_1_100%] overflow-x-auto`}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h2 className="m-0 font-heading text-[17px] font-bold">{copy.ibStatusByOffice}</h2>
-          <button type="button" className="rounded-[5px] border border-[var(--ks-limestone-dark)] bg-white px-3 py-1.5 text-[13px] text-[var(--ks-ink-900)]"
-            onClick={() => onDownload(officeCsv(rows, businessUnitLabel, medianDaysInStep(ideas, clock)), "decision-center-status.csv")}>
-            {copy.ibStatusDownload}
-          </button>
+          <div className="flex gap-2.5">
+            <button type="button" className={DOWNLOAD}
+              onClick={() => onDownload(officeCsv(rows, businessUnitLabel, medianDaysInStep(ideas, clock)), "decision-center-status.csv")}>
+              {copy.ibStatusDownload}
+            </button>
+            <button type="button" className={DOWNLOAD} onClick={() => onDownloadPdf(pdfInput)}>
+              {copy.ibStatusDownloadPdf}
+            </button>
+          </div>
         </div>
         <table data-testid="status-offices" className="w-full min-w-[900px] border-collapse text-sm">
           <thead>
             <tr className="text-left">
-              {["Office", "To decide", "Find", "Get", "Pilot", "Fielded", "At risk", "Median days in step"].map((h) => <th key={h} scope="col" className={`${TH} text-left`}>{h}</th>)}
+              {officeHeader.map((h) => <th key={h} scope="col" className={`${TH} text-left`}>{h}</th>)}
             </tr>
           </thead>
           <tbody>
