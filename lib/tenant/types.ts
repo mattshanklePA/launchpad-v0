@@ -525,6 +525,45 @@ export type TenantCopy = {
   ibRowCost: string
   ibSampleCost: string
   ibNoneYet: string
+  ibEyebrow: string
+  ibTitle: string
+  ibNoteWaiting: string
+  ibNoteWaitingOne: string
+  ibNoteWaitingNone: string
+  ibNoteRisk: string
+  ibNoteRiskOne: string
+  ibNoteMedian: string
+  ibNoteFielded: string
+  ibNoteFieldedOne: string
+  ibNoteFieldedNone: string
+  ibFilterAllOffices: string
+  ibFilterAny: string
+  ibCompareButton: string
+  ibCardDayOne: string
+  ibCardInUse: string
+  ibPlumbNext: string
+  ibMilestoneDue: string
+  ibMilestoneOverdue: string
+  ibStripHold: string
+  ibStripHoldLine: string
+  ibStripStop: string
+  ibStripStopLine: string
+  ibAdvicePrefix: string
+  ibAdviceMatch: string
+  ibAdviceMatchOne: string
+  ibAdviceWaiting: string
+  ibAdviceWaitingOne: string
+  ibAdviceNoneWaiting: string
+  ibStatusEyebrow: string
+  ibStatusTitle: string
+  ibStatusClearedOne: string
+  ibStatusClearedMany: string
+  ibStatusOwnerOne: string
+  ibStatusOwnerMany: string
+  ibStatusAttnOne: string
+  ibStatusAttnMany: string
+  ibStatusByTrackNote: string
+  ibStatusAttentionNote: string
   ibCardDay: string
   ibShowMore: string
   ibShowFewer: string
@@ -556,6 +595,7 @@ export type TenantCopy = {
   homeDecisionCenterOpen: string        // that card's link
   rvTitle: string
   rvSeeBoard: string
+  rvBody: string
   rpTitle: string
   rpToDecide: string
   rpFind: string

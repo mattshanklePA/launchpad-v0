@@ -43,19 +43,19 @@ describe("FIX-20: compact board cards", () => {
     expect(c.textContent).not.toContain("Acquisition, Training and Readiness")
   })
 
-  it("limits the title to one line and keeps the full title on hover", () => {
+  it("limits the title to two lines (MOCK-1) and keeps the full title on hover", () => {
     const p = card("to_decide").querySelector('[data-card="title"]') as HTMLElement
     expect(p.textContent).toBe(LONG)
     expect(p.getAttribute("title")).toBe(LONG)
-    expect(p.className).toContain("truncate")
+    expect(p.className).toContain("line-clamp-2")
   })
 
-  it("FIX-24: office, risk and Day on one line; status and steps on the next; milestone off the card", () => {
+  it("MOCK-1: office and risk on one line; health tag and days in step on the next; the next thing last", () => {
     const c = card("build_in_house")
     const line = c.querySelector('[data-card="health-day"]') as HTMLElement
-    expect(line.querySelector("span")).not.toBeNull()
-    expect((c.querySelector('[data-card="office-risk"]') as HTMLElement).textContent).toMatch(/Day \d+/)
-    expect(c.textContent).not.toContain("Kickoff")
-    expect(c.textContent).toMatch(/\d+ of \d+ steps done/)
+    expect(line.querySelector('[data-cockpit="square-tag"]')).not.toBeNull()
+    expect(line.textContent).toMatch(/\d+ days/)
+    expect((c.querySelector('[data-card="office-risk"]') as HTMLElement).textContent).not.toMatch(/\d+ days/)
+    expect(c.querySelector('[data-card="next"]')).not.toBeNull()
   })
 })

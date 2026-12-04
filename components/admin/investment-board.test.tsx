@@ -59,8 +59,9 @@ const board = (extra: Partial<Parameters<typeof InvestmentBoard>[0]> = {}) => {
 describe("investment board on ES2", () => {
   it("shows the headline and line, and switches tabs", () => {
     const el = board()
-    expect(el.querySelector("h1")!.textContent).toBe("Every cleared idea and its next step")
-    expect(el.textContent).toContain("Cleared means it passed the governance gate. The next step is your investment call.")
+    // MOCK-1: the band reads "Decision Center" with the headline and line under it (no band outside the shell: the page says it).
+    expect(el.querySelector("h1")!.textContent).toBe("Decision Center")
+    expect(el.textContent).toContain("Every cleared idea and its next step. Cleared means it passed the governance gate. The next step is your investment call.")
     expect(Array.from(el.querySelectorAll('[role="tab"]')).map((t) => t.textContent)).toEqual(["Board", "Compare and decide", "Status"])
     expect(tab(el, "Board").getAttribute("aria-selected")).toBe("true")
     expect(el.querySelector('[data-testid="board-measures"]')).not.toBeNull()
@@ -74,7 +75,7 @@ describe("investment board on ES2", () => {
   it("shows the four measures from boardCounts", () => {
     const el = board()
     const c = boardCounts(ideas, NOW)
-    const vals = Array.from(el.querySelectorAll('[data-testid="board-measures"] dd')).map((d) => d.textContent)
+    const vals = Array.from(el.querySelectorAll('[data-testid="board-measures"] dd[data-tile="value"]')).map((d) => d.textContent)
     expect(vals).toEqual([String(c.waiting), String(c.atRiskOrBlocked), String(c.medianDaysToFirstTrack ?? "—"), String(c.fielded)])
   })
 
@@ -93,7 +94,8 @@ describe("investment board on ES2", () => {
     expect(strip.textContent).toContain("Stopped")
     const col = el.querySelector('[data-track="to_decide"]')!.textContent!
     expect(col).toContain("Suggested by Pat: Buy")
-    expect(col).not.toContain("Plumb")
+    // MOCK-1: an idea with no suggestion from a person shows Plumb's next step on its last line.
+    expect(col).toContain("Plumb: ")
   })
 
   it("cards open the idea's record", () => {

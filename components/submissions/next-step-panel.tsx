@@ -88,10 +88,13 @@ function Section({ submission, viewer, tenant = getTenant(), people = [], now, f
   return (
     <>
     {cleared.show && (
-      <p data-testid="cleared-line" role="status" className="m-0 text-[15px] font-semibold text-[var(--ks-ink-900)]">
-        {copy.rvTitle}
-        {cleared.link && <>{" "}<Link href={BOARD_HREF_TO_DECIDE} className="text-[13px] font-semibold text-primary hover:underline">{copy.rvSeeBoard}</Link></>}
-      </p>
+      <div data-testid="cleared-line" role="status" className="space-y-1">
+        <p className="m-0 text-[15px] font-semibold text-[var(--ks-ink-900)]">
+          {copy.rvTitle}
+          {cleared.link && <>{" "}<Link href={BOARD_HREF_TO_DECIDE} className="text-[13px] font-semibold text-primary hover:underline">{copy.rvSeeBoard}</Link></>}
+        </p>
+        {viewer.role === "reviewer" && <p data-testid="cleared-body" className="m-0 text-sm text-[var(--ks-ink-700)]">{copy.rvBody}</p>}
+      </div>
     )}
     <section data-testid="next-step-panel" aria-labelledby="ns-title" className="space-y-3 border border-[var(--ks-limestone-dark)] bg-white p-4">
       <p id="ns-title" className="text-xs font-semibold uppercase tracking-wide text-[var(--ks-ink-700)]">{copy.nsPanelTitle}</p>

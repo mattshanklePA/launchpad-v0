@@ -256,7 +256,7 @@ describe("IB-6 next-step action", () => {
     const items = buildActionItems(getDashboardMetrics(dept, subs, es2Board), false, getDashboardActions(dept, subs, es2Board, now), es2Board)
     expect(items[0].id).toBe("next-step-needed")
     expect(items[0].title).toMatch(/^2 cleared ideas need a next step$/)
-    expect(items[0].description).toMatch(/^Oldest waiting \d+ days?\.$/)
+    expect(items[0].description).toMatch(/^Oldest waiting \d+ days?\. Plumb suggests a step for each\.$/)
     expect(items[0].actionLabel).toBe("Open the board")
     expect(items[0].href).toBe("/decisions?track=to_decide")
   })

@@ -57,13 +57,14 @@ describe("FIX-24 cards", () => {
     const el = board([idea("new", "to_decide", {}, "Newer", "2026-12-01T15:00:00.000Z"), idea("old", "to_decide", {}, "Older", "2026-11-01T15:00:00.000Z")])
     expect(Array.from(cards(el)).map((c) => c.querySelector('[data-card="title"]')!.textContent)).toEqual(["Older", "Newer"])
   })
-  it("To decide cards have no Needs a call, and show office, risk and Day", () => {
+  it("MOCK-1 puts back what FIX-24 took off To decide: Needs a call and the last line", () => {
     const el = board(twelve)
     for (const c of Array.from(cards(el))) {
-      expect(c.textContent).not.toContain("Needs a call")
+      expect(c.textContent).toContain("Needs a call")
       expect(c.textContent).toMatch(/AT&R/)
       expect(c.textContent).toMatch(/risk/i)
-      expect(c.textContent).toContain("Day")
+      expect(c.textContent).toMatch(/\d+ days/)
+      expect(c.querySelector('[data-card="next"]')!.textContent).toMatch(/^Plumb: /)
     }
   })
   it("a long title is whole in the title attribute and accessible name", () => {
@@ -73,11 +74,11 @@ describe("FIX-24 cards", () => {
     expect(c.getAttribute("aria-label")).toContain(t)
     expect(c.querySelector('[data-card="title"]')!.getAttribute("title")).toBe(t)
   })
-  it("other columns keep status and steps, and keep the milestone off the card", () => {
+  it("MOCK-1: other columns show status and the next milestone with its date", () => {
     const el = board([idea("p", "pilot", {}, "Pilot idea", undefined, { milestone: { text: "Kickoff", due: "2026-12-18" } })])
     const c = el.querySelector('[data-track="pilot"] [data-testid="board-card"]')!
     expect(c.textContent).toContain("On track")
-    expect(c.textContent).not.toContain("Kickoff")
+    expect(c.textContent).toContain("Kickoff · 18 Dec")
   })
 })
 

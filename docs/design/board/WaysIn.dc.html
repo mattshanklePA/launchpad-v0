@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ways into the Decision Center</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo:wght@500;700;900&amp;family=Hanken+Grotesk:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0;background:#f4f2ec}
+a{color:#0086ca}a:hover{color:#006ba1}
+</style>
+</helmet>
+<div style="font-family:'Hanken Grotesk',sans-serif;color:#2a333c;background:#f4f2ec;min-height:100vh;padding:32px;box-sizing:border-box">
+  <div style="max-width:1376px;margin:0 auto">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:#9c5f22">WAYS IN</div>
+    <h1 style="font-family:Chivo,sans-serif;font-weight:900;font-size:28px;margin:6px 0 4px">Every road leads to one decision</h1>
+    <p style="margin:0 0 24px;font-size:15px;color:#4a545e;max-width:860px">Six places in the app point to the board or the next step. Pieces of existing screens, shown with only the new part.</p>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px">
+
+      <section style="background:#fff;border:1px solid #e7e1d6;border-radius:8px;overflow:hidden">
+        <div style="padding:12px 16px;border-bottom:1px solid #e7e1d6;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:#6c7680">A · EXECUTIVE HOME, LEAD ITEM</div>
+        <div style="padding:18px 20px">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:#9c5f22">NEEDS YOUR CALL</div>
+          <div style="font-family:Chivo,sans-serif;font-weight:700;font-size:22px;margin:4px 0">4 cleared ideas need a next step</div>
+          <p style="margin:0 0 12px;font-size:14px;color:#4a545e">Oldest waiting 12 days. Plumb suggests a step for each.</p>
+          <a href="Main.dc.html" style="display:inline-block;background:#0086ca;color:#fff;text-decoration:none;padding:9px 14px;border-radius:5px;font-weight:600;font-size:14px">Open the board</a>
+        </div>
+      </section>
+
+      <section style="background:#fff;border:1px solid #e7e1d6;border-radius:8px;overflow:hidden">
+        <div style="padding:12px 16px;border-bottom:1px solid #e7e1d6;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:#6c7680">B · REVIEWER, RIGHT AFTER CLEARING</div>
+        <div style="padding:18px 20px">
+          <div style="font-family:Chivo,sans-serif;font-weight:700;font-size:20px;margin-bottom:4px">Cleared. It is in the Decision Center for a next step.</div>
+          <p style="margin:0 0 12px;font-size:14px;color:#4a545e">A leader decides what happens next. You can suggest one.</p>
+          <label style="font-size:13px;font-weight:600">Suggest a next step (optional)
+            <select style="display:block;margin-top:4px;font:inherit;font-weight:400;padding:8px 10px;border:1px solid #d6cebe;border-radius:5px;background:#fff;min-width:260px"><option>Vendor demos</option></select>
+          </label>
+          <div style="margin-top:12px;display:flex;gap:12px;align-items:center"><a href="#" style="background:#2a333c;color:#fff;text-decoration:none;padding:9px 14px;border-radius:5px;font-weight:600;font-size:14px">Done</a><a href="Main.dc.html" style="font-size:14px">See it on the board</a></div>
+        </div>
+      </section>
+
+      <section style="background:#fff;border:1px solid #e7e1d6;border-radius:8px;overflow:hidden">
+        <div style="padding:12px 16px;border-bottom:1px solid #e7e1d6;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:#6c7680">C · PORTFOLIO REPORT, NEW BLOCK</div>
+        <div style="padding:18px 20px">
+          <div style="font-family:Chivo,sans-serif;font-weight:700;font-size:18px;margin-bottom:10px">Cleared ideas by next step</div>
+          <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">
+            <sc-for list="{{phases}}" as="p" hint-placeholder-count="5">
+              <a href="Main.dc.html" style="display:block;border:1px solid #e7e1d6;border-radius:5px;padding:10px;text-decoration:none;color:#2a333c">
+                <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.06em;color:#6c7680">{{p.n}}</div>
+                <div style="font-family:Chivo,sans-serif;font-weight:900;font-size:26px;color:{{p.c}}">{{p.v}}</div>
+              </a>
+            </sc-for>
+          </div>
+          <p style="margin:10px 0 0;font-size:12px;color:#6c7680">Each count opens the board, filtered. 2 at risk or blocked.</p>
+        </div>
+      </section>
+
+      <section style="background:#fff;border:1px solid #e7e1d6;border-radius:8px;overflow:hidden">
+        <div style="padding:12px 16px;border-bottom:1px solid #e7e1d6;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:#6c7680">D · SUBMITTER, MY WORK</div>
+        <div style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <div><div style="font-weight:600;font-size:15px">Travel voucher pre-check</div><div style="font-size:13px;color:#6c7680">Sent 18 Nov · Cleared 27 Nov</div></div>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.06em;padding:3px 8px;border-radius:3px;color:#fff;background:#2e9e7b;height:fit-content">ON TRACK</span>
+          </div>
+          <p style="margin:12px 0 0;font-size:14px;color:#2a333c;background:#f4f2ec;border-radius:5px;padding:10px 12px">Your idea is in <strong>Vendor demos</strong>. Owner: J. Rivera. Next: three demos scored by 15 Jan.</p>
+          <p style="margin:8px 0 0;font-size:12px;color:#6c7680">Read only. The submitter sees where it stands, not the board.</p>
+        </div>
+      </section>
+
+      <section style="grid-column:1 / -1;background:#fff;border:1px solid #e7e1d6;border-radius:8px;padding:14px 20px;display:flex;flex-wrap:wrap;gap:24px;font-size:14px;color:#4a545e">
+        <span><strong style="color:#2a333c">E · Overlap group:</strong> "Combine into lead" sends only the lead idea to To decide.</span>
+        <span><strong style="color:#2a333c">F · Notice:</strong> the owner is told when a step is assigned or a date passes.</span>
+      </section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+renderVals() {
+return { phases:[{n:'TO DECIDE',v:4,c:'#9c5f22'},{n:'FIND',v:7,c:'#2a333c'},{n:'GET',v:3,c:'#2a333c'},{n:'PILOT',v:3,c:'#0086ca'},{n:'FIELDED',v:2,c:'#2e9e7b'}] };
+}
+}
+</script>
+</body>
+</html>

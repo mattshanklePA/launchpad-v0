@@ -83,12 +83,12 @@ describe("FIX-18 record", () => {
     expect(h).toContain("To decide → Build in-house")
     expect(h).not.toContain("none")
   })
-  it("progress: two of three steps ticked prints 2 of 3 steps done on the panel and the card", () => {
+  it("progress: two of three steps ticked prints 2 of 3 steps done on the panel (MOCK-1: the card shows the next milestone instead)", () => {
     const s = idea({ stepsDone: ["team", "tracker"] })
     expect(mount(s).textContent).toContain("2 of 3 steps done")
     process.env.NEXT_PUBLIC_TENANT = "es2"
     const board = render(<InvestmentBoard submissions={[s]} viewer={{ role: "admin" }} now={NOW} />)
-    expect(board.querySelector('[data-testid="board-card"]')!.textContent).toContain("2 of 3 steps done")
+    expect(board.querySelector('[data-testid="board-card"]')!.textContent).not.toContain("steps done")
   })
 })
 

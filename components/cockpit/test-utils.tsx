@@ -40,6 +40,7 @@ export function BandHost({ children }: { children: ReactNode }) {
       <header data-cockpit="header-band">
         <span data-band="eyebrow">{content?.eyebrow}</span>
         <h1>{content?.title}</h1>
+        <p data-band="subtitle">{content?.subtitle}</p>
         <div data-band="right" ref={setSlot} />
       </header>
       {children}

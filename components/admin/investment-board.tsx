@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { DecisionCenter } from "@/components/admin/decision-center"
+import { SquareTag, useCockpitBand, type SquareTagTone } from "@/components/cockpit"
 import { HEALTH, ChooseNextStepButton, type NextStepViewer } from "@/components/submissions/next-step-panel"
 import { tenantCopy } from "@/lib/tenant/copy"
 import type { TenantConfig } from "@/lib/tenant/types"
@@ -18,15 +19,14 @@ import { businessUnitLabel, getBusinessUnit } from "@/lib/reviewWorkflow"
 import { shortBusinessUnitLabel } from "@/components/dashboard/command-center-data"
 import { riskPillLabel } from "@/components/admin/decision-center"
 import {
-  boardCounts, getTrack, health, readNextStep, stepProgress, trackOf,
+  boardCounts, getTrack, health, readNextStep, todayInDisplayZone, trackOf,
   type Health, type NextStep, type Person, type TrackId,
 } from "@/lib/nextSteps"
 import { dayInStep } from "@/lib/nextStepView"
-import { inventoryMatches } from "@/lib/nextStepAdvice"
-import { formatKeystoneDate } from "@/lib/dateFormat"
+import { adviseNextStep, inventoryMatches } from "@/lib/nextStepAdvice"
 import {
   filterBoard, groupByPhase, trackCounts, needsAttention, officeRows, officeTotals, officeCsv,
-  medianDaysInStep, estimatedCost, riskOf, NOT_GIVEN, type BoardFilters,
+  medianDaysInStep, estimatedCost, riskOf, NOT_GIVEN, boardTileNotes, statusSummary, weekOfLabel, shortDate, type BoardFilters,
 } from "@/lib/investmentBoard"
 import type { NextStepAdviceResult } from "@/app/next-step-actions"
 import { getNextStepAdvice } from "@/app/next-step-actions"
@@ -57,6 +57,14 @@ const HEALTHS: Health[] = ["needs_call", "on_track", "at_risk", "blocked", "done
 export const COLUMN_GAP = 8
 export const EMPTY_COLUMN_WIDTH = 72
 export const FULL_COLUMN_MIN = 180
+
+// MOCK-1: phases share the width Decide 1, Find 3, Get 2, Prove and field 2.
+export const PHASE_GROW: Record<string, number> = { decide: 1, find: 3, get: 2, prove: 2 }
+export const BOARD_MIN_WIDTH = 1360
+
+const HEALTH_TONE: Record<Health, SquareTagTone> = {
+  on_track: "healthy", at_risk: "attention", blocked: "alert", needs_call: "neutral", done: "healthy", parked: "neutral",
+}
 
 export function groupLayout(counts: number[]): { minWidth: number; grow: number } {
   const columns = counts.reduce((sum, c) => sum + (c > 0 ? FULL_COLUMN_MIN : EMPTY_COLUMN_WIDTH), 0)
@@ -94,12 +102,30 @@ export function InvestmentBoard({ submissions, viewer, initialFilters, tenant = 
     { id: "status", label: copy.ibTabStatus },
   ]
 
+  const summary = useMemo(() => statusSummary(ideas, clock), [ideas, clock])
+  const plural = (n: number, one: string, many: string) => (n === 1 ? one : fill(many, { n: String(n) }))
+  const inBand = useCockpitBand(
+    tab === "status"
+      ? {
+          eyebrow: fill(copy.ibStatusEyebrow, { week: weekOfLabel(clock) }),
+          title: copy.ibStatusTitle,
+          subtitle: [
+            plural(summary.cleared, copy.ibStatusClearedOne, copy.ibStatusClearedMany),
+            plural(summary.withOwner, copy.ibStatusOwnerOne, copy.ibStatusOwnerMany),
+            plural(summary.attention, copy.ibStatusAttnOne, copy.ibStatusAttnMany),
+          ].join(" "),
+        }
+      : { eyebrow: copy.ibEyebrow, title: copy.ibTitle, subtitle: `${copy.ibHeadline}. ${copy.ibSubline}` },
+  )
+
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="font-heading text-2xl font-bold text-[var(--ks-ink-900)]">{copy.ibHeadline}</h1>
-        <p className="text-sm text-[var(--ks-ink-700)]">{copy.ibSubline}</p>
-      </div>
+      {!inBand && (
+        <div>
+          <h1 className="font-heading text-2xl font-bold text-[var(--ks-ink-900)]">{copy.ibTitle}</h1>
+          <p className="text-sm text-[var(--ks-ink-700)]">{copy.ibHeadline}. {copy.ibSubline}</p>
+        </div>
+      )}
       <div role="tablist" aria-label={copy.ibTabsLabel} className="flex gap-1 border-b border-[var(--ks-limestone-dark)]">
         {tabs.map((t) => (
           <button
@@ -112,7 +138,7 @@ export function InvestmentBoard({ submissions, viewer, initialFilters, tenant = 
         ))}
       </div>
 
-      {tab === "board" && <BoardTab ideas={ideas} offices={offices} filters={filters} set={set} clearLink={() => setFilters((f) => ({ ...f, track: undefined, group: undefined }))} clock={clock} copy={copy} />}
+      {tab === "board" && <BoardTab ideas={ideas} offices={offices} filters={filters} set={set} clearLink={() => setFilters((f) => ({ ...f, track: undefined, group: undefined }))} clock={clock} copy={copy} tenant={tenant} onCompare={() => setTab("compare")} />}
       {tab === "compare" && (
         <CompareTab
           ideas={ideas} clock={clock} viewer={viewer} tenant={tenant} people={people} copy={copy}
@@ -131,24 +157,44 @@ export function InvestmentBoard({ submissions, viewer, initialFilters, tenant = 
 
 type Copy = ReturnType<typeof tenantCopy>
 
-function BoardTab({ ideas, offices, filters, set, clearLink, clock, copy }: {
+function BoardTab({ ideas, offices, filters, set, clearLink, clock, copy, tenant, onCompare }: {
   ideas: Submission[]; offices: string[]; filters: BoardFilters
   set: <K extends keyof BoardFilters>(k: K, v: BoardFilters[K] | "") => void; clearLink: () => void; clock: string; copy: Copy
+  tenant: TenantConfig; onCompare: () => void
 }) {
   const counts = boardCounts(ideas, clock)
+  const notes = boardTileNotes(ideas, clock)
   const shown = filterBoard(ideas, filters, clock)
   const { phases, parked } = groupByPhase(shown, clock)
+  // Plumb's suggestion for each idea waiting in To decide (the rule's pick, checked against the inventory).
+  const plumb = useMemo(() => {
+    const m = new Map<string, TrackId>()
+    for (const s of ideas) if (trackOf(s) === "to_decide") m.set(s.id, adviseNextStep(s, tenant, ideas).track)
+    return m
+  }, [ideas, tenant])
+  const matchCount = Array.from(plumb.values()).filter((t) => t === "use_what_we_have").length
+  const adviceText =
+    matchCount > 0 ? (matchCount === 1 ? copy.ibAdviceMatchOne : fill(copy.ibAdviceMatch, { n: String(matchCount) }))
+    : plumb.size > 0 ? (plumb.size === 1 ? copy.ibAdviceWaitingOne : fill(copy.ibAdviceWaiting, { n: String(plumb.size) }))
+    : copy.ibAdviceNoneWaiting
+  const n = (v: number, one: string, many: string) => (v === 1 ? one : fill(many, { n: String(v) }))
   const measures = [
-    { label: copy.ibMeasureWaiting, value: counts.waiting },
-    { label: copy.ibMeasureRisk, value: counts.atRiskOrBlocked },
-    { label: copy.ibMeasureMedian, value: counts.medianDaysToFirstTrack ?? copy.ibNoneYet },
-    { label: copy.ibMeasureFielded, value: counts.fielded },
+    {
+      label: copy.ibMeasureWaiting, value: counts.waiting, color: "text-[var(--ks-amber-dark)]",
+      note: notes.oldestWaitingDays === null ? copy.ibNoteWaitingNone : n(notes.oldestWaitingDays, copy.ibNoteWaitingOne, copy.ibNoteWaiting),
+    },
+    { label: copy.ibMeasureRisk, value: counts.atRiskOrBlocked, color: "text-[var(--ks-alert)]", note: n(notes.withNextStep, copy.ibNoteRiskOne, copy.ibNoteRisk) },
+    { label: copy.ibMeasureMedian, value: counts.medianDaysToFirstTrack ?? copy.ibNoneYet, color: "text-[var(--ks-ink-900)]", note: copy.ibNoteMedian },
+    {
+      label: copy.ibMeasureFielded, value: counts.fielded, color: "text-[var(--ks-on-track)]",
+      note: notes.medianDaysToFielded === null ? copy.ibNoteFieldedNone : n(notes.medianDaysToFielded, copy.ibNoteFieldedOne, copy.ibNoteFielded),
+    },
   ]
-  const select = (id: string, label: string, value: string | undefined, options: { value: string; label: string }[], onChange: (v: string) => void) => (
-    <label htmlFor={id} className="flex items-center gap-1.5 text-sm font-semibold">
+  const select = (id: string, label: string, value: string | undefined, all: string, options: { value: string; label: string }[], onChange: (v: string) => void) => (
+    <label htmlFor={id} className="flex items-center gap-1.5 text-[13px] text-[var(--ks-ink-700)]">
       {label}
       <select id={id} className={FIELD} value={value ?? ""} onChange={(e) => onChange(e.target.value)}>
-        <option value="">{copy.ibFilterAll}</option>
+        <option value="">{all}</option>
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
     </label>
@@ -156,19 +202,22 @@ function BoardTab({ ideas, offices, filters, set, clearLink, clock, copy }: {
 
   return (
     <div className="space-y-4">
-      <dl data-testid="board-measures" className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {measures.map((m) => (
-          <div key={m.label} className={`${BOX} p-3`}>
-            <dd className="font-heading text-2xl font-bold">{m.value}</dd>
-            <dt className="text-sm text-[var(--ks-ink-700)]">{m.label}</dt>
+      <dl data-testid="board-measures" className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        {measures.map((m, i) => (
+          <div key={m.label} className="rounded-lg border border-[var(--ks-limestone)] bg-white p-4">
+            <dt className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--ks-ink-500)]">
+              <span>{String(i + 1).padStart(2, "0")}</span> · {m.label}
+            </dt>
+            <dd data-tile="value" className={`m-0 mt-1.5 font-heading text-[34px] font-black leading-tight ${m.color}`}>{m.value}</dd>
+            <dd data-tile="note" className="m-0 text-[13px] text-[var(--ks-ink-700)]">{m.note}</dd>
           </div>
         ))}
       </dl>
 
-      <div className="flex flex-wrap gap-4">
-        {select("ib-office", copy.ibFilterOffice, filters.office, offices.map((o) => ({ value: o, label: businessUnitLabel(o) })), (v) => set("office", v))}
-        {select("ib-risk", copy.ibFilterRisk, filters.risk, RISKS.map((r) => ({ value: r, label: riskPillLabel(r) })), (v) => set("risk", v as RiskLevel | ""))}
-        {select("ib-health", copy.ibFilterHealth, filters.health, HEALTHS.map((h) => ({ value: h, label: copy[HEALTH[h].key] })), (v) => set("health", v as Health | ""))}
+      <div className="flex flex-wrap items-center gap-3">
+        {select("ib-office", copy.ibFilterOffice, filters.office, copy.ibFilterAllOffices, offices.map((o) => ({ value: o, label: businessUnitLabel(o) })), (v) => set("office", v))}
+        {select("ib-risk", copy.ibFilterRisk, filters.risk, copy.ibFilterAny, RISKS.map((r) => ({ value: r, label: riskPillLabel(r) })), (v) => set("risk", v as RiskLevel | ""))}
+        {select("ib-health", copy.ibFilterHealth, filters.health, copy.ibFilterAny, HEALTHS.map((h) => ({ value: h, label: copy[HEALTH[h].key] })), (v) => set("health", v as Health | ""))}
         {(filters.track || filters.group) && (
           <span className="flex items-center gap-2 self-center text-sm">
             <span className="font-semibold">
@@ -180,18 +229,22 @@ function BoardTab({ ideas, offices, filters, set, clearLink, clock, copy }: {
             </button>
           </span>
         )}
+        <button type="button" onClick={onCompare}
+          className="ml-auto rounded border border-[var(--ks-active-blue-dark)] bg-[var(--ks-active-blue-dark)] px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ks-active-blue)]">
+          {copy.ibCompareButton}
+        </button>
       </div>
 
-      <div data-testid="board-scroll" className="overflow-x-auto">
-        <div className="flex gap-3">
+      <div data-testid="board-scroll" className="overflow-x-auto pb-2">
+        <div className="flex gap-3" style={{ minWidth: BOARD_MIN_WIDTH }}>
           {phases.map((p) => {
             const layout = groupLayout(p.columns.map((c) => c.count))
             return (
-            <section key={p.phase} aria-label={p.heading} data-phase={p.phase} style={{ flexGrow: layout.grow, flexShrink: 0, flexBasis: layout.minWidth, minWidth: layout.minWidth }} className="space-y-2">
-              <h2 className="font-mono text-xs font-bold uppercase tracking-[0.08em]">{p.heading} <span>{p.count}</span></h2>
-              <div className="flex" style={{ gap: COLUMN_GAP }}>
+            <section key={p.phase} aria-label={p.heading} data-phase={p.phase} style={{ flexGrow: PHASE_GROW[p.phase] ?? layout.grow, flexShrink: 0, flexBasis: layout.minWidth, minWidth: layout.minWidth }} className="space-y-2">
+              <h2 className="mb-2 border-b-2 border-[var(--ks-ink-900)] pb-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--ks-ink-500)]">{p.heading}</h2>
+              <div className="flex items-start" style={{ gap: COLUMN_GAP }}>
                 {p.columns.map((c) => (
-                  <Column key={c.track.id} track={c.track} count={c.count} ideas={c.ideas} clock={clock} copy={copy} />
+                  <Column key={c.track.id} track={c.track} count={c.count} ideas={c.ideas} clock={clock} copy={copy} plumb={plumb} />
                 ))}
               </div>
             </section>
@@ -200,16 +253,22 @@ function BoardTab({ ideas, offices, filters, set, clearLink, clock, copy }: {
         </div>
       </div>
 
-      <div data-testid="board-strip" className={`${BOX} flex flex-wrap items-center gap-4 p-3 text-sm`}>
-        <span className="font-semibold">{copy.ibStrip}</span>
+      <div data-testid="board-strip" aria-label={copy.ibStrip} className="mt-4 flex flex-wrap gap-3 text-[13px]">
         {parked.map((c) => (
-          <details key={c.track.id}>
-            <summary className="cursor-pointer">{c.track.label} <span data-testid={`count-${c.track.id}`}>{c.count}</span></summary>
-            <ul className="mt-1 space-y-1">
+          <details key={c.track.id} data-strip={c.track.id} className="min-w-[260px] flex-[1_1_300px] rounded-lg border border-dashed border-[var(--ks-limestone-dark)] bg-white px-4 py-3">
+            <summary className="cursor-pointer">
+              <strong>{c.track.id === "on_hold" ? copy.ibStripHold : copy.ibStripStop} · <span data-testid={`count-${c.track.id}`}>{c.count}</span></strong>{" "}
+              <span className="text-[var(--ks-ink-500)]">{c.track.id === "on_hold" ? copy.ibStripHoldLine : copy.ibStripStopLine}</span>
+            </summary>
+            <ul className="mt-2 space-y-1">
               {c.ideas.map((s) => <li key={s.id}><Link href={`/submissions/${s.id}`} className="text-[var(--ks-active-blue-dark)] hover:underline">{s.formData.useCaseTitle || "Untitled idea"}</Link></li>)}
             </ul>
           </details>
         ))}
+        <div data-testid="board-advice" className="flex min-w-[300px] flex-[2_1_400px] items-start gap-2.5 rounded-lg border border-l-0 border-[var(--ks-limestone)] bg-white px-4 py-3">
+          <svg width="14" height="22" viewBox="0 0 14 22" aria-hidden="true" className="shrink-0"><line x1="7" y1="0" x2="7" y2="14" stroke="var(--ks-ink-900)" strokeWidth="1.5" /><path d="M2 14h10l-5 7z" fill="var(--ks-active-blue-dark)" /></svg>
+          <span><strong>{copy.ibAdvicePrefix}</strong> {adviceText}</span>
+        </div>
       </div>
       {shown.length === 0 && <p className="text-sm">{copy.ibBoardEmpty}</p>}
     </div>
@@ -218,7 +277,7 @@ function BoardTab({ ideas, offices, filters, set, clearLink, clock, copy }: {
 
 const FOLD = 5
 
-function Column({ track, count, ideas, clock, copy }: { track: ReturnType<typeof getTrack>; count: number; ideas: Submission[]; clock: string; copy: Copy }) {
+function Column({ track, count, ideas, clock, copy, plumb }: { track: ReturnType<typeof getTrack>; count: number; ideas: Submission[]; clock: string; copy: Copy; plumb: Map<string, TrackId> }) {
   const [open, setOpen] = useState(false)
   // Oldest first: the idea that has waited longest in its step leads.
   const sorted = useMemo(() => {
@@ -229,47 +288,51 @@ function Column({ track, count, ideas, clock, copy }: { track: ReturnType<typeof
   const visible = open || rest <= 0 ? sorted : sorted.slice(0, FOLD)
   const linkCls = "text-sm font-semibold text-[var(--ks-active-blue-dark)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ks-active-blue)]"
   return (
-    <div data-track={track.id} data-empty={count === 0 ? "true" : undefined} style={count === 0 ? { flex: `0 0 ${EMPTY_COLUMN_WIDTH}px` } : { minWidth: FULL_COLUMN_MIN }} className={`min-w-0 space-y-2 ${count === 0 ? "" : "flex-1 basis-0"}`}>
-      <h3 className="break-words text-sm font-semibold">{track.label} <span data-testid={`count-${track.id}`}>{count}</span></h3>
-      {visible.map((s) => <Card key={s.id} s={s} clock={clock} copy={copy} />)}
-      {rest > 0 && (
-        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className={linkCls}>
-          {open ? copy.ibShowFewer : fill(copy.ibShowMore, { n: String(rest) })}
-        </button>
-      )}
+    <div data-track={track.id} data-well="true" data-empty={count === 0 ? "true" : undefined} style={count === 0 ? { flex: `0 0 ${EMPTY_COLUMN_WIDTH}px` } : { minWidth: FULL_COLUMN_MIN }} className={`min-w-0 rounded-lg bg-[var(--ks-limestone)] p-2.5 ${count === 0 ? "" : "flex-1 basis-0"}`}>
+      <div data-column-head className="mb-2 flex items-baseline justify-between gap-1">
+        <h3 className="m-0 break-words font-heading text-sm font-bold">{track.label}</h3>
+        <span data-testid={`count-${track.id}`} className="font-mono text-xs text-[var(--ks-ink-700)]">{count}</span>
+      </div>
+      <div className="flex flex-col gap-2">
+        {visible.map((s) => <Card key={s.id} s={s} clock={clock} copy={copy} plumbTrack={plumb.get(s.id) ?? null} />)}
+        {rest > 0 && (
+          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className={`${linkCls} text-left`}>
+            {open ? copy.ibShowFewer : fill(copy.ibShowMore, { n: String(rest) })}
+          </button>
+        )}
+      </div>
     </div>
   )
 }
 
-function Card({ s, clock, copy }: { s: Submission; clock: string; copy: Copy }) {
+function Card({ s, clock, copy, plumbTrack }: { s: Submission; clock: string; copy: Copy; plumbTrack: TrackId | null }) {
   const h = health(s, clock)!
-  const hv = HEALTH[h]
   const ns = readNextStep(s)
   const day = dayInStep(s, clock)
   const track = trackOf(s)
-  const progress = stepProgress(s)
   const title = s.formData.useCaseTitle || "Untitled idea"
   const toDecide = track === "to_decide"
-  const suggestion = toDecide && ns?.suggested ? `${fill(copy.ibSuggestedBy, { name: ns.suggested.by.name })} ${getTrack(ns.suggested.track).label}` : null
-  const line2 = [
-    shortBusinessUnitLabel(getBusinessUnit(s)),
-    riskPillLabel(riskOf(s)),
-    day !== null ? fill(copy.ibCardDay, { n: String(day) }) : null,
-  ].filter(Boolean).join(" · ")
-  const stepsText = progress ? fill(copy.nsStepsDone, { done: String(progress.done), total: String(progress.total) }) : null
-  const statusWord = toDecide ? null : copy[hv.key]
-  const name = [title, line2, statusWord, stepsText, suggestion].filter(Boolean).join(". ")
+  const line2 = [shortBusinessUnitLabel(getBusinessUnit(s)), riskPillLabel(riskOf(s))].join(" · ")
+  const statusWord = copy[HEALTH[h].key]
+  const days = track === "fielded" ? copy.ibCardInUse : day === null ? null : day === 1 ? copy.ibCardDayOne : fill(copy.ibCardDay, { n: String(day) })
+  // The last line: the next thing. To decide leads with a person's suggestion, else Plumb's; elsewhere what blocks it, else the next milestone.
+  let next: string | null = null
+  if (toDecide) {
+    next = ns?.suggested ? `${fill(copy.ibSuggestedBy, { name: ns.suggested.by.name })} ${getTrack(ns.suggested.track).label}`
+      : plumbTrack ? fill(copy.ibPlumbNext, { track: getTrack(plumbTrack).label }) : null
+  } else if (ns?.blocked) next = ns.blocked.reason
+  else if (ns?.milestone) next = fill(ns.milestone.due < todayInDisplayZone(clock) ? copy.ibMilestoneOverdue : copy.ibMilestoneDue, { text: ns.milestone.text, date: shortDate(ns.milestone.due) })
+  else if (track !== "fielded") next = copy.ibNoMilestone
+  const name = [title, line2, statusWord, days, next].filter(Boolean).join(". ")
   return (
-    <Link href={`/submissions/${s.id}`} data-testid="board-card" aria-label={name} className={`${BOX} block break-words px-2 py-1.5 text-xs hover:border-[var(--ks-ink-900)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ks-active-blue)]`}>
-      <p data-card="title" title={title} className="truncate text-sm font-semibold">{title}</p>
-      <p data-card="office-risk" className="truncate text-[var(--ks-ink-700)]">{line2}</p>
-      {(statusWord || stepsText) && (
-        <p data-card="health-day" className="flex flex-wrap items-center gap-x-2">
-          {statusWord && <span className={`inline-flex items-center gap-1 rounded border px-1 text-xs font-semibold ${hv.cls}`}><span aria-hidden="true">{hv.mark}</span>{statusWord}</span>}
-          {stepsText && <span>{stepsText}</span>}
-        </p>
-      )}
-      {suggestion && <span className="sr-only">{suggestion}</span>}
+    <Link href={`/submissions/${s.id}`} data-testid="board-card" aria-label={name} className="block break-words rounded-[5px] border border-[var(--ks-limestone-dark)] bg-white p-2.5 text-xs hover:border-[var(--ks-ink-900)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ks-active-blue)]">
+      <p data-card="title" title={title} className="m-0 line-clamp-2 text-[13px] font-semibold leading-snug">{title}</p>
+      <p data-card="office-risk" className="m-0 mt-0.5 truncate text-[var(--ks-ink-500)]">{line2}</p>
+      <p data-card="health-day" className="m-0 mt-2 flex items-center justify-between gap-1.5">
+        <SquareTag tone={HEALTH_TONE[h]} className="uppercase">{statusWord}</SquareTag>
+        {days && <span className="text-xs text-[var(--ks-ink-700)]">{days}</span>}
+      </p>
+      {next && <p data-card="next" className="m-0 mt-1 text-xs text-[var(--ks-ink-700)]">{next}</p>}
     </Link>
   )
 }
@@ -351,6 +414,17 @@ function CompareTab({ ideas, clock, viewer, tenant, people, copy, fetchAdvice, s
   )
 }
 
+const BAR: Partial<Record<TrackId, { tone: string; cls: string }>> = {
+  to_decide: { tone: "attention", cls: "bg-[var(--ks-amber-dark)]" },
+  pilot: { tone: "info", cls: "bg-[var(--ks-active-blue-dark)]" },
+  fielded: { tone: "healthy", cls: "bg-[var(--ks-on-track)]" },
+  on_hold: { tone: "muted", cls: "bg-[var(--ks-ink-700)] opacity-50" },
+  stopped: { tone: "muted", cls: "bg-[var(--ks-ink-700)] opacity-50" },
+}
+const PANEL = "min-w-0 rounded-lg border border-[var(--ks-limestone)] bg-white p-5"
+const TH = "px-2 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--ks-ink-500)]"
+const ATTENTION_TONE = { blocked: "alert", at_risk: "attention", waiting: "neutral" } as const
+
 function StatusTab({ ideas, clock, copy, onDownload, onOpenTrack }: {
   ideas: Submission[]; clock: string; copy: Copy; onDownload: (csv: string, filename: string) => void; onOpenTrack: (t: TrackId) => void
 }) {
@@ -360,69 +434,83 @@ function StatusTab({ ideas, clock, copy, onDownload, onOpenTrack }: {
   const rows = officeRows(ideas, clock)
   const total = officeTotals(rows)
   const tag = { blocked: copy.ibBlockedTag, at_risk: copy.ibAtRiskTag, waiting: copy.ibWaitingTag }
-  const cell = "px-2 py-1 text-right"
+  const cell = "px-2 py-2.5 text-left"
   return (
-    <div className="space-y-6">
-      <section aria-label={copy.ibStatusByTrack} className="space-y-1">
-        <h2 className="font-heading text-lg font-bold">{copy.ibStatusByTrack}</h2>
-        <ul data-testid="status-bars" className="space-y-1">
-          {bars.map((b) => (
-            <li key={b.track.id}>
-              <button type="button" onClick={() => onOpenTrack(b.track.id)} aria-label={fill(copy.ibStatusOpenBoard, { track: b.track.label })}
-                className="flex w-full items-center gap-3 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ks-active-blue)]">
-                <span className="w-40 shrink-0">{b.track.label}</span>
-                <span className="h-3 bg-[var(--ks-ink-900)]" style={{ width: `${(b.count / max) * 100}%`, minWidth: b.count ? 4 : 0 }} aria-hidden="true" />
-                <span className="font-semibold">{b.count}</span>
-              </button>
-            </li>
-          ))}
+    <div className="flex flex-wrap gap-5">
+      <section aria-label={copy.ibStatusByTrack} className={`${PANEL} flex-[3_1_640px]`}>
+        <h2 className="m-0 mb-3.5 font-heading text-[17px] font-bold">{copy.ibStatusByTrack}</h2>
+        <ul data-testid="status-bars" className="m-0 flex list-none flex-col gap-2.5 p-0">
+          {bars.map((b) => {
+            const bar = BAR[b.track.id] ?? { tone: "ink", cls: "bg-[var(--ks-ink-900)]" }
+            return (
+              <li key={b.track.id}>
+                <button type="button" onClick={() => onOpenTrack(b.track.id)} aria-label={fill(copy.ibStatusOpenBoard, { track: b.track.label })}
+                  className="grid w-full grid-cols-[160px_1fr_40px] items-center gap-3 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ks-active-blue)]">
+                  <span>{b.track.label}</span>
+                  <span className="block h-[18px] rounded-[3px] bg-[var(--surface-canvas,var(--ks-chalk))]" aria-hidden="true">
+                    <span data-bar={b.track.id} data-tone={bar.tone} className={`block h-[18px] rounded-[3px] ${bar.cls}`} style={{ width: `${(b.count / max) * 100}%`, minWidth: b.count ? 4 : 0 }} />
+                  </span>
+                  <span className="text-right font-mono">{b.count}</span>
+                </button>
+              </li>
+            )
+          })}
         </ul>
+        <p className="m-0 mt-3.5 text-xs text-[var(--ks-ink-500)]">{copy.ibStatusByTrackNote}</p>
       </section>
 
-      <section aria-label={copy.ibStatusAttention} className="space-y-1">
-        <h2 className="font-heading text-lg font-bold">{copy.ibStatusAttention}</h2>
+      <section aria-label={copy.ibStatusAttention} className={`${PANEL} flex-[2_1_420px]`}>
+        <h2 className="m-0 mb-1 font-heading text-[17px] font-bold">{copy.ibStatusAttention}</h2>
+        <p className="m-0 mb-3 text-[13px] text-[var(--ks-ink-500)]">{copy.ibStatusAttentionNote}</p>
         {attention.length === 0 ? <p className="text-sm">{copy.ibStatusAttentionNone}</p> : (
-          <ul data-testid="status-attention" className="space-y-1 text-sm">
-            {attention.map((a) => (
-              <li key={`${a.kind}-${a.idea.id}`} className={`${BOX} p-2`}>
-                <span className="font-semibold">{tag[a.kind]}</span>{" · "}
-                <Link href={`/submissions/${a.idea.id}`} className="text-[var(--ks-active-blue-dark)] hover:underline">{a.idea.formData.useCaseTitle || "Untitled idea"}</Link>
-                {" · "}{a.why}
-              </li>
-            ))}
+          <ul data-testid="status-attention" className="m-0 list-none p-0 text-sm">
+            {attention.map((a) => {
+              const t = trackOf(a.idea)
+              return (
+                <li key={`${a.kind}-${a.idea.id}`} className="border-t border-[var(--ks-limestone)]">
+                  <Link href={`/submissions/${a.idea.id}`} className="block py-2.5 text-[var(--ks-ink-900)] no-underline hover:underline">
+                    <span className="flex items-start justify-between gap-2">
+                      <strong className="text-sm">{a.idea.formData.useCaseTitle || "Untitled idea"}</strong>
+                      <SquareTag tone={ATTENTION_TONE[a.kind]} className="uppercase">{tag[a.kind]}</SquareTag>
+                    </span>
+                    <span className="mt-0.5 block text-[13px] text-[var(--ks-ink-700)]">{t ? `${getTrack(t).label} · ` : ""}{a.why}</span>
+                  </Link>
+                </li>
+              )
+            })}
           </ul>
         )}
       </section>
 
-      <section aria-label={copy.ibStatusByOffice} className="space-y-2">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-heading text-lg font-bold">{copy.ibStatusByOffice}</h2>
-          <button type="button" className="rounded border border-[var(--ks-limestone-dark)] bg-white px-3 py-2 text-sm font-semibold"
+      <section aria-label={copy.ibStatusByOffice} className={`${PANEL} flex-[1_1_100%] overflow-x-auto`}>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="m-0 font-heading text-[17px] font-bold">{copy.ibStatusByOffice}</h2>
+          <button type="button" className="rounded-[5px] border border-[var(--ks-limestone-dark)] bg-white px-3 py-1.5 text-[13px] text-[var(--ks-ink-900)]"
             onClick={() => onDownload(officeCsv(rows, businessUnitLabel, medianDaysInStep(ideas, clock)), "decision-center-status.csv")}>
             {copy.ibStatusDownload}
           </button>
         </div>
-        <div className="overflow-x-auto">
-          <table data-testid="status-offices" className={`${BOX} w-full text-sm`}>
-            <thead>
-              <tr className="text-left">
-                {["Office", "To decide", "Find", "Get", "Pilot", "Fielded", "At risk", "Median days in step"].map((h, i) => <th key={h} scope="col" className={i ? cell : "px-2 py-1"}>{h}</th>)}
+        <table data-testid="status-offices" className="w-full min-w-[900px] border-collapse text-sm">
+          <thead>
+            <tr className="text-left">
+              {["Office", "To decide", "Find", "Get", "Pilot", "Fielded", "At risk", "Median days in step"].map((h) => <th key={h} scope="col" className={`${TH} text-left`}>{h}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.office} className="border-t border-[var(--ks-limestone)]">
+                <th scope="row" className={`${cell} font-normal`}>{businessUnitLabel(r.office)}</th>
+                {[r.toDecide, r.find, r.get, r.pilot, r.fielded, r.atRisk, r.medianDaysInStep ?? copy.ibNoneYet].map((v, i) => (
+                  <td key={i} className={`${cell} ${i === 5 ? `font-semibold ${r.atRisk > 0 ? "text-[var(--ks-amber-dark)]" : "text-[var(--ks-ink-700)]"}` : ""} ${i === 6 ? "font-mono" : ""}`}>{v}</td>
+                ))}
               </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.office}>
-                  <th scope="row" className="px-2 py-1 text-left font-normal">{businessUnitLabel(r.office)}</th>
-                  {[r.toDecide, r.find, r.get, r.pilot, r.fielded, r.atRisk, r.medianDaysInStep ?? copy.ibNoneYet].map((v, i) => <td key={i} className={cell}>{v}</td>)}
-                </tr>
-              ))}
-              <tr className="font-semibold">
-                <th scope="row" className="px-2 py-1 text-left">Total</th>
-                {[total.toDecide, total.find, total.get, total.pilot, total.fielded, total.atRisk, medianDaysInStep(ideas, clock) ?? copy.ibNoneYet].map((v, i) => <td key={i} className={cell}>{v}</td>)}
-              </tr>
-            </tbody>
-          </table>
-        </div>
+            ))}
+            <tr className="border-t border-[var(--ks-limestone-dark)] font-semibold">
+              <th scope="row" className={`${cell} font-semibold`}>Total</th>
+              {[total.toDecide, total.find, total.get, total.pilot, total.fielded, total.atRisk, medianDaysInStep(ideas, clock) ?? copy.ibNoneYet].map((v, i) => <td key={i} className={`${cell} ${i === 6 ? "font-mono" : ""}`}>{v}</td>)}
+            </tr>
+          </tbody>
+        </table>
       </section>
     </div>
   )
