@@ -132,13 +132,26 @@ export function presentCardField(item: KpiDrilldownEntry): CardFieldPresentation
   return { badge: null, descriptor: cardField || null }
 }
 
+/** FIX-35: an overlap group whose decision is recorded (lib/dashboard/drilldown.ts marks it "Decided"). */
+export function isDecidedGroup(item: KpiDrilldownEntry): boolean {
+  return isDuplicateClusterEntry(item) && item.cardField.trim() === "Decided"
+}
+
 /**
  * FIX-14: the drill-down's heading. When every entry is an overlap group, count
  * groups, so a list of groups never reads as a list of use cases.
  */
 export function drilldownHeading(items: KpiDrilldownEntry[]): string {
   const n = items.length
-  if (n > 0 && items.every(isDuplicateClusterEntry)) return `${n} overlap group${n === 1 ? "" : "s"}`
+  if (n > 0 && items.every(isDuplicateClusterEntry)) {
+    // FIX-35: once a group is decided, the heading counts only the groups still waiting.
+    const decided = items.filter(isDecidedGroup).length
+    if (decided > 0) {
+      const waiting = n - decided
+      return `${waiting} overlap group${waiting === 1 ? "" : "s"} waiting`
+    }
+    return `${n} overlap group${n === 1 ? "" : "s"}`
+  }
   return `${n} use case${n === 1 ? "" : "s"}`
 }
 

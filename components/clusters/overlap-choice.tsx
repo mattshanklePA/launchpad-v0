@@ -16,7 +16,7 @@ import { getCachedUsers } from "@/lib/dataCache"
 import type { Rationalization, RationalizationCluster } from "@/lib/rationalization"
 import { getBusinessUnit } from "@/lib/reviewWorkflow"
 import { canUndoToday, checkReason, shortOffice, whoIsTold } from "@/lib/combine"
-import { combineCopy as C, fill } from "@/lib/combineCopy"
+import { combineCopy as C, fill, allOf } from "@/lib/combineCopy"
 import { sendCombine } from "@/lib/combineClient"
 import { spellCount, formatKeystoneDate } from "@/components/dashboard/command-center-data"
 import { furthestAlongMemberId } from "@/components/clusters/cluster-members"
@@ -72,15 +72,15 @@ export function OverlapChoice({
 
   const happens = combine
     ? [
-        `A combined idea is created: "${name}", owned by ${shortOffice(getBusinessUnit(lead))}, listing all ${spellCount(n).toLowerCase()} offices and their users.`,
+        `A combined idea is created: "${name}", owned by ${shortOffice(getBusinessUnit(lead))}, listing ${allOf(n, spellCount(n).toLowerCase())} offices and their users.`,
         `Its problem, users, data and benefits bring together the ${spellCount(n).toLowerCase()} ideas, each line marked with the office it came from.`,
         `It goes to the ${shortOffice(getBusinessUnit(lead))} reviewer as one idea. Answers already given on the lead idea come across as drafts to confirm.`,
         `The ${spellCount(n).toLowerCase()} ideas close as "Combined into" the new idea: read only, still searchable, counted once in every total.`,
       ]
     : [
         "Each idea keeps its own review and its own decision.",
-        `Each record gets a "Linked ideas" panel naming the other ${spellCount(n - 1).toLowerCase()}, with this decision and reason.`,
-        `The hold on approval lifts for all ${spellCount(n).toLowerCase()}.`,
+        `Each record gets a "Linked ideas" panel naming ${n === 2 ? "the other idea" : `the other ${spellCount(n - 1).toLowerCase()}`}, with this decision and reason.`,
+        `The hold on approval lifts for ${allOf(n, spellCount(n).toLowerCase())}${n === 2 ? " ideas" : ""}.`,
         `The report counts ${spellCount(n).toLowerCase()} ideas, shown as linked.`,
       ]
 
@@ -112,7 +112,7 @@ export function OverlapChoice({
   const head = (
     <>
       <p className="m-0 font-heading text-[17px] font-bold text-[var(--ks-ink-900)]">{C.choiceTitle}</p>
-      <p className="m-0 text-[14px] text-[var(--ks-ink-700)]">{fill(C.choiceLead, { n: spellCount(n).toLowerCase() })}</p>
+      <p className="m-0 text-[14px] text-[var(--ks-ink-700)]">{n === 2 ? C.choiceLeadTwo : fill(C.choiceLead, { n: spellCount(n).toLowerCase() })}</p>
     </>
   )
 
@@ -161,7 +161,7 @@ export function OverlapChoice({
       {head}
       <div className="flex flex-wrap gap-3">
         {option("combine", C.combineTitle, fill(C.combineBody, { n: spellCount(n).toLowerCase() }))}
-        {option("separate", C.separateTitle, fill(C.separateBody, { others: spellCount(n - 1).toLowerCase() }))}
+        {option("separate", C.separateTitle, n === 2 ? C.separateBodyTwo : fill(C.separateBody, { others: spellCount(n - 1).toLowerCase() }))}
       </div>
 
       {combine && (

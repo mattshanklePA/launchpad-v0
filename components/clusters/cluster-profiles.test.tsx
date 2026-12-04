@@ -39,11 +39,15 @@ describe("ClusterProfiles (ES2)", () => {
     expect(el.textContent).toContain("Digital Market")
   })
 
-  it("support request group: the column with no profile reads No profile yet. Add one, then dashes", () => {
+  it("support request group: the column with no profile reads No profile yet. Add one, once, spanning the rows", () => {
     const el = render(<ClusterProfiles members={SUPPORT} tenant={es2} />)
     const rows = Array.from(el.querySelectorAll("tbody tr"))
     expect(rows[0].querySelectorAll("td")[1].textContent).toBe("No profile yet.Add one")
-    for (const r of rows.slice(1)) expect(r.querySelectorAll("td")[1].textContent).toBe("–")
+    // FIX-35: said once, spanning the rows; no dash in any row
+    expect(rows[0].querySelectorAll("td")[1].getAttribute("rowspan")).toBe("4")
+    for (const r of rows.slice(1)) expect(r.querySelectorAll("td")).toHaveLength(1)
+    expect(el.textContent).not.toContain("–")
+    expect(el.textContent!.match(/No profile yet/g)).toHaveLength(1)
     // MOCK-4: the mock says "Add one"; no program profile screen exists yet, so it is not a link.
     expect(el.querySelector("a")).toBeNull()
   })
