@@ -520,6 +520,17 @@ export type TenantCopy = {
   nsHistoryEmpty: string
   nsHistorySuggested: string
   nsHistoryUpdated: string              // FIX-20: history line for "Update a step" with no move; {track} {done} {total}
+  nsHistoryStepDone: string             // FIX-31: "Step done: {step}"
+  nsHistoryMilestoneDated: string       // FIX-31: "Milestone set: {milestone}, {date}"
+  nsHistoryConfirmed: string            // FIX-31: a same-step save with nothing recorded; {track}
+  nsMeasuresTitle: string               // FIX-31: the three boxes under the Next step panel
+  nsMeasuresNone: string
+  nsWhyTitle: string                    // {step}
+  nsWhyNone: string
+  nsCameFromTitle: string
+  nsCameFromStep: string                // {step} {date}
+  nsCameFromCleared: string             // {date}
+  nsCameFromNone: string
   nsHistoryMilestoneSet: string         // FIX-20: added to that line when the milestone changed; {milestone}
   activityReasonWritten: string         // FIX-20: activity line for the comment that is the decision's reason; {name}
   homeDecisionCenterBoardOne: string    // FIX-20: the Decision Center card line for exactly one cleared idea; {cleared} {toDecide}

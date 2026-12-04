@@ -55,8 +55,8 @@ describe("MOCK-3 next step panel", () => {
     expect(hist.textContent).toContain("“Award made; prove it on Q1 holds.”")
   })
 
-  it("shows no success measures, why-a-pilot or came-from tiles: the idea record has no such data", () => {
+  it("shows the three boxes (FIX-31): success measures, why the step, came from", () => {
     const el = mount()
-    for (const t of ["Success measures", "Why a pilot", "Came from"]) expect(el.textContent).not.toContain(t)
+    for (const t of ["Success measures", "Why Pilot", "Came from"]) expect(el.textContent).toContain(t)
   })
 })

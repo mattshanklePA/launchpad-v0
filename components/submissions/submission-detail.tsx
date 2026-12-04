@@ -6,7 +6,7 @@ import { getCachedUsers } from "@/lib/dataCache"
 import { deciderOfficeId } from "@/lib/bureauSignoff"
 import { decidedRiskFact } from "@/lib/portfolioReport"
 import { buildDecidedFacts, buildRiskFacts } from "@/components/submissions/record-facts"
-import { personFromUser } from "@/lib/nextSteps"
+import { personFromUser, trackOf } from "@/lib/nextSteps"
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { useRouter, usePathname } from "next/navigation"
@@ -692,6 +692,15 @@ export function SubmissionDetail({ id }: { id: string }) {
         reversibilityText,
       })
     : []
+  // FIX-31 (ES2): on a cleared idea that has a next step, the Next step panel sits right under the header and the decision panel follows it.
+  const nextStepNode = (
+    <NextStepSection
+      submission={sub}
+      viewer={{ role, email: session?.email, name: session?.name }}
+      people={getCachedUsers().map((u) => personFromUser(u, tenant))}
+    />
+  )
+  const nextStepFirst = cockpit && decided && tenant.features.investmentBoard === true && trackOf(sub) !== null && trackOf(sub) !== "to_decide"
   const decidedBand = cockpit && decided ? (
     <>
       <RecordBandContent
@@ -700,6 +709,7 @@ export function SubmissionDetail({ id }: { id: string }) {
         statusLabel={copy.decisionEyebrow}
         title={fd.useCaseTitle || "Untitled idea"}
       />
+      {nextStepFirst ? nextStepNode : null}
       <DecisionBlock title={copy.decisionBlockTitle} decision={decision!} facts={decidedFacts} />
     </>
   ) : null
@@ -767,11 +777,7 @@ export function SubmissionDetail({ id }: { id: string }) {
         {cockpit && fdAny.linkedIdeas ? <LinkedIdeasPanel sub={sub} /> : null}
 
         {/* IB-4: renders only where features.investmentBoard is on (ES2) and the idea is approved. */}
-        <NextStepSection
-          submission={sub}
-          viewer={{ role, email: session?.email, name: session?.name }}
-          people={getCachedUsers().map((u) => personFromUser(u, tenant))}
-        />
+        {nextStepFirst ? null : nextStepNode}
 
         {isReviewer && !decided ? (
           awaitingPlumb && !cockpit ? (
