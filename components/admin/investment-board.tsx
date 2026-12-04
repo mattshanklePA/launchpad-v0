@@ -52,6 +52,18 @@ const FIELD = "rounded border border-[var(--ks-limestone-dark)] bg-white px-2 py
 const RISKS: RiskLevel[] = ["low", "medium", "high", "unknown"]
 const HEALTHS: Health[] = ["needs_call", "on_track", "at_risk", "blocked", "done", "parked"]
 
+// FIX-26: widths in pixels. An empty column stays narrow (FIX-24); a column with
+// cards needs room to read. A group is never narrower than its columns plus gaps.
+export const COLUMN_GAP = 8
+export const EMPTY_COLUMN_WIDTH = 72
+export const FULL_COLUMN_MIN = 180
+
+export function groupLayout(counts: number[]): { minWidth: number; grow: number } {
+  const columns = counts.reduce((sum, c) => sum + (c > 0 ? FULL_COLUMN_MIN : EMPTY_COLUMN_WIDTH), 0)
+  const minWidth = columns + COLUMN_GAP * Math.max(counts.length - 1, 0)
+  return { minWidth, grow: Math.max(counts.filter((c) => c > 0).length, 0.4) }
+}
+
 function downloadCsv(csv: string, filename: string) {
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }))
   const a = document.createElement("a")
@@ -171,17 +183,20 @@ function BoardTab({ ideas, offices, filters, set, clearLink, clock, copy }: {
       </div>
 
       <div data-testid="board-scroll" className="overflow-x-auto">
-        <div className="flex min-w-[960px] gap-3">
-          {phases.map((p) => (
-            <section key={p.phase} aria-label={p.heading} data-phase={p.phase} style={{ flexGrow: Math.max(p.columns.filter((c) => c.count > 0).length, 0.4) }} className="min-w-0 flex-1 basis-0 space-y-2">
+        <div className="flex gap-3">
+          {phases.map((p) => {
+            const layout = groupLayout(p.columns.map((c) => c.count))
+            return (
+            <section key={p.phase} aria-label={p.heading} data-phase={p.phase} style={{ flexGrow: layout.grow, flexShrink: 0, flexBasis: layout.minWidth, minWidth: layout.minWidth }} className="space-y-2">
               <h2 className="font-mono text-xs font-bold uppercase tracking-[0.08em]">{p.heading} <span>{p.count}</span></h2>
-              <div className="flex gap-2">
+              <div className="flex" style={{ gap: COLUMN_GAP }}>
                 {p.columns.map((c) => (
                   <Column key={c.track.id} track={c.track} count={c.count} ideas={c.ideas} clock={clock} copy={copy} />
                 ))}
               </div>
             </section>
-          ))}
+            )
+          })}
         </div>
       </div>
 
@@ -214,8 +229,8 @@ function Column({ track, count, ideas, clock, copy }: { track: ReturnType<typeof
   const visible = open || rest <= 0 ? sorted : sorted.slice(0, FOLD)
   const linkCls = "text-sm font-semibold text-[var(--ks-active-blue-dark)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ks-active-blue)]"
   return (
-    <div data-track={track.id} data-empty={count === 0 ? "true" : undefined} style={count === 0 ? { flex: "0 0 4.5rem" } : undefined} className={`min-w-0 space-y-2 ${count === 0 ? "" : "flex-1 basis-0"}`}>
-      <h3 className="text-sm font-semibold">{track.label} <span data-testid={`count-${track.id}`}>{count}</span></h3>
+    <div data-track={track.id} data-empty={count === 0 ? "true" : undefined} style={count === 0 ? { flex: `0 0 ${EMPTY_COLUMN_WIDTH}px` } : { minWidth: FULL_COLUMN_MIN }} className={`min-w-0 space-y-2 ${count === 0 ? "" : "flex-1 basis-0"}`}>
+      <h3 className="break-words text-sm font-semibold">{track.label} <span data-testid={`count-${track.id}`}>{count}</span></h3>
       {visible.map((s) => <Card key={s.id} s={s} clock={clock} copy={copy} />)}
       {rest > 0 && (
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className={linkCls}>
