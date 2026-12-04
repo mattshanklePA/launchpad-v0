@@ -71,6 +71,15 @@ describe("FIX-29 column layout", () => {
     const wide = el.querySelector<HTMLElement>('[data-testid="board-wide"]')!
     expect(wide.className).toContain("min(1440px,calc(100vw-")
   })
+  it("FIX-34: the tab row has the same width and breakout as the board area, so the edges line up", () => {
+    const el = board()
+    const wide = el.querySelector<HTMLElement>('[data-testid="board-wide"]')!
+    const tabs = el.querySelector<HTMLElement>('[data-testid="board-tabs"]')!
+    expect(tabs.getAttribute("role")).toBe("tablist")
+    for (const c of wide.className.split(/\s+/).filter((c) => /min\(1440px|left-1\/2|-translate-x-1\/2|relative/.test(c))) {
+      expect(tabs.className.split(/\s+/)).toContain(c)
+    }
+  })
   it("the board fills its area, scrolling only when a column would fall under 120px", () => {
     const el = board()
     const scroll = el.querySelector('[data-testid="board-scroll"]')!
