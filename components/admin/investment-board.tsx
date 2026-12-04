@@ -62,7 +62,11 @@ const HEALTHS: Health[] = ["needs_call", "on_track", "at_risk", "blocked", "done
 // share the board 1, 3, 2, 2, and the board scrolls sideways inside its own area.
 export const COLUMN_GAP = 8
 export const PHASE_GROW: Record<string, number> = { decide: 1, find: 3, get: 2, prove: 2 }
-export const BOARD_MIN_WIDTH = 1360
+// FIX-32: the board fills the width it is given; it only scrolls sideways when a
+// column would fall under MIN_COLUMN_WIDTH (8 columns, 4 gaps inside phases, 3 between).
+export const MIN_COLUMN_WIDTH = 120
+export const PHASE_GAP = 12
+export const BOARD_MIN_WIDTH = 8 * MIN_COLUMN_WIDTH + 4 * COLUMN_GAP + 3 * PHASE_GAP
 
 const HEALTH_TONE: Record<Health, SquareTagTone> = {
   on_track: "healthy", at_risk: "attention", blocked: "alert", needs_call: "neutral", done: "healthy", parked: "neutral",
@@ -238,7 +242,7 @@ function BoardTab({ ideas, offices, filters, set, clearLink, clock, copy, tenant
       </div>
 
       <div data-testid="board-scroll" className="overflow-x-auto pb-2">
-        <div className="flex gap-3" style={{ minWidth: BOARD_MIN_WIDTH }}>
+        <div className="flex" style={{ minWidth: BOARD_MIN_WIDTH, gap: PHASE_GAP }}>
           {phases.map((p) => {
             return (
             <section key={p.phase} aria-label={p.heading} data-phase={p.phase} style={{ flexGrow: PHASE_GROW[p.phase] ?? 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }} className="space-y-2">
@@ -329,9 +333,9 @@ function Card({ s, clock, copy, plumbTrack }: { s: Submission; clock: string; co
     <Link href={`/submissions/${s.id}`} data-testid="board-card" aria-label={name} className="block break-words rounded-[5px] border border-[var(--ks-limestone-dark)] bg-white p-2.5 text-xs hover:border-[var(--ks-ink-900)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ks-active-blue)]">
       <p data-card="title" title={title} className="m-0 line-clamp-2 text-[13px] font-semibold leading-snug">{title}</p>
       <p data-card="office-risk" className="m-0 mt-0.5 truncate text-[var(--ks-ink-500)]">{line2}</p>
-      <p data-card="health-day" className="m-0 mt-2 flex items-center justify-between gap-1.5">
-        <SquareTag tone={HEALTH_TONE[h]} className="uppercase">{statusWord}</SquareTag>
-        {days && <span className="text-xs text-[var(--ks-ink-700)]">{days}</span>}
+      <p data-card="health-day" className="m-0 mt-2 flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1">
+        <SquareTag tone={HEALTH_TONE[h]} className="min-w-0 max-w-full uppercase">{statusWord}</SquareTag>
+        {days && <span className="min-w-0 text-xs text-[var(--ks-ink-700)]">{days}</span>}
       </p>
       {next && <p data-card="next" className="m-0 mt-1 text-xs text-[var(--ks-ink-700)]">{next}</p>}
     </Link>

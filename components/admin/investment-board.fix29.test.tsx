@@ -56,10 +56,14 @@ describe("FIX-29 column layout", () => {
       expect(head.lastElementChild!.className).toContain("shrink-0")
     }
   })
-  it("the board keeps its 1360px minimum and scrolls sideways inside its own area", () => {
+  it("the board fills its area, scrolling only when a column would fall under 120px", () => {
     const el = board()
-    expect(el.querySelector('[data-testid="board-scroll"]')!.className).toContain("overflow-x-auto")
-    expect((el.querySelector('[data-testid="board-scroll"]')!.firstElementChild as HTMLElement).style.minWidth).toBe("1360px")
+    const scroll = el.querySelector('[data-testid="board-scroll"]')!
+    expect(scroll.className).toContain("overflow-x-auto")
+    const inner = scroll.firstElementChild as HTMLElement
+    // 8 columns x 120px + 4 gaps inside phases (8px) + 3 gaps between phases (12px)
+    expect(inner.style.minWidth).toBe("1028px")
+    expect(inner.style.minWidth).not.toBe("1360px")
   })
   it("uspto, doc and dow do not render the board", () => {
     for (const t of ["uspto", "doc", "dow"]) {
@@ -86,5 +90,19 @@ describe("FIX-29 Status Download PDF", () => {
     expect(arg.byTrackHeading).toBe("By next step")
     expect(arg.attentionHeading).toBe("Needs your attention")
     expect(arg.officeHeading).toBe("By office")
+  })
+})
+
+describe("FIX-32 card text stays inside the card", () => {
+  it("the health tag and days line wrap onto two lines instead of spilling out", () => {
+    const el = board()
+    const row = el.querySelector<HTMLElement>('[data-card="health-day"]')!
+    expect(row.className).toContain("flex-wrap")
+    expect(row.className).not.toContain("flex-nowrap")
+    for (const child of Array.from(row.children)) expect(child.className).toContain("min-w-0")
+  })
+  it("the card breaks long words rather than overflowing", () => {
+    const el = board()
+    expect(el.querySelector('[data-testid="board-card"]')!.className).toContain("break-words")
   })
 })
