@@ -474,7 +474,7 @@ export function ReportView({
       {report.clearedByNextStep ? (
         <section data-testid="cleared-by-next-step" aria-label={copy.rpTitle} className="flex flex-col gap-3.5">
           <SectionTitle title={copy.rpTitle} />
-          <ul className="m-0 flex list-none flex-wrap gap-3 p-0">
+          <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 md:grid-cols-5">
             {(
               [
                 ["to_decide", copy.rpToDecide, report.clearedByNextStep.toDecide],
@@ -484,10 +484,10 @@ export function ReportView({
                 ["fielded", copy.rpFielded, report.clearedByNextStep.fielded],
               ] as const
             ).map(([key, label, n]) => (
-              <li key={key} className="min-w-[120px] border border-[var(--ks-limestone-dark)] bg-white p-3">
-                <Link href={boardHrefFor(key)} className={`text-sm ${LINK}`}>
-                  <span className="block text-2xl font-bold text-[var(--ks-ink-900)]">{n}</span>
-                  {label}
+              <li key={key} className="min-w-0 rounded-[5px] border border-[var(--ks-limestone)] bg-white p-2.5">
+                <Link href={boardHrefFor(key)} className={`block text-sm no-underline ${FOCUS}`}>
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-[var(--ks-ink-500)]">{label}</span>
+                  <span className={`block font-[family-name:var(--font-head)] text-[26px] font-black ${key === "to_decide" ? "text-[var(--ks-amber-dark)]" : key === "pilot" ? "text-[var(--ks-active-blue-dark)]" : key === "fielded" ? "text-[var(--ks-on-track)]" : "text-[var(--ks-ink-900)]"}`}>{n}</span>
                 </Link>
               </li>
             ))}

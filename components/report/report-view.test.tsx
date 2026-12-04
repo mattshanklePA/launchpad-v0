@@ -226,7 +226,7 @@ describe("IB-6 cleared ideas by next step", () => {
     expect(links.map((a) => a.getAttribute("href"))).toEqual([
       "/decisions?track=to_decide", "/decisions?group=find", "/decisions?group=get", "/decisions?track=pilot", "/decisions?track=fielded",
     ])
-    expect(links.map((a) => text(a))).toEqual([`${c.toDecide}To decide`, `${c.find}Find`, `${c.get}Get`, `${c.pilot}Pilot`, `${c.fielded}Fielded`])
+    expect(links.map((a) => text(a))).toEqual([`To decide${c.toDecide}`, `Find${c.find}`, `Get${c.get}`, `Pilot${c.pilot}`, `Fielded${c.fielded}`]) // MOCK-1: the label sits above the number
     expect(text(block)).toContain(`${c.atRiskOrBlocked} at risk or blocked`)
   })
   it("reads Cleared, not Approved, in the decisions sentence", () => {

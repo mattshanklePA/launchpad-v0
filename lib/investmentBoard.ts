@@ -6,10 +6,10 @@
 import type { Submission } from "@/lib/submissions"
 import { computeRiskProfile, type RiskLevel } from "@/lib/riskProfile"
 import { getBusinessUnit, getStatus } from "@/lib/reviewWorkflow"
-import { getDecidedAt } from "@/lib/timeToDecision"
+import { getDecidedAt, displayDayNumber } from "@/lib/timeToDecision"
 import { csvLine } from "@/lib/csv"
 import {
-  boardColumns, boardCounts, getTrack, health, readNextStep, trackOf,
+  boardColumns, boardCounts, fieldedInYear, getTrack, health, readNextStep, todayInDisplayZone, trackOf,
   type BoardColumn, type Health, type Phase, type TrackId,
 } from "@/lib/nextSteps"
 import { dayInStep } from "@/lib/nextStepView"
@@ -220,3 +220,54 @@ export function myWorkLine(s: Submission, w: MyWorkWords): string | null {
   if (!n?.milestone) return fill(w.msLineNoMilestone, { track: getTrack(track).label, owner })
   return fill(w.msLine, { track: getTrack(track).label, owner, milestone: n.milestone.text, date: formatKeystoneDate(`${n.milestone.due}T12:00:00.000Z`) })
 }
+
+// ---- MOCK-1: second lines on the tiles, and the Status band ----------------------
+export type BoardTileNotes = { oldestWaitingDays: number | null; withNextStep: number; medianDaysToFielded: number | null }
+
+/** The second line under each tile: oldest wait, ideas with a next step, and the median days from cleared to fielded (fielded this year). */
+export function boardTileNotes(ideas: Submission[], now: string): BoardTileNotes {
+  const year = todayInDisplayZone(now).slice(0, 4)
+  let withNextStep = 0
+  const toField: number[] = []
+  for (const s of ideas) {
+    const t = trackOf(s)
+    if (t === null) continue
+    if (t !== "to_decide" && t !== "on_hold" && t !== "stopped") withNextStep++
+    if (t === "fielded" && fieldedInYear(s, year)) {
+      const n = readNextStep(s)
+      const move = [...(n?.history ?? [])].reverse().find((e) => e.to === "fielded" && e.from !== "fielded")
+      const at = move?.at ?? n?.decidedAt
+      const cleared = getDecidedAt(s)
+      if (at && cleared) {
+        const d = displayDayNumber(at) - displayDayNumber(cleared)
+        if (Number.isFinite(d) && d >= 0) toField.push(d)
+      }
+    }
+  }
+  return { oldestWaitingDays: waitingSummary(ideas, now).oldestDays, withNextStep, medianDaysToFielded: median(toField) }
+}
+
+export type StatusSummary = { cleared: number; withOwner: number; attention: number }
+
+/** The Status band line: cleared ideas, those on an active track with an owner, and those that need attention. */
+export function statusSummary(ideas: Submission[], now: string): StatusSummary {
+  let cleared = 0, withOwner = 0
+  for (const s of ideas) {
+    const t = trackOf(s)
+    if (t === null) continue
+    cleared++
+    if (t !== "to_decide" && t !== "on_hold" && t !== "stopped" && readNextStep(s)?.owner) withOwner++
+  }
+  return { cleared, withOwner, attention: needsAttention(ideas, now).length }
+}
+
+/** The Monday of the week that holds `now` (display zone), as "7 Dec". */
+export function weekOfLabel(now: string): string {
+  const [y, m, d] = todayInDisplayZone(now).split("-").map(Number)
+  const day = new Date(Date.UTC(y, m - 1, d))
+  day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7))
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" }).format(day)
+}
+
+/** "28 Nov": a milestone's date without the year, as the board card shows it. */
+export const shortDate = (ymd: string): string => formatKeystoneDate(`${ymd}T12:00:00.000Z`).replace(/ \d{4}$/, "")

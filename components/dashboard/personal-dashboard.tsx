@@ -197,7 +197,7 @@ export function PersonalDashboard() {
                           {s.formData.useCaseTitle || "Untitled idea"}
                         </Link>
                         {tenant.features.investmentBoard === true && myWorkLine(s, tenantCopy(tenant)) ? (
-                          <p data-testid="my-work-line" className="m-0 mt-1 text-[13px] font-normal text-[var(--ks-ink-700)]">{myWorkLine(s, tenantCopy(tenant))}</p>
+                          <p data-testid="my-work-line" className="m-0 mt-2 rounded-[5px] bg-[var(--surface-canvas,var(--ks-chalk))] px-3 py-2.5 text-sm font-normal text-[var(--ks-ink-900)]">{myWorkLine(s, tenantCopy(tenant))}</p>
                         ) : null}
                       </td>
                       <td className={`${TD} text-[var(--ks-ink-700)]`}>{formatKeystoneDate(s.submittedAt)}</td>

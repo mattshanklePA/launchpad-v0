@@ -247,7 +247,7 @@ export type BoardCounts = {
 }
 
 /** FIX-16: the move to Fielded (last history entry that moved to it, else the decided time) falls in this calendar year (display zone). */
-function fieldedInYear(s: Submission, year: string): boolean {
+export function fieldedInYear(s: Submission, year: string): boolean {
   const n = readNextStep(s)
   if (!n) return false
   const move = [...(n.history ?? [])].reverse().find((e) => e.to === "fielded" && e.from !== "fielded")
