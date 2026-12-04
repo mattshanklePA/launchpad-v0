@@ -145,6 +145,11 @@ export const DEFAULT_COPY: TenantCopy = {
   reportOverlapGroupDecide: "Decide",
   reportOverlapGroupDecided: "See the decision",
   reportOverlapGroupLine: "{ideas} in {offices}",
+  reportOverlapLargestShort: "", // FIX-25: ES2 only; empty keeps the full list in the panel
+  reportOverlapSeeGroups: "",
+  reportOverlapSeeGroupsOne: "",
+  reportOverlapGroupIdeas: "",
+  reportOverlapPopoverLabel: "",
   reportDataCheckLabel: "Data check:",
   reportDataCheckComplete: "{count} of {total} ideas have an office and a risk level",
   reportDataCheckNoMeasure: "{count} ideas have no way to measure success yet",

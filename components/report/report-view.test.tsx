@@ -234,3 +234,87 @@ describe("IB-6 cleared ideas by next step", () => {
     expect(text(render(<ReportView data={d} tenant={es2} />))).toContain(`${d.report.summary.decisions.approved} cleared`)
   })
 })
+
+// FIX-25: the Overlap panel is a summary; the full list is one hover away (ES2).
+describe("FIX-25 overlap panel summary and popover", () => {
+  const panel = (c: HTMLElement) => [...c.querySelectorAll('[data-cockpit="measure-panel"]')][2]
+  const control = (c: HTMLElement) => [...c.querySelectorAll("button")].find((b) => text(b).startsWith("See the "))!
+  const names = (d: ReportResponse) => d.report.summary.overlap.list.map((g) => g.title)
+  const key = (k: string) => act(() => void document.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true })))
+
+  it("ES2 with three groups: summary only, no second or third group name", () => {
+    const d = data()
+    const [, second, third] = names(d)
+    const p = panel(render(<ReportView data={d} tenant={es2} />))
+    expect(names(d)).toHaveLength(3)
+    expect(text(p)).not.toContain(second)
+    expect(text(p)).not.toContain(third)
+    expect(text(p)).toContain("Largest: Vendor Past-Performance Risk Scoring, 3 offices.")
+    expect(text(p)).toContain("See the 3 groups")
+    expect(text(p)).toContain("See the overlapping ideas")
+  })
+
+  it("focus then click opens a popover with every group, largest first, each with Decide and short office codes", () => {
+    const d = data()
+    const c = render(<ReportView data={d} tenant={es2} />)
+    const btn = control(c)
+    expect(btn.getAttribute("aria-expanded")).toBe("false")
+    act(() => void btn.focus())
+    click(btn)
+    expect(btn.getAttribute("aria-expanded")).toBe("true")
+    const pop = c.querySelector('[aria-label="Look-alike groups"]')!
+    const items = [...pop.querySelectorAll("li")]
+    expect(items).toHaveLength(3)
+    expect(items.map((li) => text(li.querySelector("[data-group-name]")!))).toEqual(names(d))
+    expect(text(items[0])).toContain("3 ideas")
+    expect(text(items[0])).toContain("AT&R, LOG-FIN, BTS")
+    expect(text(items[0])).not.toContain("Acquisition")
+    for (const li of items) expect(text(li.querySelector("a")!)).toBe("Decide")
+    expect(items[0].querySelector("a")!.getAttribute("href")).toBe(d.report.summary.overlap.list[0].href)
+  })
+
+  it("Escape closes it and aria-expanded goes true to false; a click outside closes it too", () => {
+    const c = render(<ReportView data={data()} tenant={es2} />)
+    const btn = control(c)
+    click(btn)
+    expect(btn.getAttribute("aria-expanded")).toBe("true")
+    key("Escape")
+    expect(btn.getAttribute("aria-expanded")).toBe("false")
+    expect(c.querySelector('[aria-label="Look-alike groups"]')).toBeNull()
+    click(btn)
+    act(() => void document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })))
+    expect(btn.getAttribute("aria-expanded")).toBe("false")
+  })
+
+  it("no groups: the number, the sentence, and no See the control", () => {
+    const d = data()
+    const none = { ...d, report: { ...d.report, summary: { ...d.report.summary, overlap: { groups: 0, ideas: 0, offices: 0, largest: undefined, list: [] } } } }
+    const p = panel(render(<ReportView data={none} tenant={es2} />))
+    expect(text(p)).toContain("No look-alike ideas found.")
+    expect(text(p)).not.toContain("See the ")
+    expect(p.querySelectorAll("button")).toHaveLength(0)
+  })
+
+  it("the print view lists every group in full, outside the panel", () => {
+    const d = data()
+    const c = render(<ReportView data={d} tenant={es2} />)
+    const print = c.querySelector('[data-report="overlap-print"]')!
+    for (const n of names(d)) expect(text(print)).toContain(n)
+    expect(print.className).toContain("print:block")
+  })
+
+  it("uspto, doc and dow render the panel as today: every group inline, no control, no print block", async () => {
+    const { uspto } = await import("@/lib/tenant/uspto")
+    const { doc } = await import("@/lib/tenant/doc")
+    const { dow } = await import("@/lib/tenant/dow")
+    const d = data()
+    for (const t of [uspto, doc, dow]) {
+      const c = render(<ReportView data={d} tenant={t} />)
+      const p = panel(c)
+      for (const n of names(d)) expect(text(p)).toContain(n)
+      expect(text(p)).toContain("Largest: Vendor Past-Performance Risk Scoring, in ")
+      expect(text(p)).not.toContain("See the 3 groups")
+      expect(c.querySelector('[data-report="overlap-print"]')).toBeNull()
+    }
+  })
+})

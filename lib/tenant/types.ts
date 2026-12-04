@@ -194,6 +194,12 @@ export type TenantCopy = {
   reportOverlapGroupDecide: string      // FIX-14: link on a group still waiting on a decision
   reportOverlapGroupDecided: string     // FIX-14: link on a group already decided
   reportOverlapGroupLine: string        // FIX-14: "{ideas} in {offices}"
+  // FIX-25 (ES2): empty everywhere else, and empty means the panel renders as before.
+  reportOverlapLargestShort: string     // "Largest: {title}, {offices}."
+  reportOverlapSeeGroups: string        // "See the {n} groups"
+  reportOverlapSeeGroupsOne: string     // "See the group"
+  reportOverlapGroupIdeas: string       // "{n} ideas"
+  reportOverlapPopoverLabel: string     // "Look-alike groups"
   reportDataCheckLabel: string
   reportDataCheckComplete: string
   reportDataCheckNoMeasure: string

@@ -13,7 +13,8 @@ import { SquareTag, Track, type SquareTagTone } from "@/components/cockpit/squar
 import { tenantCopy } from "@/lib/tenant/copy"
 import type { TenantConfig } from "@/lib/tenant"
 import type { ReportResponse } from "@/lib/portfolioReportApi"
-import { riskTopReasonLine, type PortfolioIdea, type OfficeRow } from "@/lib/portfolioReport"
+import { riskTopReasonLine, officeShortCode, type PortfolioIdea, type OfficeRow } from "@/lib/portfolioReport"
+import { OverlapGroups } from "./overlap-groups"
 import { boardHrefFor } from "@/lib/investmentBoard"
 import { formatKeystoneDate } from "@/lib/dateFormat"
 import { formatDays } from "@/lib/timeToDecision"
@@ -178,6 +179,8 @@ export function ReportView({
   const preparedOn = formatKeystoneDate(new Date(data.now).toISOString())
   const holderKind = (k: "reviewer" | "office") => (k === "reviewer" ? copy.reportHolderReviewer : copy.reportHolderOffice)
   const topReasonLine = riskTopReasonLine(copy, risk)
+  // FIX-25: ES2 only. An empty key keeps the panel as it was.
+  const overlapSummary = !!copy.reportOverlapSeeGroups
   const anyFilter = JSON.stringify(filters) !== JSON.stringify(NO_FILTERS)
 
   return (
@@ -250,6 +253,7 @@ export function ReportView({
           number={3}
           title={copy.reportOverlapTitle}
           accent="blue"
+          className={overlapSummary ? "relative" : undefined}
           question={copy.reportOverlapQuestion}
           bigNumber={overlap.groups}
           meaning={
@@ -264,14 +268,29 @@ export function ReportView({
           track={
             overlap.largest ? (
               <p className="m-0 text-[13px] text-[var(--ks-ink-700)]">
-                {fill(copy.reportOverlapLargest, { title: overlap.largest.title, offices: officeNames(overlap.largest.offices) })}
+                {overlapSummary
+                  ? fill(copy.reportOverlapLargestShort, { title: overlap.largest.title, offices: overlap.largest.offices.length })
+                  : fill(copy.reportOverlapLargest, { title: overlap.largest.title, offices: officeNames(overlap.largest.offices) })}
               </p>
             ) : undefined
           }
           action={
             overlap.groups > 0 ? (
               <div className="flex flex-col gap-2">
-                {/* FIX-14: each group opens its own decision page; the table filter stays below. */}
+                {overlapSummary ? (
+                  <OverlapGroups
+                    groups={overlap.list}
+                    copy={{
+                      seeGroups: copy.reportOverlapSeeGroups,
+                      seeGroupsOne: copy.reportOverlapSeeGroupsOne,
+                      groupIdeas: copy.reportOverlapGroupIdeas,
+                      popoverLabel: copy.reportOverlapPopoverLabel,
+                      decide: copy.reportOverlapGroupDecide,
+                      decided: copy.reportOverlapGroupDecided,
+                    }}
+                  />
+                ) : (
+                /* FIX-14: each group opens its own decision page; the table filter stays below. */
                 <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
                   {overlap.list.map((g) => (
                     <li key={g.id} className="text-[13px] text-[var(--ks-ink-700)]">
@@ -285,6 +304,7 @@ export function ReportView({
                     </li>
                   ))}
                 </ul>
+                )}
                 <a href="#report-ideas" onClick={jump({ overlap: true })} className={`w-fit text-sm ${LINK}`}>
                   {copy.reportOverlapLink}
                 </a>
@@ -293,6 +313,24 @@ export function ReportView({
           }
         />
       </MeasureRow>
+
+      {overlapSummary && overlap.groups > 0 ? (
+        // FIX-25: print only, so the leave-behind keeps every group the panel now folds away.
+        <section data-report="overlap-print" className="hidden print:block">
+          <h3 className="m-0 text-sm font-bold">{copy.reportOverlapPopoverLabel}</h3>
+          <ul className="m-0 list-none p-0 text-[13px]">
+            {overlap.list.map((g) => (
+              <li key={g.id}>
+                <strong>{g.title}</strong>
+                {" · "}
+                {fill(copy.reportOverlapGroupIdeas, { n: g.ideas })}
+                {" · "}
+                {g.offices.map(officeShortCode).join(", ")}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <p data-report="data-check" className="m-0 rounded-lg border border-[var(--ks-limestone-dark)] bg-white px-4 py-3 text-[13px] text-[var(--ks-ink-900)]">
         <strong>{copy.reportDataCheckLabel}</strong>{" "}

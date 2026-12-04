@@ -255,3 +255,16 @@ describe("FIX-16 status word in the PDF rows", () => {
     expect(flat(2)).toContain("Approved")
   })
 })
+
+// FIX-25: the PDF lists every look-alike group in full under the Overlap sentence.
+describe("FIX-25 PDF overlap groups", () => {
+  it("prints every group name, its idea count and short office codes on page 1", () => {
+    const r = report()
+    buildPortfolioReportPDF(r, { now: NOW, demo: true, tenant: es2 })
+    const page = flat(1)
+    expect(r.summary.overlap.list).toHaveLength(3)
+    for (const g of r.summary.overlap.list) expect(page).toContain(g.title)
+    expect(page).toContain("3 ideas")
+    expect(page).toContain("AT&R, LOG-FIN, BTS")
+  })
+})
