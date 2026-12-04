@@ -20,7 +20,7 @@ import { ClusterProfiles } from "@/components/clusters/cluster-profiles"
 import { ClusterDecision } from "@/components/clusters/cluster-decision"
 import { GovernanceCapturePanel } from "@/components/submissions/governance-capture-panel"
 import { DispositionControls } from "@/components/submissions/disposition-controls"
-import { SectionTitle, SquareTag } from "@/components/cockpit"
+import { PlumbBob, SectionTitle, SquareTag } from "@/components/cockpit"
 import { SimilarWorkAtIntake } from "@/components/submissions/similar-work-at-intake"
 import type { ReviewProcessProps } from "@/components/submissions/review-process"
 import { tenantCopy } from "@/lib/tenant/copy"
@@ -53,6 +53,7 @@ export type ReviewStepScreenProps = ReviewProcessProps & {
 }
 
 const BOX = "border border-[var(--ks-limestone-dark)] bg-white p-5"
+const LABEL = "m-0 font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--ks-ink-700)]"
 
 type WaitState = { reading: boolean; failed: boolean; draftDone: boolean; adviceDone: boolean }
 
@@ -87,11 +88,23 @@ function AdviceBox({
       <span className={cn("font-semibold", done ? "text-[var(--ks-ink-700)]" : "text-[var(--ks-ink-900)]")}>{done ? copy!.waitDone : copy!.waitWorking}</span>
     </li>
   )
+  const heading = !waiting && !failed && !empty && advice.suggests
   return (
-    <section aria-label={waiting ? say(copy!.waitTitle) : tag} data-review="plumb-advice" className={cn(BOX, "flex flex-col gap-2.5 border-l-[3px] border-l-[var(--ks-amber)]")}>
-      <div className="flex items-center gap-2">
-        <PlumbMark className="h-3.5 w-3.5" />
-        <SquareTag tone="info">{tag}</SquareTag>
+    <section aria-label={waiting ? say(copy!.waitTitle) : tag} data-review="plumb-advice" className={cn(BOX, "flex flex-col gap-2.5 border-t-[3px] border-t-[var(--ks-active-blue-dark)]")}>
+      <div className="flex items-center gap-3">
+        <PlumbBob className="shrink-0" />
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <span>
+            <SquareTag tone="info" icon={<></>} className="border-[var(--ks-active-blue-dark)] bg-[var(--ks-active-blue-dark)] text-white">
+              {tag}
+            </SquareTag>
+          </span>
+          {heading ? (
+            <p data-review="advice-heading" className="m-0 font-heading text-[17px] font-bold text-[var(--ks-ink-900)]">
+              {suggestsLabel} {advice.suggests}
+            </p>
+          ) : null}
+        </div>
       </div>
       {waiting ? (
         <>
@@ -107,13 +120,8 @@ function AdviceBox({
         <p className="m-0 text-[14px] text-[var(--ks-ink-700)]">{noAdvice}</p>
       ) : (
         <>
-          {advice.suggests ? (
-            <p className="m-0 text-[14.5px] text-[var(--ks-ink-900)]">
-              <span className="font-semibold">{suggestsLabel}</span> {advice.suggests}
-            </p>
-          ) : null}
           {advice.reasons.length > 0 ? (
-            <ul className="m-0 list-disc space-y-1 pl-5 text-[14px] text-[var(--ks-ink-700)]">
+            <ul className="m-0 list-disc space-y-1 pl-5 text-[14px] leading-[1.6] text-[var(--ks-ink-900)]">
               {advice.reasons.map((r, i) => (
                 <li key={i}>{r}</li>
               ))}
@@ -195,8 +203,8 @@ function ChoiceStep({
     <>
       {beforeBox}
       <fieldset className={cn(BOX, "m-0 flex min-w-0 flex-col gap-3")}>
-        <legend className="ks-section-head float-left w-full p-0 text-[var(--ks-ink-900)]">{title}</legend>
-        <p className="m-0 clear-both text-[13px] text-[var(--ks-ink-700)]" id={`${stepKey}-none`}>
+        <legend className="float-left w-full p-0 font-heading text-[17px] font-bold text-[var(--ks-ink-900)]">{title}</legend>
+        <p className="m-0 clear-both text-[14px] text-[var(--ks-ink-700)]" id={`${stepKey}-none`}>
           {nothingSelected}
         </p>
         <div role="radiogroup" aria-describedby={`${stepKey}-none`} className="flex flex-col gap-2">
@@ -219,7 +227,7 @@ function ChoiceStep({
           ))}
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor={`${stepKey}-reason`} className="text-[13px] font-semibold text-[var(--ks-ink-900)]">
+          <label htmlFor={`${stepKey}-reason`} className={LABEL}>
             {reasonLabel}
           </label>
           <input
@@ -268,12 +276,12 @@ function StepButtons({
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-3">
         {nextLabel && onSave ? (
-          <Button type="button" disabled={busy} onClick={onSave}>
+          <Button type="button" className="rounded-[5px] font-semibold" disabled={busy} onClick={onSave}>
             {nextLabel}
           </Button>
         ) : null}
         {backLabel ? (
-          <Button type="button" variant="outline" disabled={busy} onClick={onBack}>
+          <Button type="button" variant="outline" className="rounded-[5px] font-semibold" disabled={busy} onClick={onBack}>
             {backLabel}
           </Button>
         ) : null}
@@ -373,14 +381,6 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
   const clusterCount = cluster?.memberIds.length ?? 0
   const leadId = cluster ? (rationalizationDecision?.leadSubmissionId || selectedLeadId || cluster.memberIds[0]) : ""
 
-  const titles: Record<ReviewStepKey, string> = {
-    cluster: copy.stepTitleCluster,
-    high_impact: copy.stepTitleHighImpact,
-    rmf: copy.stepTitleRmf,
-    governance: copy.stepTitleFields,
-    disposition: copy.stepTitleDecide,
-  }
-  const title = titles[current.key]
 
   // FIX-20: with the cockpit look on, Approve waits until high impact, risk framework and inventory fields are answered.
   const gateKey = tenant.features.cockpitLook ? missingBeforeApproval(steps) : null
@@ -609,16 +609,34 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
 
   return (
     <div className="flex min-w-0 flex-col gap-[18px]">
-      <SectionTitle title={title} />
-      {recordSays[current.key] ? (
-        <p data-review="record-says" className="m-0 text-[14px] leading-[1.55] text-[var(--ks-ink-700)]">
-          {recordSays[current.key]}
-        </p>
-      ) : null}
-      {attentionLine ? (
-        <p data-review="needs-attention" className="m-0 text-[14px] font-semibold leading-[1.55] text-[var(--ks-ink-900)]">
-          {attentionLine}
-        </p>
+      {recordSays[current.key] || attentionLine ? (
+        <section data-review="record-says-panel" className={cn(BOX, "flex flex-col gap-3")}>
+          <p data-review="record-says-label" className={LABEL}>
+            {current.key === "rmf" ? copy.stepRecordSaysRmfLabel : copy.stepRecordSaysLabel}
+          </p>
+          {recordSays[current.key] ? (
+            <p data-review="record-says" className="m-0 text-[14px] leading-[1.45] text-[var(--ks-ink-900)]">
+              {recordSays[current.key]}
+            </p>
+          ) : null}
+          {attentionLine ? (
+            <div data-review="needs-attention" className="flex items-start gap-2.5 border border-[var(--ks-limestone-dark)] bg-[var(--ks-limestone)] px-3 py-2.5">
+              <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="mt-1 shrink-0">
+                <path d="M5 0.5l4.5 4.5-4.5 4.5-4.5-4.5z" fill="var(--ks-amber)" />
+              </svg>
+              <p className="m-0 text-[14px] leading-[1.45] text-[var(--ks-ink-900)]">
+                {attentionLine.startsWith(copy.stepNeedsAttention) ? (
+                  <>
+                    <strong>{copy.stepNeedsAttention}</strong>
+                    {attentionLine.slice(copy.stepNeedsAttention.length)}
+                  </>
+                ) : (
+                  attentionLine
+                )}
+              </p>
+            </div>
+          ) : null}
+        </section>
       ) : null}
       <SimilarWorkAtIntake formData={submission.formData} tenant={tenant} />
       {body}

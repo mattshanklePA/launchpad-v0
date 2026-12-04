@@ -83,13 +83,13 @@ export type DecidedFactsInput = {
 export function buildDecidedFacts(i: DecidedFactsInput): KeyFact[] {
   const { copy } = i
   return [
-    { label: copy.decisionFactDecision, value: i.decision === "approved" ? "Approved" : "Rejected", tag: true, tone: i.decision === "approved" ? "healthy" : "alert" },
+    { role: "decision", label: copy.decisionFactDecision, value: i.decision === "approved" ? "Approved" : copy.decisionRejectedWord, tag: true, tone: i.decision === "approved" ? "healthy" : "alert" },
     ...(i.decidedByName ? [{ label: copy.decisionFactBy, value: `${i.decidedByName}${i.decidedByUnitShort ? ` · ${i.decidedByUnitShort}` : ""}` }] : []),
     ...(i.decidedAtText ? [{ label: copy.decisionFactDate, value: i.decidedAtText }] : []),
     ...(i.risk ? [{ ...i.risk, tag: true, wide: true }] : []),
     ...(i.decidedAtText && i.daysText !== undefined ? [{ label: copy.decisionFactDays, value: i.daysText }] : []),
-    i.locked
-      ? { label: copy.decisionFactLock, value: copy.decisionLockedTag, tag: true, tone: "neutral" as const, reason: i.reversibilityText }
-      : { label: copy.decisionFactLock, value: i.reversibilityText },
+    { label: copy.decisionFactLock, value: i.reversibilityText },
+    // MOCK-3: the lock sits on the right of the decision panel as its own tag.
+    ...(i.locked ? [{ role: "lock" as const, label: copy.decisionFactLock, value: copy.decisionLockedTag, tag: true, tone: "neutral" as const }] : []),
   ]
 }

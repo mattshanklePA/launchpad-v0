@@ -122,6 +122,8 @@ export type TenantCopy = {
   decisionFactDate: string
   decisionFactDays: string
   decisionFactLock: string
+  decisionRejectedWord: string
+  tabRecordDecided: string
   decisionLockedTag: string             // square tag beside the locked line
   recordColStep: string                 // read-only review record table headings
   recordColAnswer: string
@@ -365,7 +367,15 @@ export type TenantCopy = {
   fieldsUse: string  // button that puts the suggestion in the field
   fieldsLeftEmpty: string  // "{count}" = number of fields still empty
   // F7-3 (#346): the review step screen. Read only where `features.reviewerDecides` is on (ES2); empty elsewhere.
-  stepAdviceTag: string  // tag over the advice box
+  stepAdviceTag: string
+  stepEyebrow: string
+  stepOf: string
+  decisionReadLabel: string
+  decisionReadLabelNoDate: string
+  decisionMessages: string
+  decisionMessagesOne: string
+  stepRecordSaysLabel: string
+  stepRecordSaysRmfLabel: string  // tag over the advice box
   stepSuggests: string  // label before the suggestion
   stepNotSure: string  // label before the doubt
   stepNoAdvice: string  // shown when there is no advice
@@ -458,6 +468,12 @@ export type TenantCopy = {
   nsNoteLabel: string
   nsSaveUpdate: string
   nsHistoryTitle: string
+  nsHealthLabel: string
+  nsSetBy: string
+  nsWhenFrom: string
+  nsWhenRange: string
+  nsWhenLeader: string
+  nsWhenNotStarted: string
   nsHistoryEmpty: string
   nsHistorySuggested: string
   nsHistoryUpdated: string              // FIX-20: history line for "Update a step" with no move; {track} {done} {total}

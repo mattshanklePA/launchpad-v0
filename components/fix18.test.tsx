@@ -74,13 +74,13 @@ describe("FIX-18 board width", () => {
 describe("FIX-18 record", () => {
   it("path line: Build in-house shows Pilot next and never Buy", () => {
     const el = mount(idea())
-    const items = Array.from(el.querySelectorAll("ol li")).map((l) => l.textContent!.replace("› ", "").trim())
+    const items = Array.from(el.querySelectorAll('[data-ns="step-strip"] li')).map((l) => l.firstElementChild!.textContent!)
     expect(items).toEqual(["Submitted", "Cleared", "Build in-house", "Pilot"])
   })
   it("history: an entry with no from prints To decide", () => {
     const el = mount(idea())
     const h = el.querySelector('[data-testid="next-step-history"]')!.textContent!
-    expect(h).toContain("To decide → Build in-house")
+    expect(h).toContain("To decide to Build in-house")
     expect(h).not.toContain("none")
   })
   it("progress: two of three steps ticked prints 2 of 3 steps done on the panel (MOCK-1: the card shows the next milestone instead)", () => {

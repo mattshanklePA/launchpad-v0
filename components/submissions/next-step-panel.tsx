@@ -18,7 +18,7 @@ import {
   NEXT_STEP_TRACKS, getTrack, historyLine, ownerOptionLabel, sortOwners, helpFor, health, readNextStep, stepProgress, trackOf,
   type Health, type NextStep, type NextStepChange, type Person, type TrackId,
 } from "@/lib/nextSteps"
-import { canChoose, canSuggest, clearedLine, canUpdate, dayInStep, timelineOf } from "@/lib/nextStepView"
+import { canChoose, canSuggest, clearedLine, canUpdate, dayInStep, timelineOf, timelineStamps, type TimelineEntry } from "@/lib/nextStepView"
 import { formatKeystoneDate } from "@/lib/dateFormat"
 import type { Submission } from "@/lib/submissions"
 import { getBusinessUnit } from "@/lib/reviewWorkflow"
@@ -55,6 +55,10 @@ const BTN = "inline-flex min-h-[40px] items-center justify-center rounded border
 const PRIMARY = `${BTN} border-[var(--ks-ink-900)] bg-[var(--ks-ink-900)] text-white`
 const SECONDARY = `${BTN} border-[var(--ks-limestone-dark)] bg-white text-[var(--ks-ink-900)]`
 const FIELD = "w-full rounded border border-[var(--ks-limestone-dark)] bg-white px-2 py-2 text-sm"
+const PANEL_PRIMARY = `${BTN} rounded-[5px] border-[var(--ks-active-blue-dark)] bg-[var(--ks-active-blue-dark)] text-white`
+const LABEL = "m-0 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ks-ink-700)]"
+/** "5 Nov": a date without the year, as the mock writes it. */
+const shortDay = (iso: string) => formatKeystoneDate(iso).replace(/ \d{4}$/, "")
 const fill = (s: string, vars: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "")
 
 export function NextStepSection(props: Props) {
@@ -85,6 +89,14 @@ function Section({ submission, viewer, tenant = getTenant(), people = [], now, f
   const showSuggest = canSuggest(sub, viewer.role)
   const timeline = timelineOf(sub)
   const history = ns?.history ?? []
+  const stamps = timelineStamps(sub)
+  const setBy = ns?.decidedBy?.name && ns.decidedAt ? fill(copy.nsSetBy, { name: ns.decidedBy.name, date: shortDay(ns.decidedAt) }) : ""
+  const whenText = (e: TimelineEntry, st?: { from: string | null; to: string | null }) => {
+    if (e.state === "next") return e.key === "fielded" ? copy.nsWhenLeader : copy.nsWhenNotStarted
+    if (!st?.from) return ""
+    if (e.state === "current") return fill(copy.nsWhenFrom, { date: shortDay(st.from) })
+    return st.to && e.key !== "submitted" && e.key !== "cleared" ? fill(copy.nsWhenRange, { from: shortDay(st.from), to: shortDay(st.to) }) : shortDay(st.from)
+  }
   const labelFor = (k: string) => (k === "submitted" ? copy.nsTimelineSubmitted : k === "cleared" ? copy.nsTimelineCleared : getTrack(k as TrackId).label)
 
   const onSaved = (n: NextStep, msg: string) => { setSaved(n); setMessage(msg); setMode(null) }
@@ -101,56 +113,49 @@ function Section({ submission, viewer, tenant = getTenant(), people = [], now, f
         {viewer.role === "reviewer" && <p data-testid="cleared-body" className="m-0 text-sm text-[var(--ks-ink-700)]">{copy.rvBody}</p>}
       </div>
     )}
-    <section data-testid="next-step-panel" aria-labelledby="ns-title" className="space-y-3 border border-[var(--ks-limestone-dark)] bg-white p-4">
-      <p id="ns-title" className="text-xs font-semibold uppercase tracking-wide text-[var(--ks-ink-700)]">{copy.nsPanelTitle}</p>
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="font-heading text-2xl font-bold text-[var(--ks-ink-900)]">{getTrack(track).label}</h2>
-        <span className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-sm font-semibold ${hv.cls}`}>
-          <span aria-hidden="true">{hv.mark}</span>{copy[hv.key]}
-        </span>
-      </div>
-      <dl className="grid gap-2 text-sm sm:grid-cols-3">
-        <div><dt className="text-[var(--ks-ink-700)]">{copy.nsOwner}</dt><dd>{ns?.owner?.name ?? copy.nsNoOwner}</dd></div>
-        <div>
-          <dt className="text-[var(--ks-ink-700)]">{copy.nsNextMilestone}</dt>
-          <dd>{ns?.milestone ? `${ns.milestone.text} · ${formatKeystoneDate(`${ns.milestone.due}T12:00:00.000Z`)}` : copy.nsNoMilestone}</dd>
+    <section data-testid="next-step-panel" aria-labelledby="ns-title" className="space-y-4 border border-[var(--ks-limestone-dark)] border-t-[3px] border-t-[var(--ks-active-blue-dark)] bg-white p-5">
+      <div className="flex flex-wrap items-start gap-6">
+        <div className="min-w-[220px] flex-[1_1_220px]">
+          <p id="ns-title" data-ns="label" className={LABEL}>{copy.nsPanelTitle}</p>
+          <h2 className="m-0 mt-1 font-heading text-[26px] font-black leading-tight text-[var(--ks-ink-900)]">{getTrack(track).label}</h2>
+          {(day !== null || setBy) && (
+            <p data-ns="day-line" className="m-0 text-[13px] text-[var(--ks-ink-700)]">
+              {[day !== null ? fill(copy.nsDayInStep, { n: String(day) }) : "", setBy].filter(Boolean).join(" · ")}
+            </p>
+          )}
+          {progress && <p data-testid="steps-done" className="m-0 text-[13px] text-[var(--ks-ink-700)]">{fill(copy.nsStepsDone, { done: String(progress.done), total: String(progress.total) })}</p>}
         </div>
-        {(day !== null || progress) && (
-          <div>
-            {day !== null && <dd>{fill(copy.nsDayInStep, { n: String(day) })}</dd>}
-            {progress && <dd data-testid="steps-done">{fill(copy.nsStepsDone, { done: String(progress.done), total: String(progress.total) })}</dd>}
-          </div>
-        )}
-      </dl>
-      {ns?.blocked && <p className="text-sm font-semibold text-red-800">{copy.nsBlockedPrefix} {ns.blocked.reason}</p>}
-      <ol className="flex flex-wrap gap-x-2 gap-y-1 text-sm" aria-label={copy.nsPanelTitle}>
+        <div data-ns="health" className="flex-[1_1_160px]">
+          <p data-ns="label" className={LABEL}>{copy.nsHealthLabel}</p>
+          <span className={`mt-2 inline-flex items-center gap-1 rounded-[3px] border px-2 py-0.5 text-sm font-semibold ${hv.cls}`}>
+            <span aria-hidden="true">{hv.mark}</span>{copy[hv.key]}
+          </span>
+        </div>
+        <div className="flex-[1_1_180px]">
+          <p data-ns="label" className={LABEL}>{copy.nsOwner}</p>
+          <p className="m-0 mt-1.5 text-[15px]">{ns?.owner?.name ?? copy.nsNoOwner}</p>
+        </div>
+        <div className="flex-[1_1_220px]">
+          <p data-ns="label" className={LABEL}>{copy.nsNextMilestone}</p>
+          <p className="m-0 mt-1.5 text-[15px]">{ns?.milestone ? `${ns.milestone.text} · ${formatKeystoneDate(`${ns.milestone.due}T12:00:00.000Z`)}` : copy.nsNoMilestone}</p>
+        </div>
+        <div className="flex flex-wrap gap-2.5">
+          {admin && <button type="button" className={PANEL_PRIMARY} onClick={() => setMode("choose")}>{track === "to_decide" ? copy.nsChoose : copy.nsChange}</button>}
+          {showUpdate && <button type="button" className={SECONDARY} onClick={() => setMode("update")}>{copy.nsUpdate}</button>}
+          {showSuggest && <button type="button" className={SECONDARY} onClick={() => setMode("suggest")}>{copy.nsSuggest}</button>}
+        </div>
+      </div>
+      {ns?.blocked && <p className="m-0 text-sm font-semibold text-red-800">{copy.nsBlockedPrefix} {ns.blocked.reason}</p>}
+      <ol data-ns="step-strip" className="m-0 grid list-none grid-flow-col auto-cols-fr p-0" aria-label={copy.nsPanelTitle}>
         {timeline.map((e, i) => (
-          <li key={`${e.key}-${i}`} className={e.state === "next" ? "text-slate-400" : e.state === "current" ? "font-bold" : ""} aria-current={e.state === "current" ? "step" : undefined}>
-            {i > 0 && <span aria-hidden="true">› </span>}{labelFor(e.key)}
+          <li key={`${e.key}-${i}`} data-state={e.state} aria-current={e.state === "current" ? "step" : undefined}
+            className={cn("border-t-4 pr-2 pt-2", e.state === "past" ? "border-t-[var(--ks-ink-900)]" : e.state === "current" ? "border-t-[var(--ks-active-blue-dark)]" : "border-t-[var(--ks-limestone-dark)]")}>
+            <div className={cn("text-[13px] font-semibold", e.state === "next" ? "text-[var(--ks-ink-500)]" : "text-[var(--ks-ink-900)]")}>{labelFor(e.key)}</div>
+            <div data-ns="when" className="text-xs text-[var(--ks-ink-500)]">{whenText(e, stamps[i])}</div>
           </li>
         ))}
       </ol>
-      {message && <p role="status" className="text-sm font-semibold text-emerald-800">{message}</p>}
-      <div className="flex flex-wrap gap-2">
-        {admin && <button type="button" className={PRIMARY} onClick={() => setMode("choose")}>{track === "to_decide" ? copy.nsChoose : copy.nsChange}</button>}
-        {showUpdate && <button type="button" className={SECONDARY} onClick={() => setMode("update")}>{copy.nsUpdate}</button>}
-        {showSuggest && <button type="button" className={SECONDARY} onClick={() => setMode("suggest")}>{copy.nsSuggest}</button>}
-      </div>
-
-      <div>
-        <h3 className="text-sm font-semibold">{copy.nsHistoryTitle}</h3>
-        {history.length === 0 ? <p className="text-sm text-[var(--ks-ink-700)]">{copy.nsHistoryEmpty}</p> : (
-          <ul data-testid="next-step-history" className="mt-1 space-y-1 text-sm">
-            {history.map((e, i) => (
-              <li key={i}>
-                <span>{formatKeystoneDate(e.at)}</span> · <span>{historyLine(e, copy) ?? `${getTrack(e.from ?? "to_decide").label} → ${getTrack(e.to).label}`}</span> · <span>{e.by.name}</span>
-                {e.reason ? <> · <span>{e.reason}</span></> : null}
-                {e.note ? <> · <span>{e.note}</span></> : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      {message && <p role="status" className="m-0 text-sm font-semibold text-emerald-800">{message}</p>}
 
       {(mode === "choose" || mode === "suggest") && (
         <ChoosePanel
@@ -159,6 +164,20 @@ function Section({ submission, viewer, tenant = getTenant(), people = [], now, f
         />
       )}
       {mode === "update" && ns && <UpdateDialog sub={sub} ns={ns} copy={copy} save={save} onClose={() => setMode(null)} onSaved={onSaved} />}
+    </section>
+    <section data-testid="next-step-history-panel" className="space-y-2 border border-[var(--ks-limestone-dark)] bg-white p-5">
+      <h2 className="m-0 font-heading text-[17px] font-bold text-[var(--ks-ink-900)]">{copy.nsHistoryTitle}</h2>
+      {history.length === 0 ? <p className="m-0 text-sm text-[var(--ks-ink-700)]">{copy.nsHistoryEmpty}</p> : (
+        <ul data-testid="next-step-history" className="m-0 list-none p-0 text-[13px] leading-normal text-[var(--ks-ink-700)]">
+          {history.map((e, i) => (
+            <li key={i} className="border-t border-[var(--ks-limestone-dark)] py-2">
+              <strong>{shortDay(e.at)}</strong> · {historyLine(e, copy) ?? `${getTrack(e.from ?? "to_decide").label} to ${getTrack(e.to).label}`} · {e.by.name}
+              {e.reason ? <> · “{e.reason}”</> : null}
+              {e.note ? <> · “{e.note}”</> : null}
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
     </>
   )

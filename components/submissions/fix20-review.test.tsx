@@ -2,7 +2,7 @@
 
 import { describe, it, expect, vi } from "vitest"
 import { ReviewProcess, type ReviewProcessProps } from "./review-process"
-import { KeyFacts } from "./record-cockpit"
+import { DecisionBlock, KeyFacts } from "./record-cockpit"
 import { buildDecidedFacts, buildRiskFacts } from "./record-facts"
 import { es2 } from "@/lib/tenant/es2"
 import { doc } from "@/lib/tenant/doc"
@@ -117,11 +117,14 @@ describe("FIX-20 #4: the decision box lines up", () => {
   }
   it("row 1 is Decision, Decided by, Date; Risk is full width; Decided in and Lock close", () => {
     const facts = buildDecidedFacts(base)
-    expect(facts.map((f) => f.label)).toEqual(["Decision", "Decided by", "Date", "Risk", "Decided in", "Lock"])
-    const el = render(<KeyFacts facts={facts} />)
+    expect(facts.map((f) => f.label)).toEqual(["Decision", "Decided by", "Date", "Risk", "Decided in", "Record", "Record"])
+    // MOCK-3: the decision tag leads the panel and the Locked tag closes it; the rest is the grid.
+    expect(facts[0].role).toBe("decision")
+    expect(facts[facts.length - 1].role).toBe("lock")
+    const el = render(<DecisionBlock title="The decision" decision="approved" facts={facts} />)
     const cells = Array.from(el.querySelectorAll("dl > div"))
-    expect(cells[2].querySelector("dt")!.textContent).toBe("Date")
-    expect(cells[3].className).toContain("sm:col-span-3")
+    expect(cells.map((c) => c.querySelector("dt")!.textContent)).toEqual(["Decided by", "Date", "Risk", "Decided in", "Record"])
+    expect(cells[2].className).toContain("col-span-full")
     expect(cells[0].className).not.toContain("col-span")
   })
 })
