@@ -26,7 +26,7 @@ import { inventoryMatches } from "@/lib/nextStepAdvice"
 import { formatKeystoneDate } from "@/lib/dateFormat"
 import {
   filterBoard, groupByPhase, trackCounts, needsAttention, officeRows, officeTotals, officeCsv,
-  medianDaysInStep, estimatedCost, riskOf, type BoardFilters,
+  medianDaysInStep, estimatedCost, riskOf, NOT_GIVEN, type BoardFilters,
 } from "@/lib/investmentBoard"
 import type { NextStepAdviceResult } from "@/app/next-step-actions"
 import { getNextStepAdvice } from "@/app/next-step-actions"
@@ -129,7 +129,7 @@ function BoardTab({ ideas, offices, filters, set, clearLink, clock, copy }: {
   const measures = [
     { label: copy.ibMeasureWaiting, value: counts.waiting },
     { label: copy.ibMeasureRisk, value: counts.atRiskOrBlocked },
-    { label: copy.ibMeasureMedian, value: counts.medianDaysToFirstTrack ?? "—" },
+    { label: copy.ibMeasureMedian, value: counts.medianDaysToFirstTrack ?? copy.ibNoneYet },
     { label: copy.ibMeasureFielded, value: counts.fielded },
   ]
   const select = (id: string, label: string, value: string | undefined, options: { value: string; label: string }[], onChange: (v: string) => void) => (
@@ -173,14 +173,11 @@ function BoardTab({ ideas, offices, filters, set, clearLink, clock, copy }: {
       <div data-testid="board-scroll" className="overflow-x-auto">
         <div className="flex min-w-[960px] gap-3">
           {phases.map((p) => (
-            <section key={p.phase} aria-label={p.heading} data-phase={p.phase} style={{ flexGrow: p.columns.length }} className="min-w-0 flex-1 basis-0 space-y-2">
+            <section key={p.phase} aria-label={p.heading} data-phase={p.phase} style={{ flexGrow: Math.max(p.columns.filter((c) => c.count > 0).length, 0.4) }} className="min-w-0 flex-1 basis-0 space-y-2">
               <h2 className="font-mono text-xs font-bold uppercase tracking-[0.08em]">{p.heading} <span>{p.count}</span></h2>
               <div className="flex gap-2">
                 {p.columns.map((c) => (
-                  <div key={c.track.id} data-track={c.track.id} className="min-w-0 flex-1 basis-0 space-y-2">
-                    <h3 className="text-sm font-semibold">{c.track.label} <span data-testid={`count-${c.track.id}`}>{c.count}</span></h3>
-                    {c.ideas.map((s) => <Card key={s.id} s={s} clock={clock} copy={copy} />)}
-                  </div>
+                  <Column key={c.track.id} track={c.track} count={c.count} ideas={c.ideas} clock={clock} copy={copy} />
                 ))}
               </div>
             </section>
@@ -204,6 +201,31 @@ function BoardTab({ ideas, offices, filters, set, clearLink, clock, copy }: {
   )
 }
 
+const FOLD = 5
+
+function Column({ track, count, ideas, clock, copy }: { track: ReturnType<typeof getTrack>; count: number; ideas: Submission[]; clock: string; copy: Copy }) {
+  const [open, setOpen] = useState(false)
+  // Oldest first: the idea that has waited longest in its step leads.
+  const sorted = useMemo(() => {
+    const at = (s: Submission) => Date.parse(readNextStep(s)?.decidedAt ?? "") || 0
+    return [...ideas].sort((a, b) => at(a) - at(b))
+  }, [ideas])
+  const rest = sorted.length - FOLD
+  const visible = open || rest <= 0 ? sorted : sorted.slice(0, FOLD)
+  const linkCls = "text-sm font-semibold text-[var(--ks-active-blue-dark)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ks-active-blue)]"
+  return (
+    <div data-track={track.id} data-empty={count === 0 ? "true" : undefined} style={count === 0 ? { flex: "0 0 4.5rem" } : undefined} className={`min-w-0 space-y-2 ${count === 0 ? "" : "flex-1 basis-0"}`}>
+      <h3 className="text-sm font-semibold">{track.label} <span data-testid={`count-${track.id}`}>{count}</span></h3>
+      {visible.map((s) => <Card key={s.id} s={s} clock={clock} copy={copy} />)}
+      {rest > 0 && (
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className={linkCls}>
+          {open ? copy.ibShowFewer : fill(copy.ibShowMore, { n: String(rest) })}
+        </button>
+      )}
+    </div>
+  )
+}
+
 function Card({ s, clock, copy }: { s: Submission; clock: string; copy: Copy }) {
   const h = health(s, clock)!
   const hv = HEALTH[h]
@@ -212,19 +234,27 @@ function Card({ s, clock, copy }: { s: Submission; clock: string; copy: Copy }) 
   const track = trackOf(s)
   const progress = stepProgress(s)
   const title = s.formData.useCaseTitle || "Untitled idea"
-  const detail = track === "to_decide"
-    ? ns?.suggested ? `${fill(copy.ibSuggestedBy, { name: ns.suggested.by.name })} ${getTrack(ns.suggested.track).label}` : null
-    : ns?.milestone ? `${ns.milestone.text} · ${formatKeystoneDate(`${ns.milestone.due}T12:00:00.000Z`)}` : copy.ibNoMilestone
+  const toDecide = track === "to_decide"
+  const suggestion = toDecide && ns?.suggested ? `${fill(copy.ibSuggestedBy, { name: ns.suggested.by.name })} ${getTrack(ns.suggested.track).label}` : null
+  const line2 = [
+    shortBusinessUnitLabel(getBusinessUnit(s)),
+    riskPillLabel(riskOf(s)),
+    day !== null ? fill(copy.ibCardDay, { n: String(day) }) : null,
+  ].filter(Boolean).join(" · ")
+  const stepsText = progress ? fill(copy.nsStepsDone, { done: String(progress.done), total: String(progress.total) }) : null
+  const statusWord = toDecide ? null : copy[hv.key]
+  const name = [title, line2, statusWord, stepsText, suggestion].filter(Boolean).join(". ")
   return (
-    <Link href={`/submissions/${s.id}`} data-testid="board-card" className={`${BOX} block space-y-1 break-words p-3 text-sm hover:border-[var(--ks-ink-900)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ks-active-blue)]`}>
-      <p data-card="title" title={title} className="line-clamp-3 font-semibold">{title}</p>
-      <p data-card="office-risk" className="text-[var(--ks-ink-700)]">{shortBusinessUnitLabel(getBusinessUnit(s))} · {riskPillLabel(riskOf(s))}</p>
-      <p data-card="health-day" className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-semibold ${hv.cls}`}><span aria-hidden="true">{hv.mark}</span>{copy[hv.key]}</span>
-        {day !== null && <span>{fill(copy.ibDaysInStep, { n: String(day) })}</span>}
-      </p>
-      {progress && <p className="text-xs text-[var(--ks-ink-700)]">{fill(copy.nsStepsDone, { done: String(progress.done), total: String(progress.total) })}</p>}
-      {detail && <p>{detail}</p>}
+    <Link href={`/submissions/${s.id}`} data-testid="board-card" aria-label={name} className={`${BOX} block break-words px-2 py-1.5 text-xs hover:border-[var(--ks-ink-900)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ks-active-blue)]`}>
+      <p data-card="title" title={title} className="truncate text-sm font-semibold">{title}</p>
+      <p data-card="office-risk" className="truncate text-[var(--ks-ink-700)]">{line2}</p>
+      {(statusWord || stepsText) && (
+        <p data-card="health-day" className="flex flex-wrap items-center gap-x-2">
+          {statusWord && <span className={`inline-flex items-center gap-1 rounded border px-1 text-xs font-semibold ${hv.cls}`}><span aria-hidden="true">{hv.mark}</span>{statusWord}</span>}
+          {stepsText && <span>{stepsText}</span>}
+        </p>
+      )}
+      {suggestion && <span className="sr-only">{suggestion}</span>}
     </Link>
   )
 }
@@ -257,7 +287,7 @@ function CompareTab({ ideas, clock, viewer, tenant, people, copy, fetchAdvice, s
       render: (s: Submission) => {
         const t = trackOf(s)
         const h = health(s, clock)
-        return t && h ? <span>{getTrack(t).label} · {copy[HEALTH[h].key]}</span> : <span>—</span>
+        return t && h ? <span>{getTrack(t).label} · {copy[HEALTH[h].key]}</span> : <span>{copy.ibNoneYet}</span>
       },
     },
     { label: copy.nsOwner, render: (s: Submission) => <span>{readNextStep(s)?.owner?.name ?? copy.nsNoOwner}</span> },
@@ -275,7 +305,18 @@ function CompareTab({ ideas, clock, viewer, tenant, people, copy, fetchAdvice, s
         )
       },
     },
-    { label: copy.ibRowCost, render: (s: Submission) => <span>{estimatedCost(s)}</span> },
+    {
+      label: copy.ibRowCost,
+      render: (s: Submission) => {
+        const cost = estimatedCost(s)
+        return cost === NOT_GIVEN ? <span>{cost}</span> : (
+          <>
+            <span>{cost}</span>
+            <p className="text-xs text-[var(--ks-ink-700)]">{copy.ibSampleCost}</p>
+          </>
+        )
+      },
+    },
     { label: copy.ibRowAdvice, render: (s: Submission) => <AdviceCell id={s.id} fetchAdvice={fetchAdvice} copy={copy} /> },
   ]
   return (
@@ -357,12 +398,12 @@ function StatusTab({ ideas, clock, copy, onDownload, onOpenTrack }: {
               {rows.map((r) => (
                 <tr key={r.office}>
                   <th scope="row" className="px-2 py-1 text-left font-normal">{businessUnitLabel(r.office)}</th>
-                  {[r.toDecide, r.find, r.get, r.pilot, r.fielded, r.atRisk, r.medianDaysInStep ?? "—"].map((v, i) => <td key={i} className={cell}>{v}</td>)}
+                  {[r.toDecide, r.find, r.get, r.pilot, r.fielded, r.atRisk, r.medianDaysInStep ?? copy.ibNoneYet].map((v, i) => <td key={i} className={cell}>{v}</td>)}
                 </tr>
               ))}
               <tr className="font-semibold">
                 <th scope="row" className="px-2 py-1 text-left">Total</th>
-                {[total.toDecide, total.find, total.get, total.pilot, total.fielded, total.atRisk, medianDaysInStep(ideas, clock) ?? "—"].map((v, i) => <td key={i} className={cell}>{v}</td>)}
+                {[total.toDecide, total.find, total.get, total.pilot, total.fielded, total.atRisk, medianDaysInStep(ideas, clock) ?? copy.ibNoneYet].map((v, i) => <td key={i} className={cell}>{v}</td>)}
               </tr>
             </tbody>
           </table>

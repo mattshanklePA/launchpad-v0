@@ -510,6 +510,11 @@ export type TenantCopy = {
   ibRowHave: string
   ibRowHaveNone: string
   ibRowCost: string
+  ibSampleCost: string
+  ibNoneYet: string
+  ibCardDay: string
+  ibShowMore: string
+  ibShowFewer: string
   ibRowAdvice: string
   ibAdviceAssistant: string
   ibAdviceRule: string
