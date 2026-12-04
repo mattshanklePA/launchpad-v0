@@ -63,6 +63,10 @@ export type PortfolioIdea = {
   inOverlap: boolean
   priority: { labels: string[]; text: string }
   href: string
+  /** MOCK-5: "2 Oct 2026". */
+  submitted: string
+  /** MOCK-5: what the idea's own record says, for the detail grid. Empty string when not written. */
+  detail: { what: string; who: string; measure: string }
 }
 
 export type OverlapGroupRow = {
@@ -159,6 +163,11 @@ const isDecided = (s: Submission) => {
 }
 
 const title = (s: Submission) => String((s.formData as unknown as Record<string, unknown>)?.useCaseTitle || "").trim() || s.id
+
+const text = (s: Submission, key: string) => {
+  const v = (s.formData as unknown as Record<string, unknown>)?.[key]
+  return typeof v === "string" ? v.trim() : ""
+}
 
 function strList(v: unknown): string[] {
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.trim() !== "") : []
@@ -308,6 +317,12 @@ export function buildPortfolioReport(
       decidedBy: decided ? getBureauSignoff(s)?.signedOffByName || copy.portfolioNotRecorded : copy.portfolioNotYet,
       priority: { labels, text: labels.length ? labels.join(", ") : copy.portfolioNoPriority },
       href: `/submissions/${s.id}`,
+      submitted: formatKeystoneDate(s.submittedAt),
+      detail: {
+        what: text(s, "useCaseDescription") || text(s, "solutionSummary"),
+        who: text(s, "targetUserSummary"),
+        measure: text(s, "successMetrics"),
+      },
     }
   })
   ideas.sort(

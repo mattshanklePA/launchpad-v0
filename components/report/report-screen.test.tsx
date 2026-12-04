@@ -76,6 +76,37 @@ afterEach(() => {
   delete process.env.NEXT_PUBLIC_TENANT
 })
 
+describe("ReportScreen (ES2) period switch", () => {
+  it("Last 90 days asks for that period and keeps the office; the pressed button follows the address", async () => {
+    search = "office=hrfm"
+    fetchMock.mockResolvedValue(ok(body("hrfm")))
+    const c = render(<ReportScreen />)
+    await flush()
+    const group = c.querySelector('[role="group"][aria-label="Period"]')!
+    await act(async () => void ([...group.querySelectorAll("button")].find((b) => text(b) === "Last 90 days") as HTMLElement).click())
+    expect(push).toHaveBeenCalledWith("/report?office=hrfm&period=last90")
+    search = "period=last90"
+    fetchMock.mockClear()
+    const c2 = render(<ReportScreen />)
+    await flush()
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/report?period=last90")
+    expect(c2.querySelector('[role="group"][aria-label="Period"] [aria-pressed="true"]')!.textContent).toBe("Last 90 days")
+  })
+
+  it("picking an office keeps the period", async () => {
+    search = "period=last90"
+    fetchMock.mockResolvedValue(ok(body()))
+    const c = render(<ReportScreen />)
+    await flush()
+    const select = c.querySelector('[data-band="right"] select') as HTMLSelectElement
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(select, "hrfm")
+      select.dispatchEvent(new Event("change", { bubbles: true }))
+    })
+    expect(push).toHaveBeenCalledWith("/report?office=hrfm&period=last90")
+  })
+})
+
 describe("ReportScreen (ES2)", () => {
   it("shows the loading state, then the report under one h1 in the band", async () => {
     let resolve!: (v: unknown) => void
@@ -105,7 +136,10 @@ describe("ReportScreen (ES2)", () => {
     expect(text(band)).not.toContain("Coming next")
     expect([...band.querySelectorAll("button")].some((b) => text(b) === "Download numbers (CSV)")).toBe(true)
     expect([...band.querySelectorAll("button")].some((b) => text(b) === "Copy link")).toBe(true)
-    expect(text(band)).not.toContain("Last 90 days")
+    // MOCK-5: the period switch sits beside the office picker.
+    const group = band.querySelector('[role="group"][aria-label="Period"]')!
+    expect([...group.querySelectorAll("button")].map(text)).toEqual(["Since 1 Sep", "Last 90 days"])
+    expect(group.querySelector('button[aria-pressed="true"]')!.textContent).toBe("Since 1 Sep")
   })
 
   it("Download PDF and Download numbers (CSV) hand over the report on screen, the picked office included", async () => {

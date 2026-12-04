@@ -47,7 +47,7 @@ describe("ReportView (ES2)", () => {
     expect(text(panels[2])).toContain(`covering ${overlap.ideas} ideas`)
     expect(text(panels[2])).toContain("Largest:")
     // Risk is printed as words, never colour alone.
-    for (const w of ["High", "Medium", "Low"]) expect(text(panels[0])).toContain(w)
+    for (const w of ["High", "Moderate", "Low"]) expect(text(panels[0])).toContain(w)
   })
 
   it("prints the context line, the data check and the footer with the demo note", () => {

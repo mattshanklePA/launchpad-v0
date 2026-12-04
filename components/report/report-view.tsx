@@ -5,7 +5,7 @@
 // formats, sorts and filters what it is given and never works a figure out
 // itself. Ordering follows docs/design/cockpit/Portfolio-Report.dc.html.
 
-import { useMemo, useState, type ReactNode } from "react"
+import { Fragment, useMemo, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { SectionTitle } from "@/components/cockpit/section-title"
 import { MeasurePanel, MeasureRow } from "@/components/cockpit/measure-panel"
@@ -21,10 +21,13 @@ import type { DuplicateClusterDrilldownItem } from "@/lib/dashboard/drilldown"
 import { boardHrefFor } from "@/lib/investmentBoard"
 import { formatKeystoneDate } from "@/lib/dateFormat"
 import { formatDays } from "@/lib/timeToDecision"
+import type { SubmissionStatus } from "@/lib/reviewWorkflow"
 
 type Copy = ReturnType<typeof tenantCopy>
 
 export const FIRST_ROWS = 10
+/** MOCK-5: the Decisions track runs from 0 to this many days. */
+const TRACK_DAYS = 30
 
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ks-active-blue)]"
 const LINK = `font-semibold text-[var(--ks-active-blue-dark)] underline-offset-2 hover:underline ${FOCUS}`
@@ -59,6 +62,11 @@ function compare(key: SortKey, a: PortfolioIdea, b: PortfolioIdea): number {
     default:
       return RANK[a.riskLevel] - RANK[b.riskLevel] || (b.daysValue ?? -1) - (a.daysValue ?? -1)
   }
+}
+
+// MOCK-5: the status word in a square tag; words carry the meaning, the tone only adds to it.
+function statusTone(key: SubmissionStatus): SquareTagTone {
+  return key === "approved" ? "healthy" : key === "submitted" || key === "in_review" ? "info" : "neutral"
 }
 
 function riskTone(level: PortfolioIdea["riskLevel"]): SquareTagTone {
@@ -102,11 +110,14 @@ export function ReportView({
   briefing?: ReactNode
 }) {
   const copy = tenantCopy(tenant)
+  // MOCK-5: the report matches its approved mock. ES2 only (the copy it reads is empty elsewhere).
+  const mock = tenant.features.cockpitLook === true
   const { report } = data
   const { risk, decisions, overlap, dataCheck } = report.summary
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [sort, setSort] = useState<Sort>({ key: "risk", dir: "ascending" })
   const [showAll, setShowAll] = useState(false)
+  const [opened, setOpened] = useState<Set<string>>(new Set())
 
   const realRows = report.offices.rows.filter((r) => r.id !== "")
   const withIdeas = realRows.filter((r) => r.ideas > 0).length
@@ -152,8 +163,8 @@ export function ReportView({
         left -= rows.length
         return { key, name: names0.get(key) ?? key, groupId: names0.has(key) ? key : undefined, all, rows }
       })
-      .filter((g) => g.rows.length > 0)
-  }, [filtered, sort, showAll, report.offices.rows, byGroup, overlapList])
+      .filter((g) => mock || g.rows.length > 0)
+  }, [filtered, sort, showAll, report.offices.rows, byGroup, overlapList, mock])
 
   const sortLabel: Record<SortKey, string> = {
     idea: copy.reportColIdea.toLowerCase(),
@@ -201,6 +212,45 @@ export function ReportView({
     cardField: g.waiting ? copy.pendingClusterField : "Decided",
     memberIds: g.memberIds,
   }))
+  const shownIds = groups.flatMap((g) => g.rows.map((r) => r.id))
+  const allOpen = shownIds.length > 0 && shownIds.every((id) => opened.has(id))
+  const toggleOpen = (id: string) =>
+    setOpened((s) => {
+      const next = new Set(s)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+  const medianFor = (label: string) => report.offices.rows.find((r) => r.label === label)?.medianDays
+  const goal = mock ? tenant.decisionGoalDays : undefined
+  const dataCheckLine = (
+    <>
+<strong>{copy.reportDataCheckLabel}</strong>{" "}
+        {fill(copy.reportDataCheckComplete, { count: dataCheck.withOfficeAndRisk, total })}
+        {" · "}
+        {dataCheck.noMeasure === 1
+          ? copy.reportDataCheckNoMeasureOne
+          : fill(copy.reportDataCheckNoMeasure, { count: dataCheck.noMeasure })}
+        {dataCheck.officesWithNoIdeas > 0 ? (
+          <>
+            {" · "}
+            {fill(dataCheck.officesWithNoIdeas === 1 ? copy.reportDataCheckEmptyOfficesOne : copy.reportDataCheckEmptyOffices, {
+              count: dataCheck.officesWithNoIdeas,
+              names: officeNames(dataCheck.officesWithNoIdeasLabels),
+            })}
+          </>
+        ) : null}
+        {dataCheck.noPriority > 0 ? (
+          <>
+            {" · "}
+            <a href="#report-ideas" onClick={jump({ noPriority: true })} className={LINK}>
+              {dataCheck.noPriority === 1
+                ? copy.reportDataCheckNoPriorityOne
+                : fill(copy.reportDataCheckNoPriority, { count: dataCheck.noPriority })}
+            </a>
+          </>
+        ) : null}
+    </>
+  )
   const anyFilter = JSON.stringify(filters) !== JSON.stringify(NO_FILTERS)
 
   return (
@@ -262,7 +312,21 @@ export function ReportView({
             approved: decisions.approved,
             notApproved: decisions.notApproved,
           })}
-          track={<Track label={medianText} actualPercent={total ? (decisions.decided / total) * 100 : 0} />}
+          track={
+            goal !== undefined && copy.reportDecisionsGoalCaption ? (
+              <Track
+                label={
+                  decisions.medianDays === undefined
+                    ? medianText
+                    : fill(copy.reportDecisionsGoalCaption, { days: formatDays(decisions.medianDays), goal })
+                }
+                actualPercent={decisions.medianDays === undefined ? undefined : (decisions.medianDays / TRACK_DAYS) * 100}
+                plannedPercent={(goal / TRACK_DAYS) * 100}
+              />
+            ) : (
+              <Track label={medianText} actualPercent={total ? (decisions.decided / total) * 100 : 0} />
+            )
+          }
           action={
             <a href="#report-ideas" onClick={jump({ decided: true })} className={`w-fit text-sm ${LINK}`}>
               {copy.reportDecisionsLink}
@@ -370,33 +434,22 @@ export function ReportView({
         </section>
       ) : null}
 
-      <p data-report="data-check" className="m-0 rounded-lg border border-[var(--ks-limestone-dark)] bg-white px-4 py-3 text-[13px] text-[var(--ks-ink-900)]">
-        <strong>{copy.reportDataCheckLabel}</strong>{" "}
-        {fill(copy.reportDataCheckComplete, { count: dataCheck.withOfficeAndRisk, total })}
-        {" · "}
-        {dataCheck.noMeasure === 1
-          ? copy.reportDataCheckNoMeasureOne
-          : fill(copy.reportDataCheckNoMeasure, { count: dataCheck.noMeasure })}
-        {dataCheck.officesWithNoIdeas > 0 ? (
-          <>
-            {" · "}
-            {fill(dataCheck.officesWithNoIdeas === 1 ? copy.reportDataCheckEmptyOfficesOne : copy.reportDataCheckEmptyOffices, {
-              count: dataCheck.officesWithNoIdeas,
-              names: officeNames(dataCheck.officesWithNoIdeasLabels),
-            })}
-          </>
-        ) : null}
-        {dataCheck.noPriority > 0 ? (
-          <>
-            {" · "}
-            <a href="#report-ideas" onClick={jump({ noPriority: true })} className={LINK}>
-              {dataCheck.noPriority === 1
-                ? copy.reportDataCheckNoPriorityOne
-                : fill(copy.reportDataCheckNoPriority, { count: dataCheck.noPriority })}
-            </a>
-          </>
-        ) : null}
-      </p>
+      {mock && copy.reportDataCheckMissing ? (
+        <details data-report="data-check" className="rounded-lg border border-[var(--ks-limestone-dark)] bg-white px-4 py-3 text-[13px] text-[var(--ks-ink-900)]">
+          <summary className={`cursor-pointer ${FOCUS}`}>{dataCheckLine}</summary>
+          {dataCheck.noMeasure > 0 ? (
+            <p className="mb-0 mt-2.5 text-[var(--ks-ink-700)]">
+              {fill(copy.reportDataCheckMissing, {
+                titles: dataCheck.noMeasureIds.map((id) => report.ideas.find((i) => i.id === id)?.title ?? id).join(", "),
+              })}
+            </p>
+          ) : null}
+        </details>
+      ) : (
+        <p data-report="data-check" className="m-0 rounded-lg border border-[var(--ks-limestone-dark)] bg-white px-4 py-3 text-[13px] text-[var(--ks-ink-900)]">
+          {dataCheckLine}
+        </p>
+      )}
 
       <section aria-label={copy.reportLeaderTitle} className="flex flex-col gap-3.5">
         <SectionTitle
@@ -544,6 +597,15 @@ export function ReportView({
               {copy.reportFilterClear}
             </button>
           ) : null}
+          {mock && copy.reportExpandAll && shownIds.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setOpened(allOpen ? new Set() : new Set(shownIds))}
+              className={`border border-[var(--ks-limestone-dark)] bg-white px-3 py-1.5 text-[13px] font-semibold text-[var(--ks-ink-900)] ${FOCUS}`}
+            >
+              {allOpen ? copy.reportCollapseAll : copy.reportExpandAll}
+            </button>
+          ) : null}
         </div>
 
         {filtered.length === 0 ? (
@@ -554,6 +616,7 @@ export function ReportView({
           <Table min={980} label={copy.reportIdeasTitle}>
             <thead>
               <tr>
+                {mock && copy.reportRankLabel ? <th scope="col" className={TH} style={{ width: 70 }}>{copy.reportRankHeading}</th> : null}
                 {heading("idea", copy.reportColIdea)}
                 {heading("status", copy.reportIdeasColStatus)}
                 {heading("risk", copy.reportIdeasColRisk)}
@@ -565,7 +628,7 @@ export function ReportView({
             {groups.map((g) => (
               <tbody key={g.key} data-report-group={g.name} data-overlap-group={g.groupId}>
                 <tr>
-                  <th scope="rowgroup" colSpan={6} className="border-b border-[var(--ks-limestone-dark)] bg-[var(--ks-limestone)] px-4 py-3 text-left">
+                  <th scope="rowgroup" colSpan={mock ? 7 : 6} className="border-b border-[var(--ks-limestone-dark)] bg-[var(--ks-limestone)] px-4 py-3 text-left">
                     <span data-group-name className="block font-[family-name:var(--font-head)] text-base font-bold text-[var(--ks-ink-900)]">{g.name}</span>
                     <span className="block text-xs font-normal text-[var(--ks-ink-700)]">
                       {fill(copy.reportGroupSummary, {
@@ -573,7 +636,27 @@ export function ReportView({
                         high: g.all.filter((i) => i.riskLevel === "high").length,
                         decided: g.all.filter((i) => i.decided).length,
                       })}
+                      {mock && copy.reportGroupMedian && !g.groupId
+                        ? ` · ${
+                            medianFor(g.name) === undefined
+                              ? copy.reportGroupNoDecisions
+                              : fill(copy.reportGroupMedian, { days: formatDays(medianFor(g.name)!) })
+                          }`
+                        : ""}
                     </span>
+                    {mock && copy.reportGroupFocus && !g.groupId ? (
+                      <button
+                        type="button"
+                        aria-label={fill(copy.reportGroupFocusLabel, { office: g.name })}
+                        onClick={() => {
+                          setFilters({ ...NO_FILTERS, office: g.name })
+                          setShowAll(false)
+                        }}
+                        className={`mt-1.5 mr-3 border border-[var(--ks-limestone-dark)] bg-white px-3 py-1 text-[13px] font-semibold text-[var(--ks-ink-900)] ${FOCUS}`}
+                      >
+                        {copy.reportGroupFocus}
+                      </button>
+                    ) : null}
                     {g.groupId ? (
                       <Link href={overlapList.find((o) => o.id === g.groupId)!.href} className={`mt-1 inline-block text-sm ${LINK}`}>
                         {copy.reportGroupReview}
@@ -581,15 +664,52 @@ export function ReportView({
                     ) : null}
                   </th>
                 </tr>
-                {g.rows.map((i) => (
-                  <tr key={i.id} data-report-idea={i.id}>
+                {g.rows.map((i, n) => (
+                  <Fragment key={i.id}>
+                  <tr data-report-idea={i.id}>
+                    {mock && copy.reportRankLabel ? (
+                      <td className={TD}>
+                        <span
+                          data-rank
+                          aria-label={fill(copy.reportRankLabel, { n: n + 1 })}
+                          className="inline-block min-w-[34px] rounded-[3px] bg-[var(--ks-limestone)] px-1.5 py-1 text-center font-mono text-xs font-bold text-[var(--ks-ink-900)]"
+                        >
+                          {`#${n + 1}`}
+                        </span>
+                      </td>
+                    ) : null}
                     <th scope="row" className={`${TD} text-left font-normal`}>
-                      <Link href={i.href} className={`font-semibold ${LINK}`}>
-                        {i.title}
-                      </Link>
-                      {i.program && <div className="mt-[3px] text-xs text-[var(--ks-ink-700)]">{i.program}</div>}
+                      <div className="flex items-start gap-2">
+                        {mock && copy.reportIdeaOpen ? (
+                          <button
+                            type="button"
+                            aria-expanded={opened.has(i.id)}
+                            aria-label={fill(opened.has(i.id) ? copy.reportIdeaClose : copy.reportIdeaOpen, { title: i.title })}
+                            onClick={() => toggleOpen(i.id)}
+                            className={`mt-0.5 shrink-0 ${FOCUS}`}
+                          >
+                            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                              <path d={opened.has(i.id) ? "M3 5l4 4 4-4" : "M5 3l4 4-4 4"} fill="none" stroke="var(--ks-ink-900)" strokeWidth="1.75" />
+                            </svg>
+                          </button>
+                        ) : null}
+                        <div>
+                          <Link href={i.href} className={`font-semibold ${LINK}`}>
+                            {i.title}
+                          </Link>
+                          {mock && copy.reportIdeaSubmitted ? (
+                            <div className="mt-[3px] text-xs text-[var(--ks-ink-700)]">
+                              {[i.program, fill(copy.reportIdeaSubmitted, { date: i.submitted }), i.inOverlap ? copy.reportIdeaInOverlap : ""]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </div>
+                          ) : (
+                            i.program && <div className="mt-[3px] text-xs text-[var(--ks-ink-700)]">{i.program}</div>
+                          )}
+                        </div>
+                      </div>
                     </th>
-                    <td className={TD}>{i.status}</td>
+                    <td className={TD}>{mock ? <SquareTag tone={statusTone(i.statusKey)}>{i.status}</SquareTag> : i.status}</td>
                     <td className={TD}>
                       <SquareTag tone={riskTone(i.riskLevel)}>{i.risk}</SquareTag> <span className="text-[13px]">{i.reason}</span>
                     </td>
@@ -597,6 +717,40 @@ export function ReportView({
                     <td className={`${TD} text-[13px]`}>{i.decidedBy}</td>
                     <td className={`${TD} text-[13px]`}>{i.priority.text}</td>
                   </tr>
+                  {mock && opened.has(i.id) ? (
+                    <tr data-report-detail={i.id}>
+                      <td colSpan={7} className="border-b border-[var(--ks-limestone)] bg-[var(--ks-limestone)] px-6 pb-5 pt-2">
+                        <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-x-8 gap-y-4">
+                          {(
+                            [
+                              [copy.reportDetailWhat, i.detail.what || copy.reportDetailNone],
+                              [copy.reportDetailWho, i.detail.who || copy.reportDetailNone],
+                              [
+                                i.riskLevel === "unknown" ? copy.reportDetailRiskNone : fill(copy.reportDetailRisk, { risk: i.risk.toLowerCase() }),
+                                i.reason,
+                              ],
+                              [copy.reportDetailMeasure, i.detail.measure || copy.reportDetailMeasureNone],
+                              [copy.reportDetailReviewer, i.decidedBy],
+                            ] as const
+                          ).map(([label, value]) => (
+                            <div key={label}>
+                              <dt className="mb-1 font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--ks-ink-700)]">{label}</dt>
+                              <dd className="m-0 text-sm leading-[1.45] text-[var(--ks-ink-900)]">{value}</dd>
+                            </div>
+                          ))}
+                          <div>
+                            <dt className="mb-1 font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--ks-ink-700)]">{copy.reportDetailNext}</dt>
+                            <dd className="m-0 text-sm">
+                              <Link href={i.href} className={LINK}>
+                                {copy.reportDetailNextLink}
+                              </Link>
+                            </dd>
+                          </div>
+                        </dl>
+                      </td>
+                    </tr>
+                  ) : null}
+                  </Fragment>
                 ))}
               </tbody>
             ))}
