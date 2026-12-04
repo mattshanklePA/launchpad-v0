@@ -202,8 +202,17 @@ export function ReportView({
   const topReasonLine = riskTopReasonLine(copy, risk)
   // FIX-25: ES2 only. An empty key keeps the panel as it was.
   const overlapSummary = !!copy.reportOverlapSeeGroups
+  // FIX-38 (ES2): the panel counts only groups still waiting a decision; other tenants keep every group.
+  const ov = overlapSummary ? overlap.open : overlap
+  const decidedParts = overlapSummary
+    ? [
+        overlap.open.keptSeparate > 0 ? fill(copy.reportOverlapKept, { n: overlap.open.keptSeparate }) : "",
+        overlap.open.combined > 0 ? fill(copy.reportOverlapCombined, { n: overlap.open.combined }) : "",
+      ].filter(Boolean)
+    : []
+  const decidedLine = decidedParts.join(", ")
   // FIX-27: the same list My work opens, built from the report's own groups.
-  const groupEntries: DuplicateClusterDrilldownItem[] = overlap.list.map((g) => ({
+  const groupEntries: DuplicateClusterDrilldownItem[] = ov.list.map((g) => ({
     id: g.id,
     title: g.title,
     bureau: g.offices.join(","),
@@ -280,16 +289,21 @@ export function ReportView({
             </>
           }
           track={
-            <ul className="m-0 flex list-none flex-col gap-1.5 p-0" aria-label={`${copy.portfolioRiskHigh} ${risk.high}, ${copy.portfolioRiskMedium} ${risk.medium}, ${copy.portfolioRiskLow} ${risk.low}`}>
+            <ul className="m-0 flex list-none flex-col gap-1.5 p-0" aria-label={`${copy.portfolioRiskHigh} ${risk.high}, ${copy.portfolioRiskMedium} ${risk.medium}, ${copy.portfolioRiskLow} ${risk.low}${copy.reportRiskNotAssessed ? `, ${copy.reportRiskNotAssessed} ${risk.unassessed}` : ""}`}>
               {(
                 [
                   [copy.portfolioRiskHigh, risk.high, "var(--ks-alert)"],
                   [copy.portfolioRiskMedium, risk.medium, "var(--ks-ink-700)"],
                   [copy.portfolioRiskLow, risk.low, "var(--ks-limestone-dark)"],
-                ] as const
+                  ...(copy.reportRiskNotAssessed ? ([[copy.reportRiskNotAssessed, risk.unassessed, "var(--ks-limestone)"]] as const) : []),
+                ] as ReadonlyArray<readonly [string, number, string]>
               ).map(([word, n, color]) => (
                 <li key={word} className="flex items-center gap-2.5 text-xs">
-                  <span className="w-[70px]">{word}</span>
+                  {word === copy.reportRiskNotAssessed ? (
+                    <a href="#report-ideas" onClick={jump({ risk: "unknown" })} className={`w-[110px] ${LINK}`}>{word}</a>
+                  ) : (
+                    <span className="w-[70px]">{word}</span>
+                  )}
                   <span className="h-2" style={{ width: `${risk.total ? Math.round((n / risk.total) * 50) : 0}%`, minWidth: n ? 4 : 0, background: color }} aria-hidden="true" />
                   <span className="font-mono">{n}</span>
                 </li>
@@ -339,31 +353,36 @@ export function ReportView({
           accent="blue"
           className={overlapSummary ? "relative" : undefined}
           question={copy.reportOverlapQuestion}
-          bigNumber={overlap.groups}
+          bigNumber={ov.groups}
           meaning={
-            overlap.groups === 0
-              ? copy.reportOverlapNone
-              : fill(copy.reportOverlapMeaning, {
-                  groups: count(overlap.groups, "group", "groups"),
-                  ideas: count(overlap.ideas, "idea", "ideas"),
-                  offices: count(overlap.offices, "office", "offices"),
-                })
+            <>
+              {ov.groups === 0
+                ? overlap.groups === 0 || !overlapSummary
+                  ? copy.reportOverlapNone
+                  : null
+                : fill(copy.reportOverlapMeaning, {
+                    groups: count(ov.groups, "group", "groups"),
+                    ideas: count(ov.ideas, "idea", "ideas"),
+                    offices: count(ov.offices, "office", "offices"),
+                  })}
+              {decidedLine ? <span data-overlap-decided className="mt-1 block">{decidedLine}</span> : null}
+            </>
           }
           track={
-            overlap.largest ? (
+            ov.largest ? (
               <p className="m-0 text-[13px] text-[var(--ks-ink-700)]">
                 {overlapSummary
-                  ? fill(copy.reportOverlapLargestShort, { title: overlap.largest.title, offices: overlap.largest.offices.length })
-                  : fill(copy.reportOverlapLargest, { title: overlap.largest.title, offices: officeNames(overlap.largest.offices) })}
+                  ? fill(copy.reportOverlapLargestShort, { title: ov.largest.title, offices: ov.largest.offices.length })
+                  : fill(copy.reportOverlapLargest, { title: ov.largest.title, offices: officeNames(ov.largest.offices) })}
               </p>
             ) : undefined
           }
           action={
-            overlap.groups > 0 ? (
+            ov.groups > 0 ? (
               <div className="flex flex-col gap-2">
                 {overlapSummary ? (
                   <OverlapGroups
-                    groups={overlap.list}
+                    groups={ov.list}
                     copy={{
                       seeGroups: copy.reportOverlapSeeGroups,
                       seeGroupsOne: copy.reportOverlapSeeGroupsOne,
@@ -376,7 +395,7 @@ export function ReportView({
                 ) : (
                 /* FIX-14: each group opens its own decision page; the table filter stays below. */
                 <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-                  {overlap.list.map((g) => (
+                  {ov.list.map((g) => (
                     <li key={g.id} className="text-[13px] text-[var(--ks-ink-700)]">
                       <span className="font-semibold text-[var(--ks-ink-900)]">{g.title}</span>
                       {" · "}
@@ -391,15 +410,15 @@ export function ReportView({
                 )}
                 {reviewGroups ? (
                   // FIX-27: the last link opens the groups, not a filtered list.
-                  overlap.list.length === 1 ? (
-                    <Link href={overlap.list[0].href} className={`w-fit text-sm ${LINK}`}>
+                  ov.list.length === 1 ? (
+                    <Link href={ov.list[0].href} className={`w-fit text-sm ${LINK}`}>
                       {copy.reportOverlapReviewOne}
                     </Link>
                   ) : (
                     <Dialog>
                       <DialogTrigger asChild>
                         <button type="button" aria-haspopup="dialog" className={`w-fit text-sm ${LINK}`}>
-                          {copy.reportOverlapReview.replace("{n}", String(overlap.list.length))}
+                          {copy.reportOverlapReview.replace("{n}", String(ov.list.length))}
                         </button>
                       </DialogTrigger>
                       <DrilldownDialogContent label={copy.duplicatesLabel} items={groupEntries} id="duplicates" />

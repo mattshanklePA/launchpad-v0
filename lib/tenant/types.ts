@@ -205,6 +205,9 @@ export type TenantCopy = {
   // FIX-27 (ES2): empty elsewhere, and empty keeps "See the overlapping ideas" and the office-grouped table.
   reportOverlapReview: string           // "Review the {n} groups"
   reportOverlapReviewOne: string        // "Review the group"
+  reportRiskNotAssessed: string         // FIX-38 (ES2): "Not assessed yet"; empty elsewhere, empty means no fourth bar
+  reportOverlapKept: string             // FIX-38 (ES2): "{n} kept separate"
+  reportOverlapCombined: string         // FIX-38 (ES2): "{n} combined"
   reportGroupReview: string             // "Review this group"
   // MOCK-5 (ES2): the report matches its mock. Read only where `features.cockpitLook` is on; empty elsewhere.
   reportDecisionsGoalCaption: string    // "Median {days} to decide (solid) · goal {goal} (hollow)"

@@ -105,7 +105,8 @@ function Section({ submission, viewer, tenant = getTenant(), people = [], now, f
   const measure = [fdText(sub, "metricsSummary"), fdText(sub, "successMetrics")].find(Boolean) ?? ""
   const boxes = [
     { title: copy.nsMeasuresTitle, body: measure || copy.nsMeasuresNone },
-    { title: fill(copy.nsWhyTitle, { step: getTrack(track).label }), body: ns?.reason?.trim() || copy.nsWhyNone },
+    // FIX-38: a To decide idea has no step yet, so no "Why" box.
+    ...(track === "to_decide" ? [] : [{ title: fill(copy.nsWhyTitle, { step: getTrack(track).label }), body: ns?.reason?.trim() || copy.nsWhyNone }]),
     {
       title: copy.nsCameFromTitle,
       body: !cf ? copy.nsCameFromNone

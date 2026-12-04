@@ -155,6 +155,9 @@ export const DEFAULT_COPY: TenantCopy = {
   reportOverlapPopoverLabel: "",
   reportOverlapReview: "", // FIX-27: ES2 only
   reportOverlapReviewOne: "",
+  reportRiskNotAssessed: "", // FIX-38: ES2 only
+  reportOverlapKept: "",
+  reportOverlapCombined: "",
   reportGroupReview: "",
   // MOCK-5: ES2 only; empty elsewhere.
   reportDecisionsGoalCaption: "",

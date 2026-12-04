@@ -57,3 +57,10 @@ describe("FIX-31 three boxes", () => {
     expect(mount(idea(), doc).querySelector('[data-ns="box"]')).toBeNull()
   })
 })
+
+describe("FIX-38 #3: a To decide idea", () => {
+  it("leaves out the Why box and reads Came from Cleared {date}", () => {
+    const s = idea({ track: "to_decide", history: [] })
+    expect(boxes(mount(s))).toEqual(["Success measuresNo measure given yet", "Came fromCleared 1 Nov"])
+  })
+})

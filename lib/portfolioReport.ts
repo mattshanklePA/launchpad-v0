@@ -30,7 +30,7 @@ import { getStatus, getBusinessUnit, getOffice, getAssigneeName, STATUS_LABEL, s
 import { clearedByNextStep, boardIdeas, type ClearedByNextStep } from "@/lib/investmentBoard"
 import { computeRiskProfile, type RiskLevel } from "@/lib/riskProfile"
 import { determineHighImpact } from "@/lib/highImpactDetermination"
-import { clusterDuplicates, isRationalizationPending, clusterHref, overlapGroupName, type RationalizationCluster } from "@/lib/rationalization"
+import { clusterDuplicates, isRationalizationPending, getRationalization, clusterHref, overlapGroupName, type RationalizationCluster } from "@/lib/rationalization"
 import { getBureauSignoff } from "@/lib/bureauSignoff"
 import { formatKeystoneDate } from "@/lib/dateFormat"
 import { displayDayNumber, formatDays, medianTimeToDecision, timeToDecision, decidedDays } from "@/lib/timeToDecision"
@@ -77,6 +77,8 @@ export type OverlapGroupRow = {
   ideas: number
   /** Still waiting on a combine or keep-separate decision. */
   waiting: boolean
+  /** FIX-38: how a decided group was decided; undefined while it waits. */
+  outcome: "consolidated" | "keep_separate" | undefined
   /** Every idea id in the group (FIX-27: the idea table groups under it). */
   memberIds: string[]
   /** The stage of the group's first idea, as the My work list shows it. */
@@ -113,13 +115,23 @@ export type PortfolioReport = {
   scopeLabel: string | undefined
   period: { start: string | undefined; end: string; label: string }
   summary: {
-    risk: { high: number; medium: number; low: number; total: number; topReason: { text: string; count: number } | undefined }
+    risk: { high: number; medium: number; low: number; unassessed: number; total: number; topReason: { text: string; count: number } | undefined }
     decisions: { decided: number; approved: number; notApproved: number; medianDays: number | undefined; medianCovers: number }
     overlap: {
       groups: number
       ideas: number
       offices: number
       largest: { title: string; offices: string[] } | undefined
+      /** FIX-38 (ES2 panel): only groups still waiting a decision. */
+      open: {
+        groups: number
+        ideas: number
+        offices: number
+        largest: { title: string; offices: string[] } | undefined
+        list: OverlapGroupRow[]
+        keptSeparate: number
+        combined: number
+      }
       /** FIX-14: every group, largest first, each with its own page. */
       list: OverlapGroupRow[]
     }
@@ -344,6 +356,7 @@ export function buildPortfolioReport(
     high: high.length,
     medium: set.filter((s) => level(s) === "medium").length,
     low: set.filter((s) => level(s) === "low").length,
+    unassessed: set.filter((s) => level(s) === "unknown").length,
     total: set.length,
     topReason: topReason ? { text: topReason[0], count: topReason[1] } : undefined,
   }
@@ -380,6 +393,9 @@ export function buildPortfolioReport(
         memberIds: members.map((m) => m.id),
         stage: statusLabel(getStatus(byId.get(c.memberIds[0])!)),
         waiting: members.some((m) => !isDecided(m) && isRationalizationPending(m, [c])),
+        outcome: members.some((m) => isRationalizationPending(m, [c]))
+          ? undefined
+          : members.map(getRationalization).find((r) => r && r.clusterId === c.id)?.decision,
         href: clusterHref(c.id),
       }
     }),
@@ -389,6 +405,19 @@ export function buildPortfolioReport(
     largest: largestGroup
       ? { title: overlapGroupName(earliest(largestGroup.memberIds), largestGroup.id), offices: groupOffices(largestGroup).map(officeName) }
       : undefined,
+  }
+
+  const openGroups = groups.filter((c) => overlap.list.find((g) => g.id === c.id)?.waiting)
+  const openList = overlap.list.filter((g) => g.waiting)
+  const openLargest = openList[0] // list is already largest first
+  const openSummary = {
+    groups: openGroups.length,
+    ideas: new Set(openGroups.flatMap((c) => c.memberIds.filter((id) => inSet.has(id)))).size,
+    offices: new Set(openGroups.flatMap(groupOffices)).size,
+    largest: openLargest ? { title: openLargest.title, offices: openLargest.offices } : undefined,
+    list: openList,
+    keptSeparate: overlap.list.filter((g) => !g.waiting && g.outcome === "keep_separate").length,
+    combined: overlap.list.filter((g) => !g.waiting && g.outcome === "consolidated").length,
   }
 
   // ── Summary: data check ──
@@ -471,7 +500,7 @@ export function buildPortfolioReport(
     officeId,
     scopeLabel: officeId ? officeName(officeId) : undefined,
     period,
-    summary: { risk, decisions, overlap, dataCheck },
+    summary: { risk, decisions, overlap: { ...overlap, open: openSummary }, dataCheck },
     needsLeader: { items: items.slice(0, MAX_LEADER_ITEMS), openCount: open.length },
     offices: { rows, totals: totalsOnly },
     ideas,
