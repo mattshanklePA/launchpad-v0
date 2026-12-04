@@ -39,13 +39,13 @@ describe("ClusterProfiles (ES2)", () => {
     expect(el.textContent).toContain("Digital Market")
   })
 
-  it("support request group: the column with no profile reads No profile yet. then dashes, with no Add one", () => {
+  it("support request group: the column with no profile reads No profile yet. Add one, then dashes", () => {
     const el = render(<ClusterProfiles members={SUPPORT} tenant={es2} />)
     const rows = Array.from(el.querySelectorAll("tbody tr"))
-    expect(rows[0].querySelectorAll("td")[1].textContent).toBe("No profile yet.")
+    expect(rows[0].querySelectorAll("td")[1].textContent).toBe("No profile yet.Add one")
     for (const r of rows.slice(1)) expect(r.querySelectorAll("td")[1].textContent).toBe("–")
+    // MOCK-4: the mock says "Add one"; no program profile screen exists yet, so it is not a link.
     expect(el.querySelector("a")).toBeNull()
-    expect(el.textContent).not.toMatch(/add one/i)
   })
 
   it("marks the first column this one only when opened from that idea", () => {

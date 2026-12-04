@@ -15,6 +15,7 @@ import type { Submission } from "@/lib/submissions"
 import { getSession } from "@/lib/auth"
 import type { RationalizationCluster, RationalizationDecision, Rationalization } from "@/lib/rationalization"
 import { applyRationalizationDecision, undoRationalizationDecision } from "@/lib/rationalizationActions"
+import { CompareFullTextDialog } from "@/components/clusters/cluster-signals"
 import { spellCount } from "@/components/dashboard/command-center-data"
 
 export function ClusterDecision({
@@ -24,6 +25,7 @@ export function ClusterDecision({
   leadId,
   onDecided,
   onRecorded,
+  cockpit = false,
 }: {
   cluster: RationalizationCluster
   members: Submission[]
@@ -33,6 +35,8 @@ export function ClusterDecision({
   onDecided: () => void | Promise<void>
   /** FIX-27 (ES2): runs after a keep-separate or consolidate is recorded (not after an undo). */
   onRecorded?: () => void
+  /** MOCK-4 (ES2): "Your choice" panel with Keep separate and link, Make one the lead, Compare the full text. */
+  cockpit?: boolean
 }) {
   const { toast } = useToast()
   const [busy, setBusy] = useState(false)
@@ -83,6 +87,40 @@ export function ClusterDecision({
     } finally {
       setBusy(false)
     }
+  }
+
+  if (cockpit) {
+    const copy = tenantCopy(getTenant())
+    return (
+      <div data-overlap-choice="" className="flex flex-col gap-3 border border-[var(--ks-limestone-dark)] bg-white p-5">
+        <p className="m-0 font-heading text-[17px] font-bold text-[var(--ks-ink-900)]">{copy.overlapChoiceTitle}</p>
+        <p className="m-0 text-[14px] text-[var(--ks-ink-700)]">{copy.overlapChoiceBody.replace("{n}", spellCount(count).toLowerCase())}</p>
+        <div className="flex flex-wrap gap-3">
+          {decision ? (
+            <Button type="button" variant="secondary" disabled={busy} onClick={undo}>
+              Undo decision
+            </Button>
+          ) : (
+            <>
+              <Button type="button" disabled={busy} onClick={() => decide("keep_separate")}>
+                {copy.overlapKeep}
+              </Button>
+              <Button type="button" variant="secondary" disabled={busy} onClick={() => decide("consolidated")}>
+                {copy.overlapLead}
+              </Button>
+            </>
+          )}
+          <CompareFullTextDialog
+            members={members}
+            trigger={
+              <Button type="button" variant="secondary">
+                {copy.overlapCompare}
+              </Button>
+            }
+          />
+        </div>
+      </div>
+    )
   }
 
   return (

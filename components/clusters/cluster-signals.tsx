@@ -5,7 +5,7 @@
 // (lib/similarity.ts's clusterSignals, additive to similarity() — never a
 // replacement). Exported so RD-6 (issue #206) can reuse it.
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import type { Submission } from "@/lib/submissions"
 import { clusterSignals } from "@/lib/similarity"
@@ -17,14 +17,16 @@ function sharedTermsLine(topTerms: string[], score: number): string {
   return `Shared terms: ${topTerms.join(", ")}`
 }
 
-function CompareFullTextDialog({ members }: { members: Submission[] }) {
+export function CompareFullTextDialog({ members, trigger }: { members: Submission[]; trigger?: ReactNode }) {
   const [open, setOpen] = useState(false)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <button type="button" className="text-[13px] font-semibold text-primary hover:underline">
-          Compare full text
-        </button>
+        {trigger ?? (
+          <button type="button" className="text-[13px] font-semibold text-primary hover:underline">
+            Compare full text
+          </button>
+        )}
       </DialogTrigger>
       <DialogContent className="max-h-[80vh] max-w-3xl overflow-y-auto">
         <DialogHeader>

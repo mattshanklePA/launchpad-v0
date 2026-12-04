@@ -59,6 +59,7 @@ vi.mock("@/app/cluster-actions", () => ({
 }))
 
 import ClusterPage from "./page"
+import { BandHost } from "@/components/cockpit/test-utils"
 import { es2SeedSubmissions } from "@/lib/seedSubmissionsEs2"
 import { clusterDuplicates } from "@/lib/rationalization"
 
@@ -238,7 +239,7 @@ describe("/clusters/[id]", () => {
     expect(el.textContent).not.toContain("Could they share one solution?")
   })
 
-  it("ES2: the supplier group shows the profile section below Why these matched", async () => {
+  it("ES2: the supplier group shows the profile section below the reasons", async () => {
     process.env.NEXT_PUBLIC_TENANT = "es2"
     submissions = es2SeedSubmissions.filter((x) => x.id.includes("supplier") || x.id.includes("vendor-past"))
     const cluster = clusterDuplicates(submissions).find((c) => c.memberIds.length === 3)
@@ -247,10 +248,9 @@ describe("/clusters/[id]", () => {
     const el = await flush(render(<ClusterPage />))
     const text = el.textContent!
     expect(text).toContain("Could they share one solution?")
-    expect(text.indexOf("Why these matched")).toBeLessThan(text.indexOf("Could they share one solution?"))
+    expect(text.indexOf("Why these look like the same effort")).toBeLessThan(text.indexOf("Could they share one solution?"))
     expect(el.querySelectorAll("tbody tr")).toBeTruthy()
     expect(el.querySelectorAll("[data-profile-scroll] thead th")).toHaveLength(3)
-    expect(text).not.toContain("this one")
   })
 })
 
@@ -269,7 +269,7 @@ describe("/clusters/[id] FIX-27 (ES2)", () => {
     expect(heads).not.toContain("Use case")
     const intro = el.querySelector('[data-cockpit="cluster-explanation"]')!.textContent!
     expect(intro).not.toContain("duplicate detector")
-    expect(intro).toContain("were flagged as the same effort when they were sent.")
+    expect(intro).toContain("None of the three ideas can be approved until you make one the lead or record that they are different.")
   })
   it("Keep separate and link returns to the groups list", async () => {
     es2Group()
@@ -292,5 +292,139 @@ describe("/clusters/[id] FIX-27 (ES2)", () => {
       await Promise.resolve()
     })
     expect(push).not.toHaveBeenCalled()
+  })
+})
+
+// MOCK-4: the overlap group matches docs/design/cockpit/Overlap-Profiles.dc.html (ES2 only).
+describe("/clusters/[id] MOCK-4 (ES2)", () => {
+  const text = (el: HTMLElement) => el.textContent ?? ""
+  const es2Group = (office: string | undefined) => {
+    process.env.NEXT_PUBLIC_TENANT = "es2"
+    mockSession = { ...mockSession!, businessUnit: office, role: "reviewer" } as MockSession
+    submissions = es2SeedSubmissions.filter((x) => x.id.includes("supplier") || x.id.includes("vendor-past"))
+    paramsId = clusterDuplicates(submissions).find((c) => c.memberIds.some((id) => id.includes("supplier")))!.id
+  }
+  const open = async () => {
+    const el = await flush(render(<BandHost><ClusterPage /></BandHost>))
+    return el
+  }
+  afterEach(() => {
+    mockSession = { userId: "u1", email: "jane@doc.gov", name: "Jane Reviewer", role: "reviewer", loggedInAt: new Date(0).toISOString() }
+  })
+
+  it("reviewer: the band says review step 1 of 5 and asks the question", async () => {
+    es2Group("ita")
+    const el = await open()
+    expect(el.querySelector('[data-band="eyebrow"]')!.textContent).toMatch(/^REVIEW · .+ · STEP 1 OF 5$/)
+    expect(el.querySelector("h1")!.textContent).toBe("Is this one effort, or three?")
+  })
+
+  it("the sections run: Plumb's read, reasons, profiles, choice, ideas table", async () => {
+    es2Group("ita")
+    const t = text(await open())
+    const order = ["Plumb's read · advice, not a decision", "Why these look like the same effort", "Could they share one solution?", "Your choice", "Idea"]
+    const at = order.map((w) => t.indexOf(w))
+    expect(at.every((i) => i >= 0)).toBe(true)
+    expect([...at].sort((a, b) => a - b)).toEqual(at)
+  })
+
+  it("the reasons are three plain lines with quoted phrases, no percentage or shared words", async () => {
+    es2Group("ita")
+    const el = await open()
+    const t = text(el)
+    for (const w of ["Same problem", "Same users", "Same data"]) expect(t).toContain(w)
+    expect(el.querySelectorAll('[data-overlap-reason]')).toHaveLength(3)
+    expect(t).not.toContain("Why these matched")
+    expect(t).not.toContain("Shared terms")
+    expect(t).not.toContain("overall")
+    expect(t).not.toMatch(/\d+%/)
+    expect(el.querySelector('[data-overlap-reason="problem"]')!.textContent).toContain('"')
+  })
+
+  it("Plumb's read is one panel with the plain label", async () => {
+    es2Group("ita")
+    const el = await open()
+    expect(el.querySelectorAll('[data-overlap-read]')).toHaveLength(1)
+    expect(text(el)).toContain("Keep them separate, and link them.")
+    expect(text(el)).not.toContain("Plumb's advice")
+  })
+
+  it("profile columns are headed 'this one' and carry no sample note", async () => {
+    es2Group("ita")
+    const el = await open()
+    const heads = [...el.querySelectorAll("[data-profile-scroll] thead th")].map((h) => h.textContent ?? "")
+    expect(heads.filter((h) => h.endsWith("· this one"))).toHaveLength(1)
+    // (No profile gap in this group; "No profile yet. Add one" is covered in cluster-profiles.test.tsx.)
+    expect(el.querySelector("[data-profile-sample], [data-testid=profile-sample]")).toBeNull()
+  })
+
+  it("the choice panel has the mock's words and three buttons, primary first", async () => {
+    es2Group("ita")
+    const el = await open()
+    const panel = el.querySelector('[data-overlap-choice]')!
+    expect(panel.textContent).toContain("Your choice")
+    expect(panel.textContent).toContain("Either choice clears the hold on all three ideas.")
+    expect([...panel.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Keep separate and link", "Make one the lead", "Compare the full text"])
+    expect(text(el)).not.toContain("Consolidate into lead")
+    expect(text(el)).not.toContain("Your call")
+  })
+
+  it("the ideas table (with Make lead) sits below the choice panel", async () => {
+    es2Group("ita")
+    const el = await open()
+    const choice = el.querySelector('[data-overlap-choice]')!
+    const table = el.querySelector('[data-cockpit="ranked-table"]')!
+    expect(choice.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect([...el.querySelectorAll("button")].some((b) => b.textContent === "Make lead")).toBe(true)
+  })
+
+  it("reviewer: Your review lists five steps and The submission is in the right column", async () => {
+    es2Group("ita")
+    const el = await open()
+    const aside = el.querySelector("aside")!
+    expect(aside.textContent).toContain("Your review")
+    expect(aside.textContent).toContain("Are these one effort?")
+    expect(aside.textContent).toContain("The submission")
+    expect(aside.querySelectorAll("ol li").length).toBeGreaterThanOrEqual(4)
+  })
+
+  it("leader (no office): same layout, no review steps, no step count in the band", async () => {
+    es2Group(undefined)
+    const el = await open()
+    expect(el.querySelector("aside")).not.toBeNull()
+    expect(text(el.querySelector("aside")!)).not.toContain("Your review")
+    expect(text(el.querySelector("aside")!)).toContain("The submission")
+    expect(el.querySelector('[data-band="eyebrow"]')!.textContent).not.toMatch(/STEP/)
+    expect(el.querySelector("h1")!.textContent).toBe("Is this one effort, or three?")
+    expect(text(el)).toContain("Your choice")
+  })
+
+  it("Compare the full text opens the side-by-side text", async () => {
+    es2Group("ita")
+    const el = await open()
+    const btn = [...el.querySelectorAll('[data-overlap-choice] button')].find((b) => b.textContent === "Compare the full text") as HTMLElement
+    await act(async () => { btn.click() })
+    expect(document.body.textContent).toContain("Problem")
+    expect(document.body.textContent).toContain("Solution")
+  })
+
+  it("Make one the lead records a consolidation and returns to the groups list", async () => {
+    es2Group("ita")
+    const el = await open()
+    const btn = [...el.querySelectorAll("button")].find((b) => b.textContent === "Make one the lead")!
+    await act(async () => { btn.click(); await Promise.resolve(); await Promise.resolve() })
+    const patch = patchSubmissionFormData.mock.calls[0][1] as { rationalization: { decision: string } }
+    expect(patch.rationalization.decision).toBe("consolidated")
+    expect(push).toHaveBeenCalledWith("/clusters")
+  })
+
+  it("doc is unchanged: old title, old cards, old buttons, no aside", async () => {
+    process.env.NEXT_PUBLIC_TENANT = "doc"
+    const el = await flush(render(<ClusterPage />))
+    expect(text(el)).toContain("Three use cases, one problem")
+    expect(text(el)).toContain("Why these matched")
+    expect(text(el)).toContain("Consolidate into lead")
+    expect(el.querySelector("aside")).toBeNull()
+    expect(el.querySelector("[data-overlap-choice]")).toBeNull()
   })
 })

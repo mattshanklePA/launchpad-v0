@@ -13,6 +13,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { AdvisoryTag } from "@/components/cockpit/advisory-tag"
+import { PlumbBob } from "@/components/cockpit/plumb-bob"
 import { PlumbMark } from "@/components/branding/plumb-mark"
 import { ClusterSignals } from "@/components/clusters/cluster-signals"
 import type { Submission } from "@/lib/submissions"
@@ -23,7 +24,18 @@ import { cn } from "@/lib/utils"
 import { getTenant } from "@/lib/tenant"
 import { tenantCopy } from "@/lib/tenant/copy"
 
-function ClusterRecommendationSkeleton() {
+function ClusterRecommendationSkeleton({ cockpit }: { cockpit?: boolean }) {
+  if (cockpit) {
+    return (
+      <div data-overlap-read="" className="flex items-start gap-4 border border-[var(--ks-limestone-dark)] bg-white p-5">
+        <PlumbBob className="shrink-0" />
+        <div className="w-full space-y-2">
+          <div className="h-4 w-3/4 animate-pulse bg-muted" />
+          <div className="h-4 w-1/2 animate-pulse bg-muted" />
+        </div>
+      </div>
+    )
+  }
   return (
     <div className="flex flex-1 flex-col gap-3 rounded-md border border-border-subtle border-l-[3px] border-l-primary bg-card p-6 shadow-sm">
       <div className="flex items-center gap-2">
@@ -43,6 +55,7 @@ export function PlumbClusterRecommendation({
   className,
   compact,
   maxSimilarity,
+  cockpit,
 }: {
   members: Submission[]
   className?: string
@@ -50,6 +63,8 @@ export function PlumbClusterRecommendation({
   compact?: boolean
   /** Required for `compact` — ClusterSignals' "% overall" header (RationalizationCluster.maxSimilarity). */
   maxSimilarity?: number
+  /** MOCK-4 (ES2): one panel, "Plumb's read · advice, not a decision": the headline and reasons as one paragraph. */
+  cockpit?: boolean
 }) {
   const [assessment, setAssessment] = useState<ClusterAssessment | null>(null)
   const [signalsOpen, setSignalsOpen] = useState(false)
@@ -74,7 +89,21 @@ export function PlumbClusterRecommendation({
   }, [membersKey, members])
 
   if (!assessment) {
-    return <ClusterRecommendationSkeleton />
+    return <ClusterRecommendationSkeleton cockpit={cockpit} />
+  }
+
+  if (cockpit) {
+    return (
+      <div data-overlap-read="" className={cn("flex items-start gap-4 border border-[var(--ks-limestone-dark)] bg-white p-5", className)}>
+        <PlumbBob className="shrink-0" />
+        <div>
+          <p className="m-0 mb-1 font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--ks-ink-700)]">{tenantCopy(getTenant()).overlapReadLabel}</p>
+          <p className="m-0 max-w-[880px] text-[15px] leading-[1.6] text-[var(--ks-ink-900)]">
+            <strong className="font-semibold">{assessment.headline}</strong> {assessment.reasons.join(" ")}
+          </p>
+        </div>
+      </div>
+    )
   }
 
   if (compact) {

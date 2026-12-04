@@ -17,7 +17,7 @@ const TH =
 const TD = "border-b border-[var(--ks-limestone)] px-3 py-3 align-top text-[14px] text-[var(--ks-ink-900)]"
 
 /** "Business Technology Solutions (BTS)" reads "BTS"; a label with no short form stays whole. */
-function shortName(label: string): string {
+export function shortName(label: string): string {
   return label.match(/\(([^()]+)\)\s*$/)?.[1] ?? label
 }
 
@@ -32,11 +32,14 @@ export function ClusterProfiles({
   members,
   currentSubmissionId,
   tenant = getTenant(),
+  hideSample = false,
 }: {
   members: Submission[]
   /** The idea the screen was opened from; its column goes first and is marked. Omit on the group page. */
   currentSubmissionId?: string
   tenant?: TenantConfig
+  /** MOCK-4: the approved mock has no "sample" note under the heading (the page strip says it). */
+  hideSample?: boolean
 }) {
   if (!tenant.features.programProfiles) return null
   const copy = tenantCopy(tenant)
@@ -56,7 +59,7 @@ export function ClusterProfiles({
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <SectionTitle title={copy.profileTitle} context={copy.profileContext} />
-      {copy.profileSample ? (
+      {copy.profileSample && !hideSample ? (
         <p data-testid="profile-sample" className="m-0 text-[12px] italic text-[var(--ks-ink-700)]">
           {copy.profileSample}
         </p>
@@ -90,7 +93,14 @@ export function ClusterProfiles({
                   if (!c.profile) {
                     return (
                       <td key={c.submissionId} className={TD}>
-                        {r === 0 ? <span className="text-[12px] text-[var(--ks-ink-700)]">{copy.profileNone}</span> : "–"}
+                        {r === 0 ? (
+                          <>
+                            <span className="text-[12px] text-[var(--ks-ink-700)]">{copy.profileNone}</span>
+                            {copy.profileAdd ? <span className="ml-1 font-semibold text-[var(--ks-ink-900)]">{copy.profileAdd}</span> : null}
+                          </>
+                        ) : (
+                          "–"
+                        )}
                       </td>
                     )
                   }
