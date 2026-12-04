@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Choose a next step</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo:wght@500;700;900&amp;family=Hanken+Grotesk:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0;background:#f4f2ec}
+a{color:#0086ca}a:hover{color:#006ba1}
+</style>
+</helmet>
+<div style="font-family:'Hanken Grotesk',sans-serif;color:#2a333c;background:#5c6266;min-height:100vh;display:flex;flex-wrap:wrap;justify-content:flex-end">
+  <div style="flex:1 1 300px;padding:32px;color:#e7e1d6;font-size:14px;box-sizing:border-box">
+    <p style="margin:0;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em">DECISION CENTER · BOARD (BEHIND)</p>
+    <p style="margin:8px 0 0;max-width:420px;line-height:1.5">Opened from a card on the board, from Compare and decide, or from the idea record. Only a decision maker sees it.</p>
+  </div>
+  <aside aria-label="Choose a next step" style="flex:0 1 640px;background:#ffffff;min-height:100vh;box-sizing:border-box;padding:28px 32px;box-shadow:0 12px 32px rgba(42,51,60,.14)">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
+      <div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:#6c7680">CHOOSE A NEXT STEP</div>
+        <h1 style="font-family:Chivo,sans-serif;font-weight:900;font-size:24px;margin:4px 0 2px">Travel voucher pre-check</h1>
+        <div style="font-size:13px;color:#6c7680">Finance · Low risk · cleared 27 Nov by reviewer M. Ortiz</div>
+      </div>
+      <a href="Main.dc.html" aria-label="Close" style="color:#4a545e;text-decoration:none;font-size:22px;line-height:1">×</a>
+    </div>
+    <div style="margin-top:16px;background:#f4f2ec;border-radius:8px;padding:12px 14px;font-size:13px;display:flex;gap:10px">
+      <svg width="12" height="20" viewBox="0 0 14 22" aria-hidden="true" style="flex:none"><line x1="7" y1="0" x2="7" y2="14" stroke="#2a333c" stroke-width="1.5"></line><path d="M2 14h10l-5 7z" fill="#0086ca"></path></svg>
+      <span><strong>Plumb's advice: Vendor demos.</strong> The submitter named a product, and no approved tool matches. The reviewer suggested the same. <span style="color:#6c7680">Suggested by rule.</span></span>
+    </div>
+    <fieldset style="border:0;padding:0;margin:20px 0 0">
+      <legend style="font-weight:600;font-size:14px;margin-bottom:8px">Next step</legend>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+        <sc-for list="{{tracks}}" as="t" hint-placeholder-count="8">
+          <button type="button" onClick="{{t.pick}}" style="text-align:left;font:inherit;background:{{t.bg}};border:{{t.border}};border-radius:5px;padding:10px 12px;cursor:pointer;color:#2a333c;min-height:44px">
+            <div style="font-weight:600;font-size:14px">{{t.name}}</div>
+            <div style="font-size:12px;color:#6c7680;margin-top:2px">{{t.help}}</div>
+          </button>
+        </sc-for>
+      </div>
+    </fieldset>
+    <div style="margin-top:14px;border:1px solid #e7e1d6;border-radius:8px;padding:12px 14px">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:#9c5f22">STEPS IN {{selUpper}}</div>
+      <ol style="margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.6;color:#4a545e">
+        <sc-for list="{{steps}}" as="s" hint-placeholder-count="3"><li>{{s}}</li></sc-for>
+      </ol>
+      <p style="margin:8px 0 0;font-size:13px;color:#2a333c"><strong>Rule:</strong> {{rule}}</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px">
+      <label style="font-size:13px;font-weight:600">Owner<input value="J. Rivera, Finance" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;font-weight:400;padding:9px 10px;border:1px solid #d6cebe;border-radius:5px"></label>
+      <label style="font-size:13px;font-weight:600">Next milestone and date<input value="Three demos scored · 15 Jan" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;font-weight:400;padding:9px 10px;border:1px solid #d6cebe;border-radius:5px"></label>
+      <label style="font-size:13px;font-weight:600;grid-column:1 / -1">Reason (required for On hold and Stopped)<input value="See it work on our own vouchers before we buy." style="display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;font-weight:400;padding:9px 10px;border:1px solid #d6cebe;border-radius:5px"></label>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:20px;align-items:center;flex-wrap:wrap">
+      <a href="Record.dc.html" style="background:#0086ca;color:#fff;text-decoration:none;padding:11px 18px;border-radius:5px;font-weight:600;font-size:14px">Set next step</a>
+      <a href="Main.dc.html" style="color:#4a545e;font-size:14px">Cancel</a>
+      <span style="margin-left:auto;font-size:12px;color:#6c7680">The owner is notified. Who decided and when is kept.</span>
+    </div>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+constructor(p){super(p);this.state={sel:'Vendor demos'};}
+renderVals() {
+const T=[
+['Use what we have','An approved tool already covers it',['Confirm the tool fits','Get access or seats','Hand to the owning office'],'Check the approved tools list first. Feature: Do we already have this?'],
+['Market research','We do not know what is out there',['Write the need in plain words','Look: request for information, sources sought, Tradewinds, GSA','Write the market research summary'],'Commercial first. A non-commercial buy needs this summary and a written approval (EO 14271).'],
+['Vendor demos','See two to four products work',['Pick two to four','Request demos','Score each demo on the same questions'],'Tradewinds awardable solutions can be asked for a demo directly.'],
+['Build in-house','Our team or a team on contract builds it',['Name the team and the money','Set it up in the team’s work tracker','Build to a first version'],'Commercial first: if a product could meet this need, attach the market research summary.'],
+['Buy','We know what we want',['Pick the buying path','Build the contract package','Award'],'Default paths for software: Tradewinds, Commercial Solutions Opening, Other Transaction, or an existing vehicle.'],
+['Pilot','Prove it on real work, time-boxed',['Set success measures and an end date','Run it','Decide: scale, change or stop'],'High-impact or high-risk ideas pilot before they are fielded.'],
+['On hold','Good idea, not now',['Write the reason','Set a date to look again'],'Returns to To decide on its date.'],
+['Stopped','Not worth doing',['Write the reason'],'Closed and kept in the record.']];
+const sel=this.state.sel; const cur=T.find(t=>t[0]===sel);
+return {
+tracks:T.map(t=>({name:t[0],help:t[1],bg:t[0]===sel?'#e6f3fa':'#ffffff',border:t[0]===sel?'2px solid #0086ca':'1px solid #d6cebe',pick:()=>this.setState({sel:t[0]})})),
+selUpper:sel.toUpperCase(), steps:cur[2], rule:cur[3]
+};
+}
+}
+</script>
+</body>
+</html>

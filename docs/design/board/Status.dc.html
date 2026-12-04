@@ -17,7 +17,7 @@ a{color:#0086ca}a:hover{color:#006ba1}
 <div style="font-family:'Hanken Grotesk',sans-serif;color:#2a333c;background:#f4f2ec;min-height:100vh">
   <header style="background:#1e252c;color:#f4f2ec;display:flex;flex-wrap:wrap;align-items:center;gap:32px;padding:14px 32px">
     <div style="display:flex;align-items:center;gap:10px;font-family:Chivo,sans-serif;font-weight:700;font-size:18px"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h10l-2 14H7z" fill="#c77d3a"></path><path d="M5 3h10l-.6 4H5.6z" fill="#dca061"></path></svg>Keystone</div>
-    <nav style="display:flex;flex-wrap:wrap;gap:24px;font-size:14px">
+    <nav aria-label="Main" style="display:flex;flex-wrap:wrap;gap:24px;font-size:14px">
       <a href="WaysIn.dc.html" style="color:#d6cebe;text-decoration:none">My work</a>
       <a href="#" style="color:#d6cebe;text-decoration:none">Ideas</a>
       <a href="Main.dc.html" style="color:#ffffff;text-decoration:none;font-weight:600;border-bottom:2px solid #c77d3a;padding-bottom:2px">Decision Center</a>
@@ -29,7 +29,7 @@ a{color:#0086ca}a:hover{color:#006ba1}
     <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:#dca061">DECISION CENTER · STATUS · WEEK OF 7 DEC</div>
     <h1 style="font-family:Chivo,sans-serif;font-weight:900;font-size:28px;margin:6px 0 4px">Where your cleared ideas stand</h1>
     <p style="margin:0 0 18px;color:#d6cebe;font-size:15px">24 cleared ideas. 15 have a next step and an owner. 3 need your attention.</p>
-    <nav style="display:flex;gap:4px">
+    <nav aria-label="Decision Center views" style="display:flex;gap:4px">
       <a href="Main.dc.html" style="color:#d6cebe;padding:10px 18px;text-decoration:none;font-size:14px">Board</a>
       <a href="Compare.dc.html" style="color:#d6cebe;padding:10px 18px;text-decoration:none;font-size:14px">Compare and decide</a>
       <a href="Status.dc.html" style="background:#f4f2ec;color:#2a333c;padding:10px 18px;border-radius:5px 5px 0 0;text-decoration:none;font-weight:600;font-size:14px">Status</a>
@@ -77,7 +77,7 @@ a{color:#0086ca}a:hover{color:#006ba1}
   </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
 class Component extends DCLogic {
 renderVals() {
 const t=(name,n,c)=>({name,n,c,w:(n/6*100)+'%'});
