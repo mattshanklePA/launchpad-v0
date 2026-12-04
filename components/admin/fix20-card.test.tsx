@@ -43,19 +43,19 @@ describe("FIX-20: compact board cards", () => {
     expect(c.textContent).not.toContain("Acquisition, Training and Readiness")
   })
 
-  it("limits the title to three lines and keeps the full title on hover", () => {
+  it("limits the title to one line and keeps the full title on hover", () => {
     const p = card("to_decide").querySelector('[data-card="title"]') as HTMLElement
     expect(p.textContent).toBe(LONG)
     expect(p.getAttribute("title")).toBe(LONG)
-    expect(p.className).toContain("line-clamp-3")
+    expect(p.className).toContain("truncate")
   })
 
-  it("puts the health badge and Day N on one line, and keeps the milestone and steps lines", () => {
+  it("FIX-24: office, risk and Day on one line; status and steps on the next; milestone off the card", () => {
     const c = card("build_in_house")
     const line = c.querySelector('[data-card="health-day"]') as HTMLElement
     expect(line.querySelector("span")).not.toBeNull()
-    expect(line.textContent).toMatch(/Day \d+/)
-    expect(c.textContent).toContain("Kickoff")
+    expect((c.querySelector('[data-card="office-risk"]') as HTMLElement).textContent).toMatch(/Day \d+/)
+    expect(c.textContent).not.toContain("Kickoff")
     expect(c.textContent).toMatch(/\d+ of \d+ steps done/)
   })
 })
