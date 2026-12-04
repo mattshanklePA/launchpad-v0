@@ -505,6 +505,11 @@ export const DEFAULT_COPY: TenantCopy = {
   homeNewIdeasOpen: "",
   plumbSeeAttention: "",
   ownIdeaLine: "",
+  useCaseNoun: "use case",
+  useCaseNounPlural: "use cases",
+  pipelineCardSubtitle: "Every use case in this view",
+  rmfCardSubtitle: "NIST AI RMF gap needs attention",
+  overlapReasonBoth: "",
   plumbInsideGates: "Every use case is inside its gates.",
   // IB-5: the investment board on /decisions. Read only where `features.investmentBoard` is on (ES2).
   ibHeadline: "Every cleared idea and its next step",

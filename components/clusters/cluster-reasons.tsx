@@ -29,7 +29,9 @@ export function ClusterReasons({ members, tenant = getTenant() }: { members: Sub
               {r.quotes.length === 0
                 ? copy.overlapReasonNone
                 : r.same
-                  ? copy.overlapReasonAll.replace("{text}", r.quotes[0].text).replace("{count}", spellCount(members.length).toLowerCase())
+                  ? members.length === 2
+                    ? copy.overlapReasonBoth.replace("{text}", r.quotes[0].text)
+                    : copy.overlapReasonAll.replace("{text}", r.quotes[0].text).replace("{count}", spellCount(members.length).toLowerCase())
                   : r.quotes.map((q) => `${q.office}: "${q.text}"`).join(" · ")}
             </p>
           </div>

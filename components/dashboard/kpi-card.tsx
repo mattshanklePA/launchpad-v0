@@ -243,7 +243,7 @@ function CockpitDrilldownDialogContent({ label, items, id }: { label: string; it
       className="max-h-[80vh] gap-0 overflow-x-hidden overflow-y-auto rounded-none bg-white p-0 shadow-none sm:max-w-[760px] sm:rounded-none"
     >
       <DialogHeader className="space-y-0 border-b border-[var(--ks-limestone-dark)] px-6 py-5 pr-12">
-        <SectionTitle as={DialogTitle} title={drilldownHeading(items)} context={label} />
+        <SectionTitle as={DialogTitle} title={drilldownHeading(items, tenant)} context={label} />
         <DialogDescription className="sr-only">
           {empty ? "Nothing here right now." : `${items.length} record${items.length === 1 ? "" : "s"} behind ${label}.`}
         </DialogDescription>
@@ -252,7 +252,7 @@ function CockpitDrilldownDialogContent({ label, items, id }: { label: string; it
         <div className="flex flex-col items-start gap-2 px-6 py-8">
           <p className="font-[family-name:var(--font-head)] text-base font-bold text-[var(--ks-ink-900)]">{copy.nothingNeedsAttention}</p>
           <p className="max-w-[40ch] text-[13.5px] text-[var(--ks-ink-700)]">
-            Every use case behind this number is inside its gates. Check back after the next intake.
+            Every {copy.useCaseNoun} behind this number is inside its gates. Check back after the next intake.
           </p>
         </div>
       ) : (

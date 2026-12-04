@@ -84,7 +84,7 @@ export function buildKpiCards(
       value: pipelineStatus.total,
       status: "neutral",
       glossary: "inPipeline",
-      subtitle: "Every use case in this view",
+      subtitle: tenantCopy(tenant).pipelineCardSubtitle,
     },
     {
       id: "readiness",
@@ -154,7 +154,7 @@ export function buildKpiCards(
         !needsAttention && rmfRollup.attention > 0 ? { value: `${rmfRollup.attention} need attention`, direction: "down" } : undefined,
       status: rmfRollup.at_risk > 0 ? "critical" : rmfRollup.attention > 0 ? "warning" : "neutral",
       glossary: "rmfAtRisk",
-      subtitle: "NIST AI RMF gap needs attention",
+      subtitle: tenantCopy(tenant).rmfCardSubtitle,
     })
   }
 
@@ -299,7 +299,7 @@ export function buildActionItems(
     const signoffActions = dashboardActions.filter((a) => a.kind === "signoff_nudge")
     items.push({
       id: "signoff",
-      title: `${n} approved use case${n === 1 ? "" : "s"} awaiting ${tiers.unit.toLowerCase()} sign-off`,
+      title: `${n} approved ${n === 1 ? tenantCopy(tenant).useCaseNoun : tenantCopy(tenant).useCaseNounPlural} awaiting ${tiers.unit.toLowerCase()} sign-off`,
       severity: "warning",
       actionLabel: "Nudge sign-off",
       onAction:

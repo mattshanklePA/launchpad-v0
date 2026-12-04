@@ -566,6 +566,11 @@ export type TenantCopy = {
   homeNewIdeasOpen: string              // link to the oldest one's review screen
   plumbSeeAttention: string             // Plumb's footer when a card on the page is at attention or worse
   ownIdeaLine: string                   // FIX-23: under Approve/Reject when the reviewer sent the idea; empty = no such rule
+  useCaseNoun: string                   // FIX-37: "use case" by default; ES2 says "idea" on My work, Portfolio and Decision Center
+  useCaseNounPlural: string             // FIX-37: "use cases" by default; ES2 "ideas"
+  pipelineCardSubtitle: string          // FIX-37: line under the In pipeline tile
+  rmfCardSubtitle: string               // FIX-37: line under the risk tile
+  overlapReasonBoth: string             // FIX-37, ES2 only: a reason both ideas of a pair word the same way; {text}
   plumbInsideGates: string              // Plumb's all-clear tail, after "{nothingNeedsAttention}. "
   // IB-5: the investment board on /decisions. Read only where `features.investmentBoard` is on (ES2).
   ibHeadline: string

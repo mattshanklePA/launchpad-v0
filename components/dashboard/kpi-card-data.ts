@@ -6,6 +6,7 @@ import type { KpiDrilldown, KpiDrilldownItem, DuplicateClusterDrilldownItem } fr
 import type { GlossaryTermKey } from "@/lib/glossary"
 import { STATUS_BORDER_L_CLASS, type KeystoneStatus } from "@/lib/statusTokens"
 import { clusterHref } from "@/lib/rationalization"
+import { getTenant } from "@/lib/tenant"
 import { DEFAULT_COPY, tenantCopy } from "@/lib/tenant/copy"
 
 export type KpiTrendDirection = "up" | "down" | "flat"
@@ -141,7 +142,7 @@ export function isDecidedGroup(item: KpiDrilldownEntry): boolean {
  * FIX-14: the drill-down's heading. When every entry is an overlap group, count
  * groups, so a list of groups never reads as a list of use cases.
  */
-export function drilldownHeading(items: KpiDrilldownEntry[]): string {
+export function drilldownHeading(items: KpiDrilldownEntry[], tenant: Parameters<typeof tenantCopy>[0] = getTenant()): string {
   const n = items.length
   if (n > 0 && items.every(isDuplicateClusterEntry)) {
     // FIX-35: once a group is decided, the heading counts only the groups still waiting.
@@ -152,7 +153,8 @@ export function drilldownHeading(items: KpiDrilldownEntry[]): string {
     }
     return `${n} overlap group${n === 1 ? "" : "s"}`
   }
-  return `${n} use case${n === 1 ? "" : "s"}`
+  const copy = tenantCopy(tenant)
+  return `${n} ${n === 1 ? copy.useCaseNoun : copy.useCaseNounPlural}`
 }
 
 /** FIX-14: "3 ideas in LOG-FIN / BTS" for an overlap group; null for a single idea. */
@@ -189,6 +191,10 @@ const DEFAULT_DRILLDOWN_FOOTER_HINT = "Counts refresh as reviewers record decisi
 /** The drill-down dialog's footer hint for a metric id — `DEFAULT_DRILLDOWN_FOOTER_HINT` for any id without its own. */
 export function drilldownFooterHint(id: string, tenant?: Parameters<typeof tenantCopy>[0]): string {
   // FIX-19: a tenant that sets its own overlap-group words (ES2) gets its own footer.
+  if (id === "signoff" && tenant) {
+    const noun = tenantCopy(tenant).useCaseNounPlural
+    return `Approved ${noun} appear here until their office confirms.`
+  }
   if (id === "duplicates" && tenant) {
     const own = tenantCopy(tenant).duplicatesFooterHint
     if (own) return own

@@ -135,7 +135,7 @@ export function buildHeroCluster(
     // Mock copy (docs/design/Home - Command Center.dc.html, 01 Dashboard -
     // Action Center.dc.html): the mock's fixed "three" made general for any
     // member count.
-    hint: `Opens the ${spellCount(memberCount).toLowerCase()} use cases side by side. Nothing is merged until you choose.`,
+    hint: `Opens the ${spellCount(memberCount).toLowerCase()} ${copy.useCaseNounPlural} side by side. Nothing is merged until you choose.`,
   }
 }
 
