@@ -415,6 +415,9 @@ Use the submitter's own words. Never invent facts, figures, program names, or do
     reportOverlapPopoverLabel: "Look-alike groups",
     reportOverlapReview: "Review the {n} groups",
     reportOverlapReviewOne: "Review the group",
+    reportRiskNotAssessed: "Not assessed yet",
+    reportOverlapKept: "{n} kept separate",
+    reportOverlapCombined: "{n} combined",
     reportGroupReview: "Review this group",
     // MOCK-5: the report matches docs/design/cockpit/Portfolio-Report.dc.html.
     reportDecisionsLink: "Open the breakdown",

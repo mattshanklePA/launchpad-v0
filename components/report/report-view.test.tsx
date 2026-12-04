@@ -288,7 +288,7 @@ describe("FIX-25 overlap panel summary and popover", () => {
 
   it("no groups: the number, the sentence, and no See the control", () => {
     const d = data()
-    const none = { ...d, report: { ...d.report, summary: { ...d.report.summary, overlap: { groups: 0, ideas: 0, offices: 0, largest: undefined, list: [] } } } }
+    const none = { ...d, report: { ...d.report, summary: { ...d.report.summary, overlap: { groups: 0, ideas: 0, offices: 0, largest: undefined, list: [], open: { groups: 0, ideas: 0, offices: 0, largest: undefined, list: [], keptSeparate: 0, combined: 0 } } } } }
     const p = panel(render(<ReportView data={none} tenant={es2} />))
     expect(text(p)).toContain("No look-alike ideas found.")
     expect(text(p)).not.toContain("See the ")
@@ -336,7 +336,7 @@ describe("FIX-27 review the groups", () => {
   })
   const withGroups = (d: ReportResponse, n: number): ReportResponse => {
     const list = d.report.summary.overlap.list.slice(0, n)
-    return { ...d, report: { ...d.report, summary: { ...d.report.summary, overlap: { ...d.report.summary.overlap, groups: n, list } } } }
+    return { ...d, report: { ...d.report, summary: { ...d.report.summary, overlap: { ...d.report.summary.overlap, groups: n, list, open: { ...d.report.summary.overlap.open, groups: n, list } } } } }
   }
 
   it("three groups: the last link reads Review the 3 groups and opens the list with three Decide links to /clusters/{id}", () => {

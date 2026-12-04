@@ -95,7 +95,9 @@ export type CameFrom = { kind: "cleared"; at: string | null } | { kind: "step"; 
 /** FIX-31: where the current step came from: the step before it and when that ended, or the cleared date for the first step. */
 export function cameFrom(s: Submission): CameFrom | null {
   const track = trackOf(s)
-  if (track === null || track === "to_decide") return null
+  if (track === null) return null
+  // FIX-38: a cleared idea still To decide came from the clearing, so it reads "Cleared {date}".
+  if (track === "to_decide") return { kind: "cleared", at: getDecidedAt(s) ?? null }
   const moves = (readNextStep(s)?.history ?? []).filter((h) => h.reason !== "Suggested" && h.from !== h.to)
   const move = [...moves].reverse().find((h) => h.to === track)
   if (move && move.from && move.from !== "to_decide") return { kind: "step", track: move.from, at: move.at }
