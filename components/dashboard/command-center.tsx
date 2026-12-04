@@ -183,7 +183,7 @@ export function CommandCenter({
         decisionCenter={admin ? { count: decisionCenterCount, cleared: tenant.features.investmentBoard === true ? clearedIdeas.length : undefined, toDecide: toDecideCount } : undefined}
         scopedRows={scoped ? scopedRows : undefined}
         scopedRowsTitle={
-          scoped ? `Use cases in this ${tenant.tierLabels[scope.level === "office" ? "subUnit" : "unit"].toLowerCase()}` : undefined
+          scoped ? `${tenantCopy(tenant).useCaseNounPlural.replace(/^./, (c) => c.toUpperCase())} in this ${tenant.tierLabels[scope.level === "office" ? "subUnit" : "unit"].toLowerCase()}` : undefined
         }
         railEyebrow={railEyebrow}
         rollupLabel={`${tenant.unit.label} roll-up`}

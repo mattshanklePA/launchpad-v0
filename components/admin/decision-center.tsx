@@ -309,7 +309,7 @@ function CockpitDecisionList({
       {count === 0 ? (
         <div className="border border-[var(--ks-limestone-dark)] bg-white px-6 py-12 text-center">
           <h3 className="font-heading text-lg font-bold text-[var(--ks-ink-900)]">Nothing is waiting on a funding decision.</h3>
-          <p className="mx-auto mt-2 max-w-md text-sm text-[var(--ks-ink-700)]">Use cases arrive here once a reviewer approves them.</p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-[var(--ks-ink-700)]">{copy.useCaseNounPlural.replace(/^./, (c) => c.toUpperCase())} arrive here once a reviewer approves them.</p>
         </div>
       ) : (
         <RankedTable
