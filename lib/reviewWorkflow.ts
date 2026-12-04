@@ -19,6 +19,8 @@ export type SubmissionStatus =
   | "needs_info"
   | "approved"
   | "rejected"
+  // FIX-28 (ES2): an idea closed into a combined idea. Set only by a combine.
+  | "combined"
 
 export type SubmissionComment = {
   id: string
@@ -44,6 +46,7 @@ export const STATUS_LABEL: Record<SubmissionStatus, string> = {
   needs_info: "Needs info",
   approved: "Approved",
   rejected: "Rejected",
+  combined: "Combined",
 }
 
 /**
@@ -67,6 +70,8 @@ export function statusBadgeClasses(status: SubmissionStatus): string {
     case "needs_info":
     case "rejected":
       return STATUS_BADGE_CLASS.alert
+    case "combined":
+      return STATUS_BADGE_CLASS.neutral
     case "approved":
       return STATUS_BADGE_CLASS.healthy
     case "submitted":

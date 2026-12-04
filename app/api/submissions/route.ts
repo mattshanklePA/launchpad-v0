@@ -207,6 +207,13 @@ export async function DELETE(req: Request) {
     } catch (e) {
       console.warn("[plumbRead] clear skipped:", e instanceof Error ? e.message : e)
     }
+    // FIX-28 (ES2): Updates go too. A site with no `updates` table is not an error.
+    try {
+      const { error: updatesErr } = await supabase.from("updates").delete().neq("id", "00000000-0000-0000-0000-000000000000")
+      if (updatesErr) console.warn("[updates] clear skipped:", updatesErr.message)
+    } catch (e) {
+      console.warn("[updates] clear skipped:", e instanceof Error ? e.message : e)
+    }
     return NextResponse.json({ ok: true })
   } catch (error) {
     console.error("DELETE /api/submissions failed:", error)

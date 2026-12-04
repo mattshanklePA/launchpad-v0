@@ -25,6 +25,7 @@
 //    reported (so 100% for a single office).
 
 import type { Submission } from "@/lib/submissions"
+import { withoutCombinedMembers } from "@/lib/combine"
 import { getStatus, getBusinessUnit, getOffice, getAssigneeName, STATUS_LABEL, statusLabel, type SubmissionStatus } from "@/lib/reviewWorkflow"
 import { clearedByNextStep, boardIdeas, type ClearedByNextStep } from "@/lib/investmentBoard"
 import { computeRiskProfile, type RiskLevel } from "@/lib/riskProfile"
@@ -271,7 +272,9 @@ export function buildPortfolioReport(
 
   // Groups are found over everything, then scoped (a group needs two offices).
   const clusters = clusterDuplicates(submissions, tenant)
-  const set = officeId ? submissions.filter((s) => getBusinessUnit(s) === officeId) : submissions
+  // FIX-28: an idea combined into another is counted once, inside the combined idea (the CSV and PDF read this report).
+  const counted = withoutCombinedMembers(submissions)
+  const set = officeId ? counted.filter((s) => getBusinessUnit(s) === officeId) : counted
   const inSet = new Set(set.map((s) => s.id))
   const byId = new Map(submissions.map((s) => [s.id, s]))
 

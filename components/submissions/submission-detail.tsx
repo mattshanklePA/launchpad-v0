@@ -102,6 +102,7 @@ import { fieldsStepSettled, riskStepSettled } from "@/lib/riskQuestions"
 import { buildReviewSteps, defaultReviewStep, isOwnIdea, missingBeforeApproval, type ReviewStepKey } from "@/lib/reviewSteps"
 import { PlumbMark } from "@/components/branding/plumb-mark"
 import { SectionTitle } from "@/components/cockpit"
+import { CombinedIdeaPanels, LinkedIdeasPanel, MemberCombinedRecord } from "@/components/submissions/combined-panels"
 import { DecisionBlock, KeyFacts, RecordBandContent, type KeyFact } from "@/components/submissions/record-cockpit"
 import { cn } from "@/lib/utils"
 import { STATUS_BADGE_CLASS } from "@/lib/statusTokens"
@@ -734,6 +735,26 @@ export function SubmissionDetail({ id }: { id: string }) {
         }]),
   ]
 
+  // FIX-28 (ES2): an idea combined into another is read only: the call, the link and the idea as sent. No review.
+  const fdAny = fd as unknown as Record<string, any>
+  const reloadSub = async () => {
+    await refetchSubmissions()
+    setSub(getSubmissions().find((s) => s.id === id) || null)
+  }
+  if (cockpit && status === "combined" && fdAny.combinedInto) {
+    return (
+      <div className="flex min-w-0 flex-col gap-[18px]">
+        <Link href="/home" className="text-sm text-uspto-blue-primary hover:underline"><ArrowLeft className="w-4 h-4 inline mr-1" />Back</Link>
+        <RecordBandContent placeLabel={recordPlaceShortLabel(getBusinessUnit(sub), getOffice(sub))} status={status} title={fd.useCaseTitle || "Untitled idea"} />
+        <MemberCombinedRecord sub={sub} />
+        <div className="flex flex-col gap-2 border border-[var(--ks-limestone-dark)] bg-white p-5 text-[14px]">
+          <p className="m-0 font-semibold">{String(fd.useCaseDescription || "")}</p>
+          {[fd.coreProblem, fd.targetUserSummary, fd.trainingDataDescription, fd.userValueSummary].filter(Boolean).map((t) => <p key={String(t)} className="m-0">{String(t)}</p>)}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="flex flex-col items-stretch gap-[18px] lg:flex-row lg:items-start">
       <div className={cn(stepScreen ? "" : PRIMARY_COLUMN_CLASS, "min-w-0 flex-1 space-y-[18px]")}>
@@ -741,6 +762,9 @@ export function SubmissionDetail({ id }: { id: string }) {
 
         {cockpit && !decided ? cockpitBand : null}
         {decidedBand}
+        {/* FIX-28 (ES2): what an overlap decision adds to a record. */}
+        {cockpit && fdAny.combinedFrom ? <CombinedIdeaPanels sub={sub} onChanged={reloadSub} memberStatus={() => ""} /> : null}
+        {cockpit && fdAny.linkedIdeas ? <LinkedIdeasPanel sub={sub} /> : null}
 
         {/* IB-4: renders only where features.investmentBoard is on (ES2) and the idea is approved. */}
         <NextStepSection

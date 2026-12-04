@@ -23,3 +23,20 @@ Value to users: ${fmt(d.userValue)}
 Value to the business: ${fmt(d.businessValue)}
 `
 }
+
+/**
+ * FIX-28 (ES2): where the site says "idea" (features.cockpitLook), Plumb's overlap read asks for
+ * "idea" and never "use case". Shared with other sites only through this one gate: they get nothing.
+ */
+export const ES2_IDEA_WORDING_LINE =
+  'Call each one an "idea". Never write "use case" or "use cases": say "idea" or "ideas".'
+
+export function ideaWordingForTenant(tenant: { features?: Record<string, boolean | undefined> }): string {
+  return tenant.features?.cockpitLook ? `\n\n${ES2_IDEA_WORDING_LINE}` : ""
+}
+
+/** The same rule applied to what comes back, so one stray phrase cannot reach the screen. */
+export function applyIdeaWording(text: string, tenant: { features?: Record<string, boolean | undefined> }): string {
+  if (!tenant.features?.cockpitLook) return text
+  return text.replace(/\buse cases\b/gi, (m) => (m[0] === "U" ? "Ideas" : "ideas")).replace(/\buse case\b/gi, (m) => (m[0] === "U" ? "Idea" : "idea"))
+}

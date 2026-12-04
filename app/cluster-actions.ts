@@ -16,7 +16,7 @@ import { submissionFromRow } from "@/lib/submissionFromRow"
 import { visibleToSession } from "@/lib/serverAccess"
 import type { Submission } from "@/lib/submissions"
 import { getTenant } from "@/lib/tenant"
-import { clusterMemberSummary } from "@/lib/clusterPrompt"
+import { applyIdeaWording, clusterMemberSummary, ideaWordingForTenant } from "@/lib/clusterPrompt"
 import { clusterFallback, type ClusterAssessment } from "@/lib/clusterFallback"
 
 // Answers are kept by every member id plus a fingerprint of the content the
@@ -83,7 +83,7 @@ export async function assessCluster(memberIds: string[]): Promise<ClusterAssessm
 
 Base every claim strictly on the use cases given below. Never invent numbers, named systems, or evidence the text does not contain. Write in sentence case, with no exclamation marks. Keep every field short and concrete — no filler, no hedging.
 
-Weigh: how much of the similarity is really the same problem vs. just a similar solution approach; whether the use cases serve the same users and approval chain or different ones; and what is lost by merging (each program office's own governance record) versus what is lost by keeping them apart (a shared piece of work tracked twice).`,
+Weigh: how much of the similarity is really the same problem vs. just a similar solution approach; whether the use cases serve the same users and approval chain or different ones; and what is lost by merging (each program office's own governance record) versus what is lost by keeping them apart (a shared piece of work tracked twice).${ideaWordingForTenant(tenant)}`,
         },
         {
           role: "user",
@@ -93,9 +93,9 @@ Weigh: how much of the similarity is really the same problem vs. just a similar 
     })
     result = {
       recommendation: object.recommendation,
-      headline: object.headline.trim(),
-      reasons: object.reasons.map((r) => r.trim()),
-      tradeoff: object.tradeoff.trim(),
+      headline: applyIdeaWording(object.headline.trim(), tenant),
+      reasons: object.reasons.map((r) => applyIdeaWording(r.trim(), tenant)),
+      tradeoff: applyIdeaWording(object.tradeoff.trim(), tenant),
     }
   } catch (error) {
     console.error("assessCluster: AI Gateway error, falling back to mock:", error)

@@ -11,6 +11,7 @@
 // bureau/office. Like `visibleSubmissions`, this is a view-model convenience,
 // not a security boundary.
 
+import { withoutCombinedMembers } from "@/lib/combine"
 import type { Submission } from "@/lib/submissions"
 import {
   getStatus,
@@ -40,7 +41,9 @@ import { decidedDays, medianTimeToDecision } from "@/lib/timeToDecision"
  * viewer. Every card function below is built on top of this, so a card can
  * never count a row outside the scope.
  */
-export function scopedSubmissions(scope: DashboardScope, submissions: Submission[]): Submission[] {
+export function scopedSubmissions(scope: DashboardScope, all: Submission[]): Submission[] {
+  // FIX-28: an idea combined into another is counted once, inside the combined idea.
+  const submissions = withoutCombinedMembers(all)
   switch (scope.level) {
     case "personal": {
       const email = scope.email.toLowerCase()

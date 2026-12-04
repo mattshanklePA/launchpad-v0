@@ -27,7 +27,7 @@ import { ClusterReasons } from "@/components/clusters/cluster-reasons"
 import { ClusterHeader } from "@/components/clusters/cluster-header"
 import { PlumbClusterRecommendation } from "@/components/clusters/plumb-cluster-recommendation"
 import { ClusterSignals } from "@/components/clusters/cluster-signals"
-import { ClusterMembers } from "@/components/clusters/cluster-members"
+import { ClusterMembers, furthestAlongMemberId } from "@/components/clusters/cluster-members"
 import { ClusterProfiles } from "@/components/clusters/cluster-profiles"
 import { ClusterDecision } from "@/components/clusters/cluster-decision"
 
@@ -72,7 +72,8 @@ function ClusterPageInner({ id }: { id: string }) {
   const byId = new Map(submissions.map((s) => [s.id, s]))
   const members = cluster.memberIds.map((memberId) => byId.get(memberId)).filter((s): s is Submission => !!s)
   const decision = members.map(getRationalization).find((r) => r?.clusterId === cluster.id)
-  const currentLeadId = decision?.leadSubmissionId || selectedLeadId || cluster.memberIds[0]
+  // FIX-28 (ES2): the idea furthest along is the suggested lead until someone picks another.
+  const currentLeadId = decision?.leadSubmissionId || selectedLeadId || (getTenant().features.cockpitLook ? furthestAlongMemberId(members) : null) || cluster.memberIds[0]
 
   // The cluster id is a code (the smallest member id); a reader gets the group's one name instead (FIX-19).
   const groupName = members.length > 0 ? overlapGroupName(members, cluster.id) : ""
@@ -110,6 +111,7 @@ function ClusterPageInner({ id }: { id: string }) {
       <ClusterDecision cluster={cluster} members={members} decision={decision} leadId={currentLeadId} onDecided={reload}
         // FIX-27 (ES2): the next group is one click away from the list.
         onRecorded={() => router.push("/clusters")}
+        onSelectLead={setSelectedLeadId}
         cockpit
       />
     )
@@ -133,6 +135,7 @@ function ClusterPageInner({ id }: { id: string }) {
               members={members}
               currentLeadId={currentLeadId}
               decided={!!decision}
+              decisionKind={decision?.decision}
               onSelectLead={setSelectedLeadId}
               cockpit
             />

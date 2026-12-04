@@ -218,6 +218,14 @@ export function authorizeWrite(args: {
   if (prev.nextStep !== undefined) incoming.nextStep = prev.nextStep
   else delete incoming.nextStep
 
+  // FIX-28 (ES2): an idea combined into another is read only. A combine, or its undo, writes
+  // through /api/combine, not here; nobody changes it from this path (no reviewer acts on it).
+  if (existing && prev.combinedInto !== undefined && String(prev.reviewStatus) === "combined") {
+    for (const k of new Set([...Object.keys(prev), ...Object.keys(incoming)])) {
+      if (!same(incoming[k], prev[k])) return { ok: false, status: 409, error: "This idea was combined into another and is read only" }
+    }
+  }
+
   // Decided records are locked (#271): only comments, plus the two decisions
   // that come after sign-off (rationalization, department approval), may
   // change (FIX-1; see lockedWritableKeys). The one way
