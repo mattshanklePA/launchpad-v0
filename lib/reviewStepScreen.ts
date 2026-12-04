@@ -62,6 +62,19 @@ export function needsAttentionLine(profile: RmfProfile, state: RmfRiskLevel, lab
   return `${label} ${first}${flags.length > 1 ? ` (and ${flags.length - 1} more)` : ""}`
 }
 
+/** The anchor the "See what is missing" link opens: the list of missing risk steps on step 2. */
+export const RISK_MISSING_ANCHOR = "risk-missing"
+
+/**
+ * FIX-36 (ES2): every missing risk step by name, one per entry, instead of "(and N more)".
+ * Null when the state is not "needs attention" or there is one step or none (the one-line form says it).
+ */
+export function missingRiskSteps(profile: RmfProfile, state: RmfRiskLevel): string[] | null {
+  if (state !== "attention") return null
+  const flags = profile.flags.map((f) => f.trim()).filter(Boolean)
+  return flags.length > 1 ? flags : null
+}
+
 export type StepAdvice = { suggests: string | null; reasons: string[]; notSure: string | null }
 
 export type StepAdviceInput = {

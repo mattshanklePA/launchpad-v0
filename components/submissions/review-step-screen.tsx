@@ -13,6 +13,7 @@ import { AlertTriangle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { withMissingLink } from "@/components/submissions/missing-link"
 import { PlumbMark } from "@/components/branding/plumb-mark"
 import { PlumbClusterRecommendation } from "@/components/clusters/plumb-cluster-recommendation"
 import { ClusterMembers } from "@/components/clusters/cluster-members"
@@ -30,6 +31,8 @@ import {
   highImpactChoices,
   HIGH_IMPACT_LABELS,
   needsAttentionLine,
+  missingRiskSteps,
+  RISK_MISSING_ANCHOR,
   rmfChoices,
   savedAnswerOrNull,
   stepAdvice,
@@ -123,7 +126,7 @@ function AdviceBox({
           {advice.reasons.length > 0 ? (
             <ul className="m-0 list-disc space-y-1 pl-5 text-[14px] leading-[1.6] text-[var(--ks-ink-900)]">
               {advice.reasons.map((r, i) => (
-                <li key={i}>{r}</li>
+                <li key={i}>{withMissingLink(r)}</li>
               ))}
             </ul>
           ) : null}
@@ -414,6 +417,8 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
   const riskAnswersToSave = buildRiskAnswersPatch(riskSelected, props.fd)
   const attentionLine = current.key === "rmf" && resolvedRmf ? needsAttentionLine(resolvedRmf.profile, resolvedRmf.effectiveOverall, copy.stepNeedsAttention) : null
 
+  const missingList = current.key === "rmf" && resolvedRmf ? missingRiskSteps(resolvedRmf.profile, resolvedRmf.effectiveOverall) : null
+
   let body: ReactNode = null
   if (current.key === "high_impact") {
     body = (
@@ -620,10 +625,20 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
             </p>
           ) : null}
           {attentionLine ? (
-            <div data-review="needs-attention" className="flex items-start gap-2.5 border border-[var(--ks-limestone-dark)] bg-[var(--ks-limestone)] px-3 py-2.5">
+            <div id={RISK_MISSING_ANCHOR} data-review="needs-attention" className="flex items-start gap-2.5 border border-[var(--ks-limestone-dark)] bg-[var(--ks-limestone)] px-3 py-2.5">
               <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="mt-1 shrink-0">
                 <path d="M5 0.5l4.5 4.5-4.5 4.5-4.5-4.5z" fill="var(--ks-amber)" />
               </svg>
+              {missingList ? (
+                <div className="text-[14px] leading-[1.45] text-[var(--ks-ink-900)]">
+                  <p className="m-0"><strong>{copy.stepNeedsAttention}</strong></p>
+                  <ul data-review="missing-steps" className="m-0 mt-1 list-disc space-y-0.5 pl-5">
+                    {missingList.map((m, i) => (
+                      <li key={i}>{m}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
               <p className="m-0 text-[14px] leading-[1.45] text-[var(--ks-ink-900)]">
                 {attentionLine.startsWith(copy.stepNeedsAttention) ? (
                   <>
@@ -634,6 +649,7 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
                   attentionLine
                 )}
               </p>
+              )}
             </div>
           ) : null}
         </section>

@@ -81,3 +81,14 @@ describe("stepAdvice", () => {
     expect(a.reasons).toEqual(["a", "b", "c"])
   })
 })
+
+describe("missingRiskSteps (FIX-36, ES2)", () => {
+  it("names every missing step, not the first and a count", async () => {
+    const { missingRiskSteps } = await import("@/lib/reviewStepScreen")
+    const flags = ["Map: A not yet answered.", "Govern: B", "Measure: C", "Manage: D"]
+    expect(missingRiskSteps(profile({ flags }), "attention")).toEqual(flags)
+    expect(missingRiskSteps(profile({ flags }), "on_track")).toBeNull()
+    expect(missingRiskSteps(profile({ flags: ["Map: A"] }), "attention")).toBeNull()
+    expect(missingRiskSteps(profile({ flags: [] }), "attention")).toBeNull()
+  })
+})

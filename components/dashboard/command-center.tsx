@@ -20,6 +20,7 @@
 // source of truth.
 
 import { KeystoneMark } from "@/components/cockpit/keystone-mark"
+import { es2ScopeLine } from "@/lib/dashboard/scopeLine"
 import Image from "next/image"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
@@ -359,9 +360,7 @@ function ScopedBanner({
             {code ? `${code} · ${name}` : name}
           </Heading>
           <p className="text-[13.5px] text-[var(--ks-ink-700)]">
-            {enterpriseKnown
-              ? `${parentLabel} · ${here} of the enterprise's ${enterpriseTotal} use cases live here`
-              : `${parentLabel} · ${here} use ${here === 1 ? "case lives" : "cases live"} here`}
+            {es2ScopeLine(parentLabel, here, enterpriseTotal, enterpriseKnown)}
           </p>
         </div>
         {back && (

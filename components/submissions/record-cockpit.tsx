@@ -6,6 +6,7 @@
 
 import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
+import { withMissingLink } from "@/components/submissions/missing-link"
 import { SectionTitle, SquareTag, useCockpitBand, type SquareTagTone } from "@/components/cockpit"
 import { statusLabel as statusWord, type SubmissionStatus } from "@/lib/reviewWorkflow"
 import type { KeystoneStatus } from "@/lib/statusTokens"
@@ -68,7 +69,7 @@ export function KeyFacts({ facts }: { facts: KeyFact[] }) {
           <dt className="mb-1 font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--ks-ink-700)]">{f.label}</dt>
           <dd className="m-0 flex flex-wrap items-center gap-2 text-sm leading-[1.45] text-[var(--ks-ink-900)]">
             {f.tag ? <SquareTag tone={f.tone}>{f.value}</SquareTag> : f.value}
-            {f.reason ? <span>{f.reason}</span> : null}
+            {f.reason ? <span>{withMissingLink(f.reason)}</span> : null}
           </dd>
         </div>
       ))}
