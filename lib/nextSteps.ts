@@ -12,7 +12,8 @@ import { optionLabel, humanizeOptionValue } from "@/lib/optionLabel"
 import type { Submission } from "@/lib/submissions"
 import { getStatus } from "@/lib/reviewWorkflow"
 import { getDecidedAt, displayDayNumber } from "@/lib/timeToDecision"
-import { DISPLAY_TIME_ZONE } from "@/lib/dateFormat"
+import { DISPLAY_TIME_ZONE, formatKeystoneDate } from "@/lib/dateFormat"
+import type { TenantCopy } from "@/lib/tenant/types"
 
 export type TrackId =
   | "to_decide" | "use_what_we_have" | "market_research" | "vendor_demos" | "build_in_house"
@@ -135,17 +136,32 @@ export type NextStepHistoryEntry = {
   reason: string
   note?: string
   /** FIX-20: set only by "Update a step", which does not move the idea: steps done, and the new milestone when it changed. */
-  update?: { done: number; total: number; milestone?: string }
+  update?: {
+    done: number; total: number; milestone?: string
+    /** FIX-31: the milestone's due date (YYYY-MM-DD), and the labels of the steps ticked in this change. Older entries have neither. */
+    milestoneDue?: string; stepsDone?: string[]
+  }
 }
 
-/** FIX-20: the line for an "Update a step" entry, or null for an entry that is a move. */
+/**
+ * FIX-20, FIX-31: the line for a change that did not move the idea, or null for a move. It says what changed
+ * ("Step done: ...", "Milestone set: ...") and never "X to X". Older entries that recorded only counts keep
+ * the progress line; an entry with nothing recorded says the step was confirmed.
+ */
 export function historyLine(
   e: NextStepHistoryEntry,
-  copy: { nsHistoryUpdated: string; nsHistoryMilestoneSet: string },
+  copy: Pick<TenantCopy, "nsHistoryUpdated" | "nsHistoryMilestoneSet" | "nsHistoryStepDone" | "nsHistoryMilestoneDated" | "nsHistoryConfirmed">,
 ): string | null {
-  if (!e.update) return null
+  const track = getTrack(e.to).label
+  if (!e.update) return e.from === e.to ? copy.nsHistoryConfirmed.replace("{track}", track) : null
+  const parts: string[] = []
+  if (e.update.stepsDone?.length) parts.push(copy.nsHistoryStepDone.replace("{step}", e.update.stepsDone.join(", ")))
+  if (e.update.milestone && e.update.milestoneDue) {
+    parts.push(copy.nsHistoryMilestoneDated.replace("{milestone}", e.update.milestone).replace("{date}", formatKeystoneDate(`${e.update.milestoneDue}T12:00:00.000Z`).replace(/ \d{4}$/, "")))
+  }
+  if (parts.length) return parts.join("; ")
   const line = copy.nsHistoryUpdated
-    .replace("{track}", getTrack(e.to).label)
+    .replace("{track}", track)
     .replace("{done}", String(e.update.done))
     .replace("{total}", String(e.update.total))
   return e.update.milestone ? `${line}, ${copy.nsHistoryMilestoneSet.replace("{milestone}", e.update.milestone)}` : line
@@ -310,6 +326,20 @@ function readMilestone(v: unknown): { text: string; due: string } | null | "bad"
   return { text: str(o.text), due: o.due as string }
 }
 
+/** FIX-31: what an update changed: steps done now, the steps newly ticked (by label), and the milestone when it changed. */
+function changeDetail(track: TrackId, before: NextStep, after: NextStep): NonNullable<NextStepHistoryEntry["update"]> {
+  const steps = getTrack(track).steps
+  const ticked = steps.filter((st) => after.stepsDone.includes(st.key) && !(before.stepsDone ?? []).includes(st.key)).map((st) => st.label)
+  const m = after.milestone
+  const milestoneChanged = !!m && (m.text !== before.milestone?.text || m.due !== before.milestone?.due)
+  return {
+    done: steps.filter((st) => after.stepsDone.includes(st.key)).length,
+    total: steps.length,
+    ...(milestoneChanged && m ? { milestone: m.text, milestoneDue: m.due } : {}),
+    ...(ticked.length ? { stepsDone: ticked } : {}),
+  }
+}
+
 /** Validate a change and return the new next step. Pure: `prev` is not modified. Who may ask is decided in lib/serverAccess.ts. */
 export function applyNextStepChange(prev: NextStep | null, change: NextStepChange, actor: Person, now: string): ChangeResult {
   const c = change as Record<string, any>
@@ -339,7 +369,11 @@ export function applyNextStepChange(prev: NextStep | null, change: NextStepChang
       blocked: changed ? null : base.blocked,
       decidedBy: actor, decidedAt: now, updatedAt: now, suggested: null,
     }
-    next.history.push({ at: now, by: actor, from: prev?.track ?? null, to: c.track, reason })
+    next.history.push({
+      at: now, by: actor, from: prev?.track ?? null, to: c.track, reason,
+      // FIX-31: saving the same step again is not a move; record what changed instead.
+      ...(changed || !prev ? {} : { update: changeDetail(c.track, base, next) }),
+    })
     return { ok: true, nextStep: next }
   }
 
@@ -362,13 +396,7 @@ export function applyNextStepChange(prev: NextStep | null, change: NextStepChang
       else next.blocked = { reason: str(c.blocked.reason), at: now }
     }
     const note = str(c.note)
-    const steps = getTrack(track).steps
-    const milestoneChanged = c.milestone !== undefined && !!next.milestone && (next.milestone.text !== base.milestone?.text || next.milestone.due !== base.milestone?.due)
-    const update = {
-      done: steps.filter((st) => next.stepsDone.includes(st.key)).length,
-      total: steps.length,
-      ...(milestoneChanged && next.milestone ? { milestone: next.milestone.text } : {}),
-    }
+    const update = changeDetail(track, base, next)
     next.history.push({ at: now, by: actor, from: track, to: track, reason: "", update, ...(note ? { note } : {}) })
     return { ok: true, nextStep: next }
   }

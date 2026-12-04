@@ -32,14 +32,14 @@ describe("FIX-20 #5: Update a step is not logged as a move", () => {
     if (!r.ok) return
     const e = r.nextStep.history.at(-1)!
     const copy = tenantCopy(es2)
-    expect(historyLine(e, copy)).toBe(`Build in-house: 2 of ${stepKeys.length} steps done`)
+    expect(historyLine(e, copy)).toBe(`Step done: ${getTrack("build_in_house").steps.slice(0, 2).map((x) => x.label).join(", ")}`)
   })
 
   it("adds the milestone when it changed", () => {
     const r = applyNextStepChange(start, { type: "update", milestone: { text: "Demo", due: "2026-12-30" } }, P, NOW)
     if (!r.ok) throw new Error("refused")
     const line = historyLine(r.nextStep.history.at(-1)!, tenantCopy(es2))
-    expect(line).toMatch(/^Build in-house: 0 of \d+ steps done, milestone set to Demo$/)
+    expect(line).toBe("Milestone set: Demo, 30 Dec")
   })
 
   it("leaves a real move as a move", () => {

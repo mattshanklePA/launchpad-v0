@@ -264,3 +264,24 @@ describe("MOCK-3 decided record (Decided-Record mock)", () => {
     expect(el.querySelector('[data-cockpit]')).toBeNull()
   })
 })
+
+describe("FIX-31 cleared record order (ES2)", () => {
+  const cleared = () => submission({
+    id: "s1", status: "approved",
+    bureauSignoff: { bureau: "atr", decision: "approved", signedOffByName: "Avery Lang", signedOffByEmail: "avery@doc.gov", signedOffAt: "2026-08-18T15:00:00.000Z" },
+    nextStep: {
+      track: "build_in_house", owner: null, milestone: null, revisitOn: null, reason: "", stepsDone: [], blocked: null,
+      decidedBy: { name: "Avery Lang", email: "avery@doc.gov" }, decidedAt: "2026-08-19T15:00:00.000Z", updatedAt: "2026-08-19T15:00:00.000Z", suggested: null,
+      history: [{ at: "2026-08-19T15:00:00.000Z", from: null, to: "build_in_house", by: { name: "Avery Lang", email: "avery@doc.gov" }, reason: "" }],
+    },
+  } as unknown as Partial<FormData> & { id: string })
+
+  it("the next step panel comes before the decision panel", async () => {
+    const el = await open("es2", cleared())
+    const next = el.querySelector('[data-testid="next-step-panel"]')!
+    const decision = el.querySelector('[data-cockpit="decision-block"]')!
+    expect(next).not.toBeNull()
+    expect(decision).not.toBeNull()
+    expect(next.compareDocumentPosition(decision) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})

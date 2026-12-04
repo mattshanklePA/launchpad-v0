@@ -37,6 +37,8 @@ export function timelineOf(s: Submission): TimelineEntry[] {
   // The group's next stage only: Pilot after a Get track, Fielded after Pilot. Never a sibling in the same group.
   const next = NEXT_STAGE[track]
   if (next && !visited.includes(next)) out.push({ key: next, state: "next" })
+  // FIX-31: the line always runs on to Fielded, marked as the leader's call until it is reached.
+  if (next === "pilot" && !visited.includes("fielded")) out.push({ key: "fielded", state: "next" })
   return out
 }
 
@@ -86,4 +88,16 @@ export function clearedLine(a: {
   const reviewer = a.role === "reviewer" || a.role === "admin"
   const show = a.investmentBoard === true && a.approved && a.track === "to_decide" && reviewer
   return { show, link: show }
+}
+
+export type CameFrom = { kind: "cleared"; at: string | null } | { kind: "step"; track: TrackId; at: string }
+
+/** FIX-31: where the current step came from: the step before it and when that ended, or the cleared date for the first step. */
+export function cameFrom(s: Submission): CameFrom | null {
+  const track = trackOf(s)
+  if (track === null || track === "to_decide") return null
+  const moves = (readNextStep(s)?.history ?? []).filter((h) => h.reason !== "Suggested" && h.from !== h.to)
+  const move = [...moves].reverse().find((h) => h.to === track)
+  if (move && move.from && move.from !== "to_decide") return { kind: "step", track: move.from, at: move.at }
+  return { kind: "cleared", at: getDecidedAt(s) ?? null }
 }

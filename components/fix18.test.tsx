@@ -72,10 +72,10 @@ describe("FIX-18 board width", () => {
 })
 
 describe("FIX-18 record", () => {
-  it("path line: Build in-house shows Pilot next and never Buy", () => {
+  it("path line: Build in-house shows Pilot and Fielded next and never Buy", () => {
     const el = mount(idea())
     const items = Array.from(el.querySelectorAll('[data-ns="step-strip"] li')).map((l) => l.firstElementChild!.textContent!)
-    expect(items).toEqual(["Submitted", "Cleared", "Build in-house", "Pilot"])
+    expect(items).toEqual(["Submitted", "Cleared", "Build in-house", "Pilot", "Fielded"])
   })
   it("history: an entry with no from prints To decide", () => {
     const el = mount(idea())

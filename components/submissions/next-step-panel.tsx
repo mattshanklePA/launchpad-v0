@@ -18,7 +18,7 @@ import {
   NEXT_STEP_TRACKS, getTrack, historyLine, ownerOptionLabel, sortOwners, helpFor, health, readNextStep, stepProgress, trackOf,
   type Health, type NextStep, type NextStepChange, type Person, type TrackId,
 } from "@/lib/nextSteps"
-import { canChoose, canSuggest, clearedLine, canUpdate, dayInStep, timelineOf, timelineStamps, type TimelineEntry } from "@/lib/nextStepView"
+import { canChoose, canSuggest, clearedLine, canUpdate, cameFrom, dayInStep, timelineOf, timelineStamps, type TimelineEntry } from "@/lib/nextStepView"
 import { formatKeystoneDate } from "@/lib/dateFormat"
 import type { Submission } from "@/lib/submissions"
 import { getBusinessUnit } from "@/lib/reviewWorkflow"
@@ -61,6 +61,8 @@ const LABEL = "m-0 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(-
 const shortDay = (iso: string) => formatKeystoneDate(iso).replace(/ \d{4}$/, "")
 const fill = (s: string, vars: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "")
 
+const fdText = (s: Submission, k: string) => String((s.formData as unknown as Record<string, unknown>)[k] ?? "").trim()
+
 export function NextStepSection(props: Props) {
   const tenant = props.tenant ?? getTenant()
   if (tenant.features.investmentBoard !== true) return null
@@ -98,6 +100,19 @@ function Section({ submission, viewer, tenant = getTenant(), people = [], now, f
     return st.to && e.key !== "submitted" && e.key !== "cleared" ? fill(copy.nsWhenRange, { from: shortDay(st.from), to: shortDay(st.to) }) : shortDay(st.from)
   }
   const labelFor = (k: string) => (k === "submitted" ? copy.nsTimelineSubmitted : k === "cleared" ? copy.nsTimelineCleared : getTrack(k as TrackId).label)
+
+  const cf = cameFrom(sub)
+  const measure = [fdText(sub, "metricsSummary"), fdText(sub, "successMetrics")].find(Boolean) ?? ""
+  const boxes = [
+    { title: copy.nsMeasuresTitle, body: measure || copy.nsMeasuresNone },
+    { title: fill(copy.nsWhyTitle, { step: getTrack(track).label }), body: ns?.reason?.trim() || copy.nsWhyNone },
+    {
+      title: copy.nsCameFromTitle,
+      body: !cf ? copy.nsCameFromNone
+        : cf.kind === "step" ? fill(copy.nsCameFromStep, { step: getTrack(cf.track).label, date: shortDay(cf.at) })
+        : cf.at ? fill(copy.nsCameFromCleared, { date: shortDay(cf.at) }) : copy.nsCameFromNone,
+    },
+  ]
 
   const onSaved = (n: NextStep, msg: string) => { setSaved(n); setMessage(msg); setMode(null) }
 
@@ -155,6 +170,13 @@ function Section({ submission, viewer, tenant = getTenant(), people = [], now, f
           </li>
         ))}
       </ol>
+      <div data-ns="boxes" className="mt-1 grid grid-cols-1 gap-3 md:grid-cols-3">
+        {boxes.map((b) => (
+          <div key={b.title} data-ns="box" className="rounded-[5px] bg-[var(--ks-limestone)] px-3 py-2.5 text-[13px]">
+            <strong>{b.title}</strong><br />{b.body}
+          </div>
+        ))}
+      </div>
       {message && <p role="status" className="m-0 text-sm font-semibold text-emerald-800">{message}</p>}
 
       {(mode === "choose" || mode === "suggest") && (
