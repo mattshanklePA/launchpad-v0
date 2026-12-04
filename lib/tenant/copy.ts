@@ -597,6 +597,7 @@ export const DEFAULT_COPY: TenantCopy = {
   ibStatusAttentionNone: "Nothing needs your attention.",
   ibStatusByOffice: "By office",
   ibStatusDownload: "Download CSV",
+  ibStatusDownloadPdf: "Download PDF",
   ibStatusOpenBoard: "Open the board for {track}",
   // IB-6: read only where `features.investmentBoard` is on (ES2).
   homeNextStepOne: "{n} cleared idea needs a next step",
