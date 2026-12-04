@@ -4,7 +4,7 @@
 // from /api/report (already limited to what the signed-in person may see), puts
 // the picker and buttons in the cockpit band, and shows the loading, empty
 // office and could-not-load states from docs/design/11c Portfolio Report States.
-// The "Since 1 Sep / Last 90 days" switch is left out: the period cannot change.
+// MOCK-5 (ES2): the "Since 1 Sep / Last 90 days" switch sits beside the office picker.
 
 import { Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
@@ -25,9 +25,31 @@ import { clearNotes, getBriefing, getNote } from "@/lib/portfolioReportSession"
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ks-active-blue)]"
 const BTN = `min-h-[44px] border px-[18px] text-[15px] font-semibold ${FOCUS}`
 
+type ReportPeriod = "since" | "last90"
+
+/** "?office=hrfm&period=last90". The default period is not written, so today's addresses stay as they are. */
+function reportQuery(office: string, period: ReportPeriod): string {
+  const parts = [office ? `office=${encodeURIComponent(office)}` : "", period === "last90" ? "period=last90" : ""].filter(Boolean)
+  return parts.length ? `?${parts.join("&")}` : ""
+}
+
 type State = { kind: "loading" } | { kind: "error" } | { kind: "ready"; data: ReportResponse }
 
-function Controls({ data, ready, office, onOffice }: { data: ReportResponse | null; ready: boolean; office: string; onOffice: (id: string) => void }) {
+function Controls({
+  data,
+  ready,
+  office,
+  period,
+  onOffice,
+  onPeriod,
+}: {
+  data: ReportResponse | null
+  ready: boolean
+  office: string
+  period: ReportPeriod
+  onOffice: (id: string) => void
+  onPeriod: (p: ReportPeriod) => void
+}) {
   const copy = tenantCopy(getTenant())
   const [copied, setCopied] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -82,6 +104,26 @@ function Controls({ data, ready, office, onOffice }: { data: ReportResponse | nu
           </select>
         </label>
       ) : null}
+      {copy.reportPeriodSince ? (
+        <div role="group" aria-label={copy.reportPeriodLabel} className="flex border border-white/30">
+          {(
+            [
+              ["since", copy.reportPeriodSince],
+              ["last90", copy.reportPeriodLast90],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={period === key}
+              onClick={() => onPeriod(key)}
+              className={`px-3.5 py-1.5 text-[13px] ${FOCUS} ${period === key ? "bg-[var(--ks-chalk)] font-semibold text-[var(--ks-basalt)]" : "font-medium text-[var(--ks-chalk)]"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <button
         type="button"
         disabled={!ready}
@@ -120,6 +162,7 @@ function ReportBody() {
   const pathname = usePathname()
   const params = useSearchParams()
   const office = params?.get("office") ?? ""
+  const period: ReportPeriod = params?.get("period") === "last90" ? "last90" : "since"
   const [state, setState] = useState<State>({ kind: "loading" })
   const [last, setLast] = useState<ReportResponse | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -138,7 +181,7 @@ function ReportBody() {
   useEffect(() => {
     let live = true
     setState({ kind: "loading" })
-    const qs = office ? `?office=${encodeURIComponent(office)}` : ""
+    const qs = reportQuery(office, period)
     fetch(`/api/report${qs}`, { cache: "no-store" })
       .then(async (res) => {
         if (!res.ok) throw new Error(String(res.status))
@@ -153,14 +196,13 @@ function ReportBody() {
     return () => {
       live = false
     }
-  }, [office, attempt])
+  }, [office, period, attempt])
 
-  const onOffice = useCallback(
-    (id: string) => router.push(id ? `${pathname}?office=${encodeURIComponent(id)}` : (pathname ?? "/report")),
-    [router, pathname],
-  )
+  const here = pathname ?? "/report"
+  const onOffice = useCallback((id: string) => router.push(`${here}${reportQuery(id, period)}`), [router, here, period])
+  const onPeriod = useCallback((p: ReportPeriod) => router.push(`${here}${reportQuery(office, p)}`), [router, here, office])
 
-  const controls = <Controls data={last} ready={state.kind === "ready"} office={office} onOffice={onOffice} />
+  const controls = <Controls data={last} ready={state.kind === "ready"} office={office} period={period} onOffice={onOffice} onPeriod={onPeriod} />
   const placed: ReactNode = band?.rightSlot ? (
     createPortal(controls, band.rightSlot)
   ) : (

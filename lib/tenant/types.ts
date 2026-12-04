@@ -206,6 +206,34 @@ export type TenantCopy = {
   reportOverlapReview: string           // "Review the {n} groups"
   reportOverlapReviewOne: string        // "Review the group"
   reportGroupReview: string             // "Review this group"
+  // MOCK-5 (ES2): the report matches its mock. Read only where `features.cockpitLook` is on; empty elsewhere.
+  reportDecisionsGoalCaption: string    // "Median {days} to decide (solid) · goal {goal} (hollow)"
+  reportPeriodLabel: string             // "Period"
+  reportPeriodSince: string             // "Since 1 Sep"
+  reportPeriodLast90: string            // "Last 90 days"
+  reportGroupFocus: string              // "Focus"
+  reportGroupFocusLabel: string         // "Focus on {office}"
+  reportGroupMedian: string             // "median {days}"
+  reportGroupNoDecisions: string        // "no decisions yet"
+  reportRankLabel: string               // "Rank {n}"
+  reportRankHeading: string             // "Rank"
+  reportIdeaSubmitted: string           // "submitted {date}"
+  reportIdeaInOverlap: string           // "in an overlap group"
+  reportIdeaOpen: string                // "Show details for {title}"
+  reportIdeaClose: string               // "Hide details for {title}"
+  reportExpandAll: string               // "Expand all"
+  reportCollapseAll: string             // "Collapse all"
+  reportDetailWhat: string              // "What it does"
+  reportDetailWho: string               // "Who uses it"
+  reportDetailRisk: string              // "Why {risk} risk"
+  reportDetailRiskNone: string          // "Risk"
+  reportDetailMeasure: string           // "How success is measured"
+  reportDetailMeasureNone: string       // "Not set yet."
+  reportDetailNone: string              // "Not written yet."
+  reportDetailReviewer: string          // "Reviewer"
+  reportDetailNext: string              // "Next step"
+  reportDetailNextLink: string          // "Open the full record"
+  reportDataCheckMissing: string        // "Ideas missing a measure: {titles}."
   // FIX-27: the group screen's ideas-table heading and the end of its intro line.
   clusterColIdea: string                // "Use case" by default
   clusterIntroFlagged: string           // "were flagged as the same effort by the duplicate detector" by default
@@ -668,6 +696,8 @@ export type HeroPreviewItem = { label: string; status: "needs_work" | "ready" | 
 
 export type TenantConfig = {
   id: string
+  /** MOCK-5: days to decide the portfolio report draws as the goal. Read only where `features.cockpitLook` is on. Missing means no goal dot. */
+  decisionGoalDays?: number
   shortName: string          // "USPTO" | "DoW"
   // Full organization name used in wizard prose (e.g. "Align with {orgName}
   // Goals"). Bare — no leading article. Callers add "the" inline where the
