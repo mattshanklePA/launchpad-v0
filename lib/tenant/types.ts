@@ -200,6 +200,13 @@ export type TenantCopy = {
   reportOverlapSeeGroupsOne: string     // "See the group"
   reportOverlapGroupIdeas: string       // "{n} ideas"
   reportOverlapPopoverLabel: string     // "Look-alike groups"
+  // FIX-27 (ES2): empty elsewhere, and empty keeps "See the overlapping ideas" and the office-grouped table.
+  reportOverlapReview: string           // "Review the {n} groups"
+  reportOverlapReviewOne: string        // "Review the group"
+  reportGroupReview: string             // "Review this group"
+  // FIX-27: the group screen's ideas-table heading and the end of its intro line.
+  clusterColIdea: string                // "Use case" by default
+  clusterIntroFlagged: string           // "were flagged as the same effort by the duplicate detector" by default
   reportDataCheckLabel: string
   reportDataCheckComplete: string
   reportDataCheckNoMeasure: string

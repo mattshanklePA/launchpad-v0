@@ -236,7 +236,7 @@ function MembersTable({
         { label: "Scope", value: scopeLine(m) },
       ]}
       rankHeader={copy.listColNo}
-      nameHeader={copy.listColIdea}
+      nameHeader={copy.clusterColIdea}
       expandAllLabel={copy.homeExpandAll}
       collapseAllLabel={copy.homeCollapseAll}
     />

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest"
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { act } from "react"
 import { render } from "@/components/cockpit/test-utils"
 import { ReportView } from "./report-view"
@@ -251,7 +251,7 @@ describe("FIX-25 overlap panel summary and popover", () => {
     expect(text(p)).not.toContain(third)
     expect(text(p)).toContain("Largest: Vendor Past-Performance Risk Scoring, 3 offices.")
     expect(text(p)).toContain("See the 3 groups")
-    expect(text(p)).toContain("See the overlapping ideas")
+    expect(text(p)).toContain("Review the 3 groups") // FIX-27: replaces "See the overlapping ideas" on ES2
   })
 
   it("focus then click opens a popover with every group, largest first, each with Decide and short office codes", () => {
@@ -315,6 +315,79 @@ describe("FIX-25 overlap panel summary and popover", () => {
       expect(text(p)).toContain("Largest: Vendor Past-Performance Risk Scoring, in ")
       expect(text(p)).not.toContain("See the 3 groups")
       expect(c.querySelector('[data-report="overlap-print"]')).toBeNull()
+    }
+  })
+})
+
+// FIX-27: every overlap link opens the look-alike groups, and each group opens its review screen (ES2).
+describe("FIX-27 review the groups", () => {
+  const panel = (c: HTMLElement) => [...c.querySelectorAll('[data-cockpit="measure-panel"]')][2]
+  const lastLink = (c: HTMLElement, label: string) =>
+    [...panel(c).querySelectorAll("a, button")].find((e) => text(e) === label) as HTMLElement | undefined
+  const dialog = () => document.body.querySelector('[role="dialog"]') as HTMLElement | null
+  let prev: string | undefined
+  beforeEach(() => {
+    prev = process.env.NEXT_PUBLIC_TENANT
+    process.env.NEXT_PUBLIC_TENANT = "es2"
+  })
+  afterEach(() => {
+    if (prev === undefined) delete process.env.NEXT_PUBLIC_TENANT
+    else process.env.NEXT_PUBLIC_TENANT = prev
+  })
+  const withGroups = (d: ReportResponse, n: number): ReportResponse => {
+    const list = d.report.summary.overlap.list.slice(0, n)
+    return { ...d, report: { ...d.report, summary: { ...d.report.summary, overlap: { ...d.report.summary.overlap, groups: n, list } } } }
+  }
+
+  it("three groups: the last link reads Review the 3 groups and opens the list with three Decide links to /clusters/{id}", () => {
+    const d = data()
+    const c = render(<ReportView data={d} tenant={es2} />)
+    expect(text(panel(c))).not.toContain("See the overlapping ideas")
+    const link = lastLink(c, "Review the 3 groups")!
+    expect(link).toBeDefined()
+    click(link)
+    const dlg = dialog()!
+    expect(text(dlg)).toContain("3 overlap groups")
+    const decide = [...dlg.querySelectorAll("a")].filter((a) => text(a) === "Decide")
+    expect(decide.map((a) => a.getAttribute("href"))).toEqual(d.report.summary.overlap.list.map((g) => `/clusters/${g.id}`))
+  })
+
+  it("one group only: the link goes straight to that group's page", () => {
+    const d = withGroups(data(), 1)
+    const c = render(<ReportView data={d} tenant={es2} />)
+    const link = lastLink(c, "Review the group")!
+    expect(link.tagName).toBe("A")
+    expect(link.getAttribute("href")).toBe(`/clusters/${d.report.summary.overlap.list[0].id}`)
+  })
+
+  it("overlap-filtered table: a heading per group with Review this group, each idea under its own group", () => {
+    const d = data()
+    const c = render(<ReportView data={d} tenant={es2} />)
+    click([...c.querySelectorAll("input[type=checkbox]")].find((i) => text(i.parentElement!).includes("Overlapping only"))!)
+    for (const g of d.report.summary.overlap.list) {
+      const body = c.querySelector(`[data-overlap-group="${g.id}"]`)!
+      expect(body).not.toBeNull()
+      expect(text(body.querySelector("[data-group-name]")!)).toBe(g.title)
+      const review = [...body.querySelectorAll("a")].find((a) => text(a) === "Review this group")!
+      expect(review.getAttribute("href")).toBe(`/clusters/${g.id}`)
+      const shown = [...body.querySelectorAll("[data-report-idea]")].map((r) => r.getAttribute("data-report-idea")).sort()
+      expect(shown).toEqual(g.memberIds.filter((id) => d.report.ideas.some((i) => i.id === id)).sort())
+    }
+    // No overlapping idea appears outside a group.
+    expect(c.querySelectorAll("[data-report-idea]").length).toBe(c.querySelectorAll("[data-overlap-group] [data-report-idea]").length)
+  })
+
+  it("uspto, doc and dow keep the old link and the office-grouped table", async () => {
+    const { uspto } = await import("@/lib/tenant/uspto")
+    const { doc } = await import("@/lib/tenant/doc")
+    const { dow } = await import("@/lib/tenant/dow")
+    for (const t of [uspto, doc, dow]) {
+      const c = render(<ReportView data={data()} tenant={t} />)
+      expect(text(panel(c))).toContain("See the overlapping ideas")
+      expect(text(panel(c))).not.toContain("Review the")
+      click([...c.querySelectorAll("input[type=checkbox]")].find((i) => text(i.parentElement!).includes("Overlapping only"))!)
+      expect(c.querySelector("[data-overlap-group]")).toBeNull()
+      expect(text(c)).not.toContain("Review this group")
     }
   })
 })
