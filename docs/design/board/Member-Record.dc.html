@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>An idea after the call</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo:wght@500;700;900&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap">
+<style>
+body{margin:0;background:#f4f2ec}
+a{color:#006ba1}a:hover{color:#1e252c}
+</style>
+</helmet>
+<div style="font-family:'Hanken Grotesk',sans-serif;color:#2a333c;background:#f4f2ec;min-height:100vh">
+  <header style="background:#1e252c;border-bottom:3px solid #c77d3a;padding:14px 32px 0">
+    <div style="display:flex;align-items:center;gap:16px">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M9 6h16l-4 22h-8z" fill="#c77d3a"></path><path d="M9 6h16l-1 5H10z" fill="#dca061"></path></svg>
+      <div style="display:flex;flex-direction:column;gap:2px">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;letter-spacing:.1em;color:#dca061">{{eyebrow}}</span>
+        <span style="font-family:Chivo,sans-serif;font-weight:900;font-size:22px;color:#f4f2ec">Vendor Past-Performance Risk Scoring</span>
+      </div>
+    </div>
+    <nav aria-label="Main" style="display:flex;gap:28px;margin-top:10px">
+      <a href="#" style="color:#f4f2ec;text-decoration:none;font-size:14px;padding:10px 2px;border-bottom:3px solid transparent">Portfolio</a>
+      <a href="#" style="color:#f4f2ec;text-decoration:none;font-size:14px;font-weight:700;padding:10px 2px;border-bottom:3px solid #c77d3a">My work</a>
+      <a href="#" style="color:#f4f2ec;text-decoration:none;font-size:14px;padding:10px 2px;border-bottom:3px solid transparent">Decision Center</a>
+      <a href="#" style="color:#f4f2ec;text-decoration:none;font-size:14px;padding:10px 2px;border-bottom:3px solid transparent">Submit an idea</a>
+      <span style="flex:1"></span><span style="font-size:13px;color:#c9ced3;padding:10px 0">Lena Okafor · AT&amp;R</span>
+    </nav>
+  </header>
+  <div style="background:#e7e1d6;border-bottom:1px solid #d6cebe;padding:8px 32px;display:flex;gap:12px;align-items:center">
+    <span style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.1em;background:#2a333c;color:#f4f2ec;padding:3px 8px;border-radius:3px">SAMPLE DATA</span>
+    <span style="font-size:13px;color:#4a545e">Every idea, office and name on this page is sample data for the demo.</span>
+  </div>
+  <main style="max-width:1320px;margin:0 auto;padding:28px 32px 48px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px">
+    <div role="group" aria-label="Show" style="display:flex;gap:8px">
+      <button type="button" onClick="{{showCombined}}" aria-pressed="{{isCombined}}" style="font:inherit;font-size:13px;font-weight:600;padding:8px 14px;border-radius:5px;cursor:pointer;min-height:44px;border:1px solid #2a333c;background:{{aBg}};color:{{aFg}}">If combined</button>
+      <button type="button" onClick="{{showSeparate}}" aria-pressed="{{isSeparate}}" style="font:inherit;font-size:13px;font-weight:600;padding:8px 14px;border-radius:5px;cursor:pointer;min-height:44px;border:1px solid #2a333c;background:{{bBg}};color:{{bFg}}">If kept separate</button>
+      <span style="font-size:13px;color:#4a545e;align-self:center;margin-left:8px">Mock control only: shows the same idea after each choice.</span>
+    </div>
+    <sc-if value="{{isCombined}}" hint-placeholder-val="{{ true }}">
+      <section aria-label="Combined" style="background:#ffffff;border:1px solid #d6cebe;border-top:3px solid #006ba1;border-radius:8px;padding:20px 22px;display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap">
+        <div style="flex:1 1 560px">
+          <p style="margin:0 0 6px;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.08em;color:#4a545e">COMBINED INTO ANOTHER IDEA</p>
+          <p style="margin:0;font-family:Chivo,sans-serif;font-weight:700;font-size:20px">This idea is now part of <a href="#">Supplier Past-Performance Risk Scoring</a>, led by BTS.</p>
+          <p style="margin:8px 0 0;font-size:14px;line-height:1.55">Decided by Avery Lang on 4 Dec 2026: "Same problem, same users, same data. One shared scoring service, led by BTS." Your problem, users, data and benefits are in the combined idea, marked AT&amp;R.</p>
+          <p style="margin:8px 0 0;font-size:14px;line-height:1.55">Follow the combined idea from now on. Its owner is Andre Duval (BTS). This record stays here, read only, and is counted once, inside the combined idea.</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <a href="#" style="display:inline-block;background:#006ba1;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:10px 16px;border-radius:5px">Open the combined idea</a>
+          <a href="#" style="font-size:14px">Ask a question about this decision</a>
+        </div>
+      </section>
+      <section style="background:#ffffff;border:1px solid #d6cebe;border-radius:8px;padding:18px 22px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px">
+        <div><p style="margin:0 0 4px;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.08em;color:#4a545e">STATUS</p><p style="margin:0"><span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;border:1px solid #d6cebe;border-radius:3px;padding:3px 7px">Combined</span></p></div>
+        <div><p style="margin:0 0 4px;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.08em;color:#4a545e">REVIEW</p><p style="margin:0;font-size:14px">Closed. Reviewed once, in the combined idea.</p></div>
+        <div><p style="margin:0 0 4px;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.08em;color:#4a545e">SENT</p><p style="margin:0;font-size:14px">18 Oct 2026 by Lena Okafor</p></div>
+        <div><p style="margin:0 0 4px;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.08em;color:#4a545e">ON THE BOARD</p><p style="margin:0;font-size:14px">Only the combined idea</p></div>
+      </section>
+    </sc-if>
+    <sc-if value="{{isSeparate}}" hint-placeholder-val="{{ false }}">
+      <section aria-label="Linked ideas" style="background:#ffffff;border:1px solid #d6cebe;border-top:3px solid #c77d3a;border-radius:8px;padding:20px 22px;display:flex;flex-direction:column;gap:12px">
+        <p style="margin:0;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.08em;color:#4a545e">LINKED IDEAS · KEPT SEPARATE</p>
+        <p style="margin:0;font-size:14px;line-height:1.55">Avery Lang decided on 4 Dec 2026 that this idea stays separate: "Different data and buying paths. Share the scoring model, keep three builds." Its review goes on as before.</p>
+        <ul style="list-style:none;margin:0;padding:0;font-size:14px">
+          <li style="padding:8px 0;border-top:1px solid #e7e1d6"><a href="#">Supplier Past-Performance Risk Scoring Before Award</a> · BTS · Andre Duval · In review</li>
+          <li style="padding:8px 0;border-top:1px solid #e7e1d6"><a href="#">Vendor Past-Performance Risk Scoring For Supply Awards</a> · LOG-FIN · Victor Hale · In review</li>
+        </ul>
+        <p style="margin:0;font-size:12px;color:#4a545e">Shown on all three records and in each reviewer's review. Owners can contact each other from here.</p>
+      </section>
+    </sc-if>
+    <section style="background:#ffffff;border:1px solid #d6cebe;border-radius:8px;padding:18px 22px">
+      <p style="margin:0;font-size:14px;color:#4a545e">Below, unchanged: the idea as sent, and its history, with the overlap decision added as a line.</p>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+constructor(p){super(p);this.state={v:'combined'};}
+renderVals() {
+const c=this.state.v==='combined';
+return {
+isCombined:c, isSeparate:!c,
+eyebrow:c?'AT&R · COMBINED · READ ONLY':'AT&R · IN REVIEW · LINKED TO 2 IDEAS',
+aBg:c?'#2a333c':'#ffffff', aFg:c?'#f4f2ec':'#2a333c',
+bBg:c?'#ffffff':'#2a333c', bFg:c?'#2a333c':'#f4f2ec',
+showCombined:()=>this.setState({v:'combined'}), showSeparate:()=>this.setState({v:'separate'})
+};
+}
+}
+</script>
+</body>
+</html>
