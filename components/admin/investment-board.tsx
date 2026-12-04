@@ -207,7 +207,9 @@ function BoardTab({ ideas, offices, filters, set, clearLink, clock, copy, tenant
   )
 
   return (
-    <div className="space-y-4">
+    // FIX-33: as the mock's board (max-width 1440), the Board tab may be wider than the page column:
+    // up to 1440px, or the window less the page side margins. The column is centered, so a centered breakout works.
+    <div data-testid="board-wide" className="relative left-1/2 w-[min(1440px,calc(100vw-48px))] -translate-x-1/2 space-y-4 md:w-[min(1440px,calc(100vw-80px))]">
       <dl data-testid="board-measures" className="grid grid-cols-2 gap-4 md:grid-cols-4">
         {measures.map((m, i) => (
           <div key={m.label} className="rounded-lg border border-[var(--ks-limestone)] bg-white p-4">
@@ -294,8 +296,8 @@ function Column({ track, count, ideas, clock, copy, plumb }: { track: ReturnType
   const linkCls = "text-sm font-semibold text-[var(--ks-active-blue-dark)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ks-active-blue)]"
   return (
     <div data-track={track.id} data-well="true" data-empty={count === 0 ? "true" : undefined} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }} className="rounded-lg bg-[var(--ks-limestone)] p-2.5">
-      <div data-column-head className="mb-2 flex items-baseline justify-between gap-1 whitespace-nowrap">
-        <h3 className="m-0 min-w-0 truncate font-heading text-sm font-bold" title={track.label}>{track.label}</h3>
+      <div data-column-head className="mb-2 flex items-baseline justify-between gap-1">
+        <h3 className="m-0 min-w-0 break-words font-heading text-sm font-bold" title={track.label}>{track.label}</h3>
         <span data-testid={`count-${track.id}`} className="shrink-0 font-mono text-xs text-[var(--ks-ink-700)]">{count}</span>
       </div>
       <div className="flex flex-col gap-2">
@@ -334,7 +336,7 @@ function Card({ s, clock, copy, plumbTrack }: { s: Submission; clock: string; co
       <p data-card="title" title={title} className="m-0 line-clamp-2 text-[13px] font-semibold leading-snug">{title}</p>
       <p data-card="office-risk" className="m-0 mt-0.5 truncate text-[var(--ks-ink-500)]">{line2}</p>
       <p data-card="health-day" className="m-0 mt-2 flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1">
-        <SquareTag tone={HEALTH_TONE[h]} className="min-w-0 max-w-full uppercase">{statusWord}</SquareTag>
+        <SquareTag tone={HEALTH_TONE[h]} className="min-w-0 max-w-full whitespace-normal break-words uppercase">{statusWord}</SquareTag>
         {days && <span className="min-w-0 text-xs text-[var(--ks-ink-700)]">{days}</span>}
       </p>
       {next && <p data-card="next" className="m-0 mt-1 text-xs text-[var(--ks-ink-700)]">{next}</p>}

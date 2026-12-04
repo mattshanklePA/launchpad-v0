@@ -48,13 +48,28 @@ describe("FIX-29 column layout", () => {
     expect(s.map((x) => x.style.flexGrow)).toEqual(["1", "3", "2", "2"])
     for (const x of s) expect(px(x.style.minWidth) ?? 0).toBe(0)
   })
-  it("the name and count stay inside the column on one line", () => {
+  it("FIX-33: the name wraps instead of cutting off and the count stays on the right of the first line", () => {
     const el = board()
     for (const head of Array.from(el.querySelectorAll<HTMLElement>("[data-column-head]"))) {
-      expect(head.className).toContain("whitespace-nowrap")
-      expect(head.firstElementChild!.className).toContain("truncate")
+      expect(head.className).not.toContain("whitespace-nowrap")
+      expect(head.className).toContain("items-baseline")
+      expect(head.className).toContain("justify-between")
+      expect(head.firstElementChild!.className).not.toContain("truncate")
+      expect(head.firstElementChild!.className).toContain("min-w-0")
       expect(head.lastElementChild!.className).toContain("shrink-0")
     }
+  })
+  it("FIX-33: the health tag may wrap its words but never clips", () => {
+    const el = board()
+    const tag = el.querySelector<HTMLElement>('[data-card="health-day"] [data-cockpit="square-tag"]')!
+    expect(tag.className).toContain("whitespace-normal")
+    expect(tag.className).toContain("min-w-0")
+    expect(tag.className).not.toMatch(/overflow-hidden|truncate/)
+  })
+  it("FIX-33: the board tab is allowed up to 1440px, or the window less the side margins", () => {
+    const el = board()
+    const wide = el.querySelector<HTMLElement>('[data-testid="board-wide"]')!
+    expect(wide.className).toContain("min(1440px,calc(100vw-")
   })
   it("the board fills its area, scrolling only when a column would fall under 120px", () => {
     const el = board()
