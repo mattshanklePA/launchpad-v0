@@ -406,6 +406,11 @@ Use the submitter's own words. Never invent facts, figures, program names, or do
   // art unexplained. Wording for the other tenants is untouched; their strings
   // are the defaults in lib/tenant/copy.ts.
   copy: {
+    reportOverlapLargestShort: "Largest: {title}, {offices} offices.",
+    reportOverlapSeeGroups: "See the {n} groups",
+    reportOverlapSeeGroupsOne: "See the group",
+    reportOverlapGroupIdeas: "{n} ideas",
+    reportOverlapPopoverLabel: "Look-alike groups",
     clusterAdviceLabel: "Plumb's advice",
     heroCta: "See how it works",
     intakeStepDescription: "{assistant} walks a submitter through a short intake, asking the follow-up questions a reviewer would.",

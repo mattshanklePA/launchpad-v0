@@ -454,3 +454,8 @@ export function buildPortfolioReport(
     ...(tenant.features.investmentBoard === true ? { clearedByNextStep: clearedByNextStep(boardIdeas(set), end) } : {}),
   }
 }
+
+/** FIX-25: "Logistics & Finance (LOG-FIN)" -> "LOG-FIN". A label with no bracketed code stays whole. */
+export function officeShortCode(label: string): string {
+  return /\(([^()]+)\)\s*$/.exec(label)?.[1] ?? label
+}
