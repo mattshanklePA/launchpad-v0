@@ -36,10 +36,12 @@ import {
   rmfChoices,
   savedAnswerOrNull,
   stepAdvice,
+  decideAdvice,
   type StepChoice,
 } from "@/lib/reviewStepScreen"
 import { RMF_OVERALL_LABELS, type RmfRiskLevel } from "@/lib/nistRmf"
-import { buildRiskAnswersPatch, prefillRiskAnswers, riskQuestionList, type RiskAnswers, type RiskQuestionKey } from "@/lib/riskQuestions"
+import { computeRiskProfile } from "@/lib/riskProfile"
+import { buildRiskAnswersPatch, prefillRiskAnswers, rmfProfileFromRiskAnswers, riskQuestionList, type RiskAnswers, type RiskQuestionKey } from "@/lib/riskQuestions"
 import { missingBeforeApproval, nextReviewStep, previousReviewStep, type ReviewStepKey } from "@/lib/reviewSteps"
 import { statusLabel } from "@/lib/reviewWorkflow"
 import { spellCount } from "@/components/dashboard/command-center-data"
@@ -399,7 +401,10 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
 
   // What the record says, in plain words.
   const hiRead = readReviewerStep("highImpact", fd, tenant)
-  const rmfRead = resolvedRmf ? readReviewerStep("rmf", fd, tenant) : null
+  // FIX-39 (ES2): Plumb's risk suggestion reads the four answers on screen, saved or not yet.
+  const riskAnswersToSave = buildRiskAnswersPatch(riskSelected, props.fd)
+  const rmfFd = copy.riskQTitle ? { ...fd, ...riskAnswersToSave } : fd
+  const rmfRead = resolvedRmf ? readReviewerStep("rmf", rmfFd, tenant) : null
   const answerWord = (answer: string, labels: Record<string, string>) => (answer === NONE_YET ? null : labels[answer] ?? answer)
   const recordSays: Record<ReviewStepKey, string> = {
     cluster: cluster
@@ -414,10 +419,14 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
     governance: `${confirmedByReviewer} of ${governanceApplicableCount} inventory fields have an answer a reviewer chose.`,
     disposition: `Status: ${statusLabel(status, tenant)}.`,
   }
-  const riskAnswersToSave = buildRiskAnswersPatch(riskSelected, props.fd)
   const attentionLine = current.key === "rmf" && resolvedRmf ? needsAttentionLine(resolvedRmf.profile, resolvedRmf.effectiveOverall, copy.stepNeedsAttention) : null
 
   const missingList = current.key === "rmf" && resolvedRmf ? missingRiskSteps(resolvedRmf.profile, resolvedRmf.effectiveOverall) : null
+
+  // FIX-39 (ES2): one line on the Decide step from the three saved steps. Null where the site has no words for it.
+  const decideLine = copy.stepDecideApprove
+    ? decideAdvice(copy, { risk: computeRiskProfile(fd).level, highImpact: String(fd.highImpact ?? ""), fieldsSet: !!steps.find((s) => s.key === "governance")?.settled })
+    : null
 
   let body: ReactNode = null
   if (current.key === "high_impact") {
@@ -445,7 +454,7 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
   } else if (current.key === "rmf" && resolvedRmf && rmfRead) {
     body = (
       <>
-        <AdviceBox {...adviceProps} advice={stepAdvice("rmf", { rmf: { profile: resolvedRmf.profile } })} />
+        <AdviceBox {...adviceProps} advice={stepAdvice("rmf", { rmf: { profile: tenant.features.cockpitLook ? rmfProfileFromRiskAnswers(resolvedRmf.profile, rmfFd) : resolvedRmf.profile } })} />
         <ChoiceStep
           key={`${current.key}:${rmfRead.answer}`}
           stepKey="rmf"
@@ -538,7 +547,7 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
   } else if (current.key === "disposition") {
     body = (
       <>
-        <AdviceBox {...adviceProps} advice={stepAdvice("disposition", {})} />
+        <AdviceBox {...adviceProps} advice={decideLine ?? stepAdvice("disposition", {})} />
         <section aria-label={copy.stepYourAnswer} className={cn(BOX, "flex min-w-0 flex-col gap-4")}>
           <SectionTitle title={copy.stepYourAnswer} />
           <DispositionControls

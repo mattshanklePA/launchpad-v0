@@ -19,6 +19,7 @@ import type { Submission } from "@/lib/submissions"
 import { getTenant, type TenantConfig } from "@/lib/tenant"
 import { determineHighImpact } from "@/lib/highImpactDetermination"
 import { resolveRmfProfile } from "@/lib/rmfProfileReview"
+import { rmfProfileFromRiskAnswers } from "@/lib/riskQuestions"
 
 export const NONE_YET = "none yet" as const
 
@@ -78,7 +79,9 @@ export function readReviewerStep(
   }
 
   const resolved = resolveRmfProfile({ id: "", submittedAt: "", formData: fd as unknown as Submission["formData"] }, tenant)
-  const suggestion = resolved.profile.overall
+  // FIX-39 (ES2): once all four risk questions have an answer, Plumb's suggestion is read from them.
+  const profile = tenant.features.cockpitLook ? rmfProfileFromRiskAnswers(resolved.profile, fd as Partial<FormData>) : resolved.profile
+  const suggestion = profile.overall
   const review = resolved.review
   if (!review) {
     return { suggestion, answer: NONE_YET, differs: false, reasonNeeded: false, reasonPresent: false }

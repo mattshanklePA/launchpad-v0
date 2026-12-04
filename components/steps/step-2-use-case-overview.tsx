@@ -11,6 +11,7 @@ import { useFieldVisibility } from "@/lib/formConfig"
 import { suggestIdeaOverview } from "@/app/actions"
 import { useToast } from "@/components/ui/use-toast"
 import { getTenant } from "@/lib/tenant"
+import { tenantCopy } from "@/lib/tenant/copy"
 import { proposeIsWithheld } from "@/lib/ombAutofill"
 import { useAiPropose } from "@/hooks/use-ai-propose"
 import { AiProposedHint } from "@/components/launchpad/ai-proposed-hint"
@@ -133,7 +134,7 @@ export function Step2UseCaseOverview() {
       </Field>
 
       {isVisible("isWithheld") && (
-        <Field label="Should this AI use case be withheld from public reporting?" required>
+        <Field label={tenantCopy(tenant).isWithheldQuestion} required>
           <RadioGroup
             value={formData.isWithheld}
             onValueChange={(value) => setFormData((prev) => ({ ...prev, isWithheld: value as any }))}

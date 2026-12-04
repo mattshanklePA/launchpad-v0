@@ -6,6 +6,8 @@ import { hasEnoughWords, NONE_YET, REASON_REQUIRED_MESSAGE } from "@/lib/reviewe
 import { RMF_OVERALL_LABELS, type RmfProfile, type RmfRiskLevel } from "@/lib/nistRmf"
 import type { HighImpactResult } from "@/lib/highImpactDetermination"
 import type { ReviewStepKey } from "@/lib/reviewSteps"
+import type { RiskLevel } from "@/lib/riskProfile"
+import type { TenantCopy } from "@/lib/tenant/types"
 
 export type StepChoice = { value: string; label: string }
 
@@ -114,4 +116,31 @@ export function stepAdvice(step: ReviewStepKey, input: StepAdviceInput): StepAdv
     }
   }
   return none
+}
+
+/**
+ * FIX-39 (ES2): Plumb's one line of advice on the Decide step, built from the three saved steps.
+ * Advice only: nothing is chosen for the reviewer. Empty (no advice yet) until high impact, the
+ * four risk answers and the inventory fields are all saved, and on every site whose copy has no words for it.
+ * Approve unless the idea is high impact or high risk, then ask for more information.
+ */
+export function decideAdvice(
+  copy: Pick<
+    TenantCopy,
+    | "stepDecideApprove" | "stepDecideAsk" | "stepDecideReasonLine" | "stepDecideRiskLow" | "stepDecideRiskMedium" | "stepDecideRiskHigh"
+    | "stepDecideImpactNot" | "stepDecideImpactYes" | "stepDecideFieldsSet" | "stepDecideFieldsOpen"
+  >,
+  input: { risk: RiskLevel; highImpact: string; fieldsSet: boolean },
+): StepAdvice {
+  const none: StepAdvice = { suggests: null, reasons: [], notSure: null }
+  if (!copy.stepDecideApprove || !copy.stepDecideReasonLine) return none
+  if (input.risk === "unknown" || !input.highImpact || input.highImpact === NONE_YET) return none
+  const isHighImpact = input.highImpact === "high_impact"
+  const riskWord = { low: copy.stepDecideRiskLow, medium: copy.stepDecideRiskMedium, high: copy.stepDecideRiskHigh }[input.risk]
+  const line = copy.stepDecideReasonLine
+    .replace("{risk}", riskWord)
+    .replace("{impact}", isHighImpact ? copy.stepDecideImpactYes : copy.stepDecideImpactNot)
+    .replace("{fields}", input.fieldsSet ? copy.stepDecideFieldsSet : copy.stepDecideFieldsOpen)
+  const approve = input.risk !== "high" && !isHighImpact
+  return { suggests: `${approve ? copy.stepDecideApprove : copy.stepDecideAsk}.`, reasons: [line], notSure: null }
 }

@@ -202,7 +202,7 @@ export function PersonalDashboard() {
                       </td>
                       <td className={`${TD} text-[var(--ks-ink-700)]`}>{formatKeystoneDate(s.submittedAt)}</td>
                       <td className={TD}>
-                        <SquareTag tone="info">{LIFECYCLE_STAGE_LABEL[getLifecycleStage(s)]}</SquareTag>
+                        <SquareTag tone="info">{getLifecycleStage(s) === "use_case" ? tenantCopy(tenant).stageClearedLabel : LIFECYCLE_STAGE_LABEL.idea}</SquareTag>
                       </td>
                       <td className={TD}>
                         <CockpitStatusTag status={getStatus(s)} />

@@ -208,6 +208,7 @@ export type TenantCopy = {
   reportRiskNotAssessed: string         // FIX-38 (ES2): "Not assessed yet"; empty elsewhere, empty means no fourth bar
   reportOverlapKept: string             // FIX-38 (ES2): "{n} kept separate"
   reportOverlapCombined: string         // FIX-38 (ES2): "{n} combined"
+  reportOverlapNoneWaiting: string      // FIX-39 (ES2): "waiting", after the 0 when every group touching the scope was decided; empty elsewhere
   reportGroupReview: string             // "Review this group"
   // MOCK-5 (ES2): the report matches its mock. Read only where `features.cockpitLook` is on; empty elsewhere.
   reportDecisionsGoalCaption: string    // "Median {days} to decide (solid) · goal {goal} (hollow)"
@@ -425,6 +426,20 @@ export type TenantCopy = {
   stepSuggests: string  // label before the suggestion
   stepNotSure: string  // label before the doubt
   stepNoAdvice: string  // shown when there is no advice
+  // FIX-39 (ES2): Plumb's one line on the Decide step. Empty elsewhere, which keeps "no advice".
+  stepDecideApprove: string
+  stepDecideAsk: string
+  stepDecideReasonLine: string  // "{risk}, {impact}, {fields}."
+  stepDecideRiskLow: string
+  stepDecideRiskMedium: string
+  stepDecideRiskHigh: string
+  stepDecideImpactNot: string
+  stepDecideImpactYes: string
+  stepDecideFieldsSet: string
+  stepDecideFieldsOpen: string
+  // FIX-39 (ES2): the lifecycle stage word for an approved idea, and the withheld question. Defaults are the old words.
+  stageClearedLabel: string
+  isWithheldQuestion: string
   stepYourAnswer: string  // box title
   stepNothingSelected: string  // line under the box title
   stepReasonLabel: string  // label of the one-line reason

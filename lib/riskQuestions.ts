@@ -6,6 +6,8 @@
 import type { FormData } from "@/lib/steps"
 import type { TenantCopy } from "@/lib/tenant/types"
 import type { GovernanceFieldDraft } from "@/lib/governanceCapture"
+import { computeRiskProfile } from "@/lib/riskProfile"
+import type { RmfProfile, RmfRiskLevel } from "@/lib/nistRmf"
 
 export const RISK_QUESTION_KEYS = ["involvesSensitiveData", "aiDecisionalImpact", "aiHumanReview", "aiModelSourcing"] as const
 export type RiskQuestionKey = (typeof RISK_QUESTION_KEYS)[number]
@@ -78,4 +80,19 @@ export function riskStepSettled(answerSaved: boolean, fd: Partial<FormData>): bo
 /** ES2: the inventory fields step is answered once it has been saved, even with optional fields left empty. */
 export function fieldsStepSettled(input: { complete: boolean; saved: boolean }): boolean {
   return input.complete || input.saved
+}
+
+const RMF_FROM_RISK: Record<"low" | "medium" | "high", RmfRiskLevel> = { low: "on_track", medium: "attention", high: "at_risk" }
+
+/**
+ * FIX-39 (ES2): Plumb's read of the risk framework once all four questions have an answer.
+ * The profile saved at submission cannot know them, so it still says "not assessed";
+ * this re-reads it from the four answers (Low is On track, Medium is Needs attention, High is At risk).
+ * Returns the profile unchanged while any answer is missing, and for the sites without the four questions.
+ */
+export function rmfProfileFromRiskAnswers(profile: RmfProfile, fd: Partial<FormData>): RmfProfile {
+  if (!riskAnswersComplete(fd)) return profile
+  const risk = computeRiskProfile(fd)
+  if (risk.level === "unknown") return profile
+  return { ...profile, overall: RMF_FROM_RISK[risk.level], rationale: risk.rationale }
 }
