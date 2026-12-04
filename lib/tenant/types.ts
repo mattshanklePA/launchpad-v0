@@ -573,6 +573,26 @@ export type TenantCopy = {
   ibAdviceLoading: string
   ibAdviceNone: string
   ibChooseNext: string
+  ibCmpEyebrow: string
+  ibCmpTitle: string
+  ibCmpTitleOne: string
+  ibCmpTitleNone: string
+  ibCmpCorner: string
+  ibCmpCleared: string
+  ibCmpRowRisk: string
+  ibCmpRowHighImpact: string
+  ibCmpYes: string
+  ibCmpNo: string
+  ibCmpRowPriority: string
+  ibCmpRowCall: string
+  ibCmpAdviceTitle: string
+  ibCmpAdviceTag: string
+  nsClearedOn: string
+  nsClearedBy: string
+  nsAdviceLead: string
+  nsStepsIn: string
+  nsRulePrefix: string
+  nsKept: string
   ibStatusByTrack: string
   ibStatusAttention: string
   ibStatusAttentionNone: string

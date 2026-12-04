@@ -33,6 +33,18 @@ type ComparisonViewProps = {
   leadRows?: Array<{ label: string; render: (s: Submission) => ReactNode }>
   extraRows?: Array<{ label: string; render: (s: Submission) => ReactNode }>
   footer?: (s: Submission) => ReactNode
+  /** MOCK-2 (ES2 board): the table of docs/design/board/Compare.dc.html. Replaces the grid; `footer` fills the "Your call" row. */
+  table?: BoardTable
+}
+
+export type BoardTable = {
+  corner: string
+  /** Second line under an idea's title: office and the day it was cleared. */
+  subhead: (s: Submission) => string
+  rows: Array<{ label: string; render: (s: Submission) => ReactNode }>
+  callLabel: string
+  /** The panel under the table (advice on these ideas). */
+  below: (shown: Submission[]) => ReactNode
 }
 
 // NL-5 (#286), ES2 only: square tags with a word, no pills.
@@ -76,7 +88,7 @@ function verdictBadge(v: string) {
 // side by side. Deliberately narrower than the old expando's 19-field dump;
 // the mock's per-candidate "Plumb's read" row is left out, since there is no
 // source for it yet.
-const COMPARE_ROWS: Array<{ label: string; render: (s: Submission) => ReactNode }> = [
+export const COMPARE_ROWS: Array<{ label: string; render: (s: Submission) => ReactNode }> = [
   {
     label: "Readiness",
     render: (s) =>
@@ -131,7 +143,7 @@ const COMPARE_ROWS: Array<{ label: string; render: (s: Submission) => ReactNode 
   },
 ]
 
-export function ComparisonView({ submissions, onClose, Heading = "h2", leadRows = [], extraRows = [], footer }: ComparisonViewProps) {
+export function ComparisonView({ submissions, onClose, Heading = "h2", leadRows = [], extraRows = [], footer, table }: ComparisonViewProps) {
   const [briefing, setBriefing] = useState<CompareBriefing | null>(null)
   const [briefingAt, setBriefingAt] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
@@ -165,8 +177,12 @@ export function ComparisonView({ submissions, onClose, Heading = "h2", leadRows 
     const box = "border border-[var(--ks-limestone-dark)] bg-white"
     return (
       <div className="space-y-5">
-        <SectionTitle title="Decision Center · compare" context="Same rows, side by side. The briefing is drafted from this table." />
-        <p className="font-heading text-[20px] font-bold leading-[1.2] text-[var(--ks-ink-900)]">{titles.join(" vs. ")}</p>
+        {!table && (
+          <>
+            <SectionTitle title="Decision Center · compare" context="Same rows, side by side. The briefing is drafted from this table." />
+            <p className="font-heading text-[20px] font-bold leading-[1.2] text-[var(--ks-ink-900)]">{titles.join(" vs. ")}</p>
+          </>
+        )}
         <div className="flex flex-wrap items-center gap-3.5">
           <button
             type="button"
@@ -180,6 +196,40 @@ export function ComparisonView({ submissions, onClose, Heading = "h2", leadRows 
           </Button>
         </div>
 
+        {table ? (
+          <>
+            <div className={`overflow-x-auto ${box}`}>
+              <table className="w-full min-w-[980px] border-collapse text-sm">
+                <thead>
+                  <tr className="bg-[var(--ks-limestone)]">
+                    <th scope="col" className="w-[220px] px-4 py-3.5 text-left font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--ks-ink-500)]">{table.corner}</th>
+                    {submissions.map((s) => (
+                      <th key={s.id} scope="col" className="px-4 py-3.5 text-left font-heading text-[17px] font-bold text-[var(--ks-ink-900)]">
+                        {s.formData.useCaseTitle || "Untitled idea"}
+                        <span className="mt-0.5 block font-sans text-[13px] font-normal text-[var(--ks-ink-500)]">{table.subhead(s)}</span>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...table.rows].map((row) => (
+                    <tr key={row.label} className="border-t border-[var(--ks-limestone-dark)] align-top">
+                      <th scope="row" className="px-4 py-3 text-left text-[13px] font-semibold text-[var(--ks-ink-900)]">{row.label}</th>
+                      {submissions.map((s) => <td key={s.id} className="px-4 py-3 text-[14px] leading-[1.5] text-[var(--ks-ink-700)]">{row.render(s)}</td>)}
+                    </tr>
+                  ))}
+                  {footer && (
+                    <tr className="border-t border-[var(--ks-limestone-dark)] align-top">
+                      <th scope="row" className="px-4 py-3.5 text-left text-[13px] font-semibold text-[var(--ks-ink-900)]">{table.callLabel}</th>
+                      {submissions.map((s) => <td key={s.id} className="px-4 py-3.5">{footer(s)}</td>)}
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            {table.below(submissions)}
+          </>
+        ) : (
         <div className={`overflow-x-auto ${box}`}>
           <div className="grid gap-x-6 px-6 py-4" style={gridStyle}>
             <div />
@@ -215,6 +265,7 @@ export function ComparisonView({ submissions, onClose, Heading = "h2", leadRows 
             </div>
           )}
         </div>
+        )}
 
         {(isLoading || briefing) && (
           <div className="space-y-4">

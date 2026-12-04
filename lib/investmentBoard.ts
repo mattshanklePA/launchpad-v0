@@ -270,4 +270,10 @@ export function weekOfLabel(now: string): string {
 }
 
 /** "28 Nov": a milestone's date without the year, as the board card shows it. */
+/** The day an idea was cleared, as "20 Nov" (display zone); null when it has no clearing date. */
+export function clearedDay(s: Submission): string | null {
+  const at = getDecidedAt(s)
+  return at ? formatKeystoneDate(at).replace(/ \d{4}$/, "") : null
+}
+
 export const shortDate = (ymd: string): string => formatKeystoneDate(`${ymd}T12:00:00.000Z`).replace(/ \d{4}$/, "")

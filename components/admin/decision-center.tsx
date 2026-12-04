@@ -377,7 +377,7 @@ export function DecisionCenter({
   submissions: Submission[]
   headingLevel?: "h1" | "h2"
   /** IB-5 (ES2 investment board only): extra compare rows and a per-column footer. */
-  comparisonExtras?: Pick<ComponentProps<typeof ComparisonView>, "leadRows" | "extraRows" | "footer">
+  comparisonExtras?: Pick<ComponentProps<typeof ComparisonView>, "leadRows" | "extraRows" | "footer" | "table">
 }) {
   const Heading = headingLevel
   const [selectedForCompare, setSelectedForCompare] = useState<Set<string>>(new Set())
