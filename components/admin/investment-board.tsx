@@ -132,7 +132,7 @@ export function InvestmentBoard({ submissions, viewer, initialFilters, tenant = 
           <p className="text-sm text-[var(--ks-ink-700)]">{copy.ibHeadline}. {copy.ibSubline}</p>
         </div>
       )}
-      <div role="tablist" aria-label={copy.ibTabsLabel} className="flex gap-1 border-b border-[var(--ks-limestone-dark)]">
+      <div role="tablist" data-testid="board-tabs" aria-label={copy.ibTabsLabel} className={`flex gap-1 border-b border-[var(--ks-limestone-dark)] ${WIDE_AREA}`}>
         {tabs.map((t) => (
           <button
             key={t.id} type="button" role="tab" aria-selected={tab === t.id}
@@ -162,6 +162,10 @@ export function InvestmentBoard({ submissions, viewer, initialFilters, tenant = 
 }
 
 type Copy = ReturnType<typeof tenantCopy>
+
+// FIX-33/34: the wide area shared by the Board tab and the tab row, so their left and right edges line up.
+// The tab row stays wide on all three tabs so it does not jump sideways when switching tabs.
+const WIDE_AREA = "relative left-1/2 w-[min(1440px,calc(100vw-48px))] -translate-x-1/2 md:w-[min(1440px,calc(100vw-80px))]"
 
 function BoardTab({ ideas, offices, filters, set, clearLink, clock, copy, tenant, onCompare }: {
   ideas: Submission[]; offices: string[]; filters: BoardFilters
@@ -209,7 +213,7 @@ function BoardTab({ ideas, offices, filters, set, clearLink, clock, copy, tenant
   return (
     // FIX-33: as the mock's board (max-width 1440), the Board tab may be wider than the page column:
     // up to 1440px, or the window less the page side margins. The column is centered, so a centered breakout works.
-    <div data-testid="board-wide" className="relative left-1/2 w-[min(1440px,calc(100vw-48px))] -translate-x-1/2 space-y-4 md:w-[min(1440px,calc(100vw-80px))]">
+    <div data-testid="board-wide" className={`space-y-4 ${WIDE_AREA}`}>
       <dl data-testid="board-measures" className="grid grid-cols-2 gap-4 md:grid-cols-4">
         {measures.map((m, i) => (
           <div key={m.label} className="rounded-lg border border-[var(--ks-limestone)] bg-white p-4">
