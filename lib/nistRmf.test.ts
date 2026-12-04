@@ -463,3 +463,41 @@ describe("computeRmfProfile — Govern reason wording (WORD-3)", () => {
     for (const line of [...functions.govern.reasons, ...flags]) expect(line).not.toMatch(/\b[a-z]+_[a-z]+\b/)
   })
 })
+
+// FIX-36 (ES2): the reviewer's own pending approval is not a risk reason.
+describe("computeRmfProfile — ES2 leaves the pending approval out", () => {
+  const es2Stub = { features: { cockpitLook: true }, tierLabels: docTiers } as any
+  const lowInReview = fd({
+    stageOfDevelopment: "pre_deployment",
+    reviewStatus: "in_review",
+    hasATO: "no",
+    isWithheld: "no",
+    topicArea: "other",
+    aiClassification: "ai",
+    coreProblem: "p",
+    businessValue: "b",
+    solutionSummary: "s",
+    highImpact: "not_high_impact",
+    disseminatesToPublic: "no",
+    scalable: "no",
+  } as never)
+
+  it("a Low idea in review with nothing else missing reads On track", () => {
+    const p = computeRmfProfile(lowInReview, es2Stub)
+    expect(p.functions.govern.status).toBe("covered")
+    expect(p.flags.join(" ")).not.toMatch(/not yet approved/)
+    expect(p.overall).toBe("on_track")
+  })
+
+  it("names the real missing steps and never the pending approval", () => {
+    const p = computeRmfProfile({ ...lowInReview, hasATO: undefined, isWithheld: undefined } as never, es2Stub)
+    expect(p.overall).toBe("attention")
+    expect(p.flags.some((f) => /not yet approved/.test(f))).toBe(false)
+    expect(p.flags.some((f) => /ATO/.test(f))).toBe(true)
+  })
+
+  it("other tenants still list the pending approval", () => {
+    const p = computeRmfProfile(lowInReview, noDeptTier)
+    expect(p.functions.govern.reasons[0]).toContain("not yet approved")
+  })
+})

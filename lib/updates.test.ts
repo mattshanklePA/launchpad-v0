@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest"
 import { buildUpdate, channelMessage, whyLine } from "@/lib/updates"
+import { shortOffice } from "@/lib/combine"
 import { notifyCombineDecision } from "@/lib/combineNotify"
 
 const ctx = {
@@ -14,6 +15,18 @@ describe("the words of an update", () => {
     expect(buildUpdate(person("sender"), ctx)).toMatchObject({ title: "Your idea was combined into another", linkLabel: "Open the combined idea", link: "/submissions/c1" })
     expect(buildUpdate(person("reviewer"), ctx)).toMatchObject({ title: "A review you had open was closed", linkLabel: "See the combined idea" })
     expect(buildUpdate(person("lead_reviewer"), ctx)).toMatchObject({ title: "A combined idea is waiting for your review", linkLabel: "Review the combined idea" })
+  })
+  it("the submitter of the lead idea is told his idea leads, not that it was combined into another", () => {
+    const lead = { ...person("sender"), submissionId: "lead1" }
+    const u = buildUpdate(lead, { ...ctx, leadId: "lead1", ideaTitle: "Supplier Past-Performance Risk Scoring" })
+    expect(u.title).toBe("Your idea now leads a combined idea")
+    const offices = ctx.officeIds.map(shortOffice).join(", ")
+    expect(u.body).toBe(`"Supplier Past-Performance Risk Scoring" now brings together 3 ideas from ${offices}. You stay the owner; the ${shortOffice("bts")} reviewer reviews it once.`)
+    expect(u.body).not.toMatch(/is now part of/)
+    expect(u.linkLabel).toBe("Open the combined idea")
+    expect(u.link).toBe("/submissions/c1")
+    // a sender of another member still reads the old notice
+    expect(buildUpdate({ ...person("sender"), submissionId: "m2" }, { ...ctx, leadId: "lead1" }).title).toBe("Your idea was combined into another")
   })
   it("carries the decision maker, the day and the reason", () => {
     expect(whyLine(ctx)).toBe('Avery Lang, 4 Dec: "Same problem."')

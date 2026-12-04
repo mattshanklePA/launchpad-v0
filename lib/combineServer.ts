@@ -130,6 +130,7 @@ export async function runCombine(req: CombineRequest, actor: Actor, io: CombineI
       reason: ctx.reason,
       ideaTitle: own ? titleOf(own) : ctx.combinedTitle ?? "",
       combinedId: ctx.combinedId,
+      leadId: ctx.leadId,
       combinedTitle: ctx.combinedTitle,
       leadOfficeId: ctx.leadOfficeId,
       ownerName: ctx.ownerName,

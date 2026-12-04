@@ -117,7 +117,8 @@ function governStatus(fd: RmfInputs, tenant: TenantConfig): RmfFunctionResult {
 
   const missing: string[] = []
   if (reviewStatus !== "approved") {
-    missing.push(`Review is not yet approved (current status: "${statusLabel(reviewStatus)}").`)
+    // FIX-36 (ES2 only): the reviewer's own pending approval is not a risk reason. Other tenants keep the line.
+    if (!tenant.features.cockpitLook) missing.push(`Review is not yet approved (current status: "${statusLabel(reviewStatus)}").`)
   } else {
     if (!fd.bureauSignoff) missing.push(`Approved with no ${tiers.unit.toLowerCase()} sign-off on file.`)
     if (departmentTierEnabled && !fd.departmentApproval) {

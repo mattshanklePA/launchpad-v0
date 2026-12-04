@@ -31,6 +31,8 @@ type Ctx = {
   /** Title of the told person's own idea in the group. */
   ideaTitle: string
   combinedId?: string
+  /** The id of the idea that leads the combined idea. */
+  leadId?: string
   combinedTitle?: string
   leadOfficeId?: string
   ownerName?: string
@@ -79,6 +81,11 @@ export function buildUpdate(person: Told, c: Ctx): NewUpdate {
       return { ...base, kind: "combined", title: "An idea you own a next step on was combined", link: combinedHref, linkLabel: "Open the combined idea",
         body: `${idea} is now part of ${combinedTitle}, led by ${lead}. Owner: ${c.ownerName ?? ""}.` }
     default:
+      // The submitter of the lead idea: his own idea leads, so he is not told it was "combined into another".
+      if (person.kind === "sender" && c.leadId && person.submissionId === c.leadId) {
+        return { ...base, kind: "combined", title: "Your idea now leads a combined idea", link: combinedHref, linkLabel: "Open the combined idea",
+          body: `${idea} now brings together ${c.memberCount} ideas from ${c.officeIds.map(shortOffice).join(", ")}. You stay the owner; the ${lead} reviewer reviews it once.` }
+      }
       return { ...base, kind: "combined", title: "Your idea was combined into another", link: combinedHref, linkLabel: "Open the combined idea",
         body: `${idea} is now part of ${combinedTitle}, led by ${lead}. Owner: ${c.ownerName ?? ""}.` }
   }
