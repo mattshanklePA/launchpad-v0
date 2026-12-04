@@ -6,10 +6,12 @@
 export const combineCopy = {
   choiceTitle: "Your choice",
   choiceLead: "Either choice clears the hold on all {n} ideas.",
+  choiceLeadTwo: "Either choice clears the hold on both ideas.",
   combineTitle: "Combine into one idea",
   combineBody: "One combined record with a lead office. The {n} ideas close and point to it.",
   separateTitle: "Keep separate and link",
   separateBody: "Each office keeps its own idea and review. Each record shows the other {others}.",
+  separateBodyTwo: "Each office keeps its own idea and review. Each record shows the other idea.",
   whichLeads: "Which idea leads?",
   whichLeadsHelp: "Its office owns the combined idea.",
   suggestedLead: "Suggested: furthest along.",
@@ -71,6 +73,9 @@ export const combineCopy = {
   linkedTitle: "Linked ideas · kept separate",
   linkedLine: "{by} decided on {date} that this idea stays separate: \"{reason}\" Its review goes on as before.",
   linkedShown: "Shown on all {n} records and in each reviewer's review.",
+  linkedShownTwo: "Shown on both records and in each reviewer's review.",
+  linkedFlagged: "Flagged with {others} other {ideas}; kept separate on {date}",
+  moreOffices: "+ {n} more {offices}",
   // Updates
   updatesTitle: "Updates",
   updatesNew: "{n} new",
@@ -78,3 +83,8 @@ export const combineCopy = {
 
 export const fill = (text: string, vars: Record<string, string | number>): string =>
   text.replace(/\{(\w+)\}/g, (_, k) => (k in vars ? String(vars[k]) : `{${k}}`))
+
+/** "both" for two, else "all three", "all four" (n is a count of two or more). */
+export const allOf = (n: number, spelled: string): string => (n === 2 ? "both" : `all ${spelled}`)
+
+export const moreOffices = (n: number): string => fill(combineCopy.moreOffices, { n, offices: n === 1 ? "office" : "offices" })

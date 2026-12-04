@@ -14,6 +14,8 @@ import type { TenantConfig } from "@/lib/tenant"
 import { tenantCopy } from "@/lib/tenant/copy"
 import { optionLabel } from "@/lib/optionLabel"
 import { businessUnitLabel, getBusinessUnit, type SubmissionStatus } from "@/lib/reviewWorkflow"
+import { combinedSummary, type CombinedLine } from "@/lib/combine"
+import { moreOffices } from "@/lib/combineCopy"
 import type { ReviewStep, ReviewStepKey } from "@/lib/reviewSteps"
 import { cn } from "@/lib/utils"
 
@@ -68,10 +70,16 @@ export function ReviewStepList({
     ] as [string, string][]
   ).filter(([, v]) => v.trim())
 
+  // A combined idea keeps its lines in `combinedLines`: show the lead office's line and how many more offices have one.
+  const combined = (fd as unknown as { combinedLines?: Record<string, CombinedLine[]> }).combinedLines
+  const fromCombined = (key: string): string => {
+    const sum = combinedSummary(combined?.[key])
+    return sum ? (sum.more > 0 ? `${sum.text} ${moreOffices(sum.more)}` : sum.text) : ""
+  }
   const facts: [string, string][] = [
-    ["Problem", fd.problemDefinition || fd.coreProblem || "Not yet set"],
-    ["Who uses it", fd.targetUserSummary || fd.targetUserContext || (fd.targetAudience ? optionLabel(tenant, fd.targetAudience, ["targetAudiences"]) : "") || "Not yet set"],
-    ["Data", fd.trainingDataDescription?.trim() || "Not yet set"],
+    ["Problem", fromCombined("problem") || fd.problemDefinition || fd.coreProblem || "Not yet set"],
+    ["Who uses it", fromCombined("users") || fd.targetUserSummary || fd.targetUserContext || (fd.targetAudience ? optionLabel(tenant, fd.targetAudience, ["targetAudiences"]) : "") || "Not yet set"],
+    ["Data", fromCombined("data") || fd.trainingDataDescription?.trim() || "Not yet set"],
   ]
 
   const titles: Record<ReviewStepKey, string> = {

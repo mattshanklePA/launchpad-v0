@@ -91,16 +91,12 @@ export function ClusterProfiles({
                 {columns.map((c, i) => {
                   const note = row.notes[i]
                   if (!c.profile) {
+                    // One "No profile yet. Add one" per office with none, spanning the rows (as the mock shows).
+                    if (r > 0) return null
                     return (
-                      <td key={c.submissionId} className={TD}>
-                        {r === 0 ? (
-                          <>
-                            <span className="text-[12px] text-[var(--ks-ink-700)]">{copy.profileNone}</span>
-                            {copy.profileAdd ? <span className="ml-1 font-semibold text-[var(--ks-ink-900)]">{copy.profileAdd}</span> : null}
-                          </>
-                        ) : (
-                          "–"
-                        )}
+                      <td key={c.submissionId} rowSpan={rows.length} className={TD}>
+                        <span className="text-[12px] text-[var(--ks-ink-700)]">{copy.profileNone}</span>
+                        {copy.profileAdd ? <span className="ml-1 font-semibold text-[var(--ks-ink-900)]">{copy.profileAdd}</span> : null}
                       </td>
                     )
                   }

@@ -74,7 +74,7 @@ export function LinkedIdeasPanel({ sub }: { sub: Submission }) {
           </li>
         ))}
       </ul>
-      <p className="m-0 text-[13px] text-[var(--ks-ink-700)]">{fill(C.linkedShown, { n: others.length + 1 })}</p>
+      <p className="m-0 text-[13px] text-[var(--ks-ink-700)]">{others.length === 1 ? C.linkedShownTwo : fill(C.linkedShown, { n: others.length + 1 })}</p>
     </div>
   )
 }

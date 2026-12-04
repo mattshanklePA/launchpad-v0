@@ -6,6 +6,9 @@
 import type { Submission } from "@/lib/submissions"
 import type { RationalizationCluster } from "@/lib/rationalization"
 import { getStatus, getBusinessUnit, getOwnerEmail, businessUnitLabel } from "@/lib/reviewWorkflow"
+import { getTenant } from "@/lib/tenant"
+import type { TenantConfig } from "@/lib/tenant/types"
+import { compareProfiles } from "@/lib/programProfiles"
 
 export type TeamUser = { email: string; name: string; role: string; businessUnit?: string | null; office?: string | null }
 export type CombineDecision = "consolidated" | "keep_separate"
@@ -98,12 +101,25 @@ export function whoIsTold(args: {
   return [...out.values()]
 }
 
-function lineOf(s: Submission, from: readonly string[]): string {
+function lineOf(s: Submission, from: readonly string[], tenant: TenantConfig, key: string): string {
   for (const k of from) {
     const v = fd(s)[k]
     if (typeof v === "string" && v.trim()) return v.trim()
   }
+  // Data: where the idea wrote no note, the data its program profile says it would use
+  // (the same line the overlap group page shows).
+  if (key === "data") return compareProfiles([s], tenant).columns[0]?.profile?.mainData?.trim() ?? ""
   return ""
+}
+
+export type CombinedLine = { officeId: string; submissionId: string; text: string }
+
+/** The one line a summary panel shows for a combined idea's field: the lead office's line and how many more offices have one. Null when no line. */
+export function combinedSummary(lines: CombinedLine[] | undefined): { text: string; more: number } | null {
+  if (!lines || lines.length === 0) return null
+  const offices = new Set(lines.map((l) => l.officeId))
+  const more = Math.max(0, offices.size - 1)
+  return { text: lines[0].text, more }
 }
 
 const stoodOf = (s: Submission): string => getStatus(s)
@@ -136,7 +152,7 @@ export type CombinePlan = {
   told: Told[]
 }
 
-export function planCombine(a: PlanBase & { leadId: string; title: string; combinedId: string }): CombinePlan {
+export function planCombine(a: PlanBase & { leadId: string; title: string; combinedId: string; tenant?: TenantConfig }): CombinePlan {
   const lead = a.members.find((m) => m.id === a.leadId)
   if (!lead) throw new Error("The lead idea is not in this group")
   const ordered = [lead, ...a.members.filter((m) => m.id !== a.leadId)]
@@ -146,9 +162,10 @@ export function planCombine(a: PlanBase & { leadId: string; title: string; combi
   const told = whoIsTold({ members: a.members, users: a.users, decision: "consolidated", leadId: a.leadId, decidedByEmail: a.decidedByEmail })
   const toldAt = new Set(told.map((t) => t.submissionId))
 
-  const lines: Record<string, { officeId: string; submissionId: string; text: string }[]> = {}
+  const tenant = a.tenant ?? getTenant()
+  const lines: Record<string, CombinedLine[]> = {}
   for (const f of COMBINE_LINE_FIELDS) {
-    lines[f.key] = ordered.map((m) => ({ officeId: getBusinessUnit(m), submissionId: m.id, text: lineOf(m, f.from) })).filter((l) => l.text)
+    lines[f.key] = ordered.map((m) => ({ officeId: getBusinessUnit(m), submissionId: m.id, text: lineOf(m, f.from, tenant, f.key) })).filter((l) => l.text)
   }
   const drafts: Fd = {}
   for (const k of DRAFT_KEYS) if (fd(lead)[k] !== undefined && fd(lead)[k] !== "") drafts[k] = fd(lead)[k]

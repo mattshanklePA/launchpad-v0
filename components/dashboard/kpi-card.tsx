@@ -28,6 +28,7 @@
 // definition" and "open drill-down").
 
 import Link from "next/link"
+import { Fragment } from "react"
 import { AlertTriangle, TrendingUp, TrendingDown, Minus, ArrowRight, type LucideIcon } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -52,6 +53,7 @@ import {
   kpiDrilldownEntryHref,
   kpiDrilldownEntriesFor,
   drilldownHeading,
+  isDecidedGroup,
   clusterEntrySummary,
   presentCardField,
   drilldownFooterHint,
@@ -165,6 +167,9 @@ const COCKPIT_TD = "border-b border-[var(--ks-limestone)] px-3 py-3 align-middle
 export function CockpitDrilldownTable({ items, groupsOnly }: { items: KpiDrilldownEntry[]; groupsOnly: boolean }) {
   const tenant = getTenant()
   const copy = tenantCopy(tenant)
+  // FIX-35: groups still waiting come first; decided ones sit under them, under a "Decided" line.
+  const ordered = groupsOnly ? [...items.filter((i) => !isDecidedGroup(i)), ...items.filter(isDecidedGroup)] : items
+  const firstDecided = groupsOnly ? ordered.findIndex(isDecidedGroup) : -1
   return (
     <div data-cockpit="drilldown-table" className="min-w-0 overflow-x-auto">
       <table className="w-full border-collapse">
@@ -177,12 +182,19 @@ export function CockpitDrilldownTable({ items, groupsOnly }: { items: KpiDrilldo
           </tr>
         </thead>
         <tbody>
-          {items.map((item) => {
+          {ordered.map((item, idx) => {
             const cluster = isDuplicateClusterEntry(item)
             const memberCount = memberCountLabel(item)
+            const decided = isDecidedGroup(item)
             const { badge, descriptor } = presentCardField(item)
             return (
-              <tr key={item.id}>
+              <Fragment key={item.id}>
+              {idx === firstDecided && (
+                <tr data-decided-heading="">
+                  <th colSpan={4} scope="colgroup" className={cn(COCKPIT_TH, "bg-[var(--ks-limestone)]")}>Decided</th>
+                </tr>
+              )}
+              <tr>
                 <td className={cn(COCKPIT_TD, "min-w-[200px]")}>
                   <p className="m-0 font-semibold" title={item.title}>
                     {item.title}
@@ -193,9 +205,9 @@ export function CockpitDrilldownTable({ items, groupsOnly }: { items: KpiDrilldo
                 <td className={COCKPIT_TD}>{item.bureauLabel}</td>
                 <td className={COCKPIT_TD}>
                   <span className="flex flex-wrap items-center gap-1.5">
-                    <SquareTag>{item.stage}</SquareTag>
+                    <SquareTag>{decided ? "Decided" : item.stage}</SquareTag>
                     {memberCount && <SquareTag>{memberCount}</SquareTag>}
-                    {badge && <SquareTag>{badge}</SquareTag>}
+                    {badge && !decided && <SquareTag>{badge}</SquareTag>}
                   </span>
                 </td>
                 <td className={COCKPIT_TD}>
@@ -205,6 +217,7 @@ export function CockpitDrilldownTable({ items, groupsOnly }: { items: KpiDrilldo
                   </Link>
                 </td>
               </tr>
+              </Fragment>
             )
           })}
         </tbody>
