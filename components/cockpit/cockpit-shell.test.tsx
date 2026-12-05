@@ -307,3 +307,13 @@ describe("CockpitShell office picker (NL-14, #332)", () => {
   })
 })
 
+
+describe("FIX-40: the signed-in person stays top right", () => {
+  it("renders the user menu in the band's account slot, not among the page controls", () => {
+    const el = renderShell(es2, session("admin"))
+    const account = el.querySelector('[data-cockpit="band-account"]')
+    const actions = el.querySelector('[data-cockpit="band-actions"]')
+    expect(account?.textContent).toContain("admin user")
+    expect(actions?.textContent ?? "").not.toContain("admin user")
+  })
+})

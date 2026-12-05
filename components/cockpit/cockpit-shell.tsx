@@ -159,7 +159,11 @@ export function CockpitShell({
         </DropdownMenuContent>
       </DropdownMenu>
       )}
-      {session && (
+    </>
+  )
+
+  // FIX-40: the signed-in person sits in the band's own account slot, pinned top right.
+  const account = session ? (
         <DropdownMenu>
           <DropdownMenuTrigger
             className={`flex flex-col items-end text-right text-[var(--ks-chalk)] ${FOCUS}`}
@@ -174,9 +178,7 @@ export function CockpitShell({
             <UserMenuItems session={session} tenant={tenant} onSignOut={handleSignOut} />
           </DropdownMenuContent>
         </DropdownMenu>
-      )}
-    </>
-  )
+  ) : null
 
   return (
     <CockpitBandContext.Provider value={{ setContent: setBand, rightSlot }}>
@@ -187,6 +189,7 @@ export function CockpitShell({
         subtitle={band?.subtitle}
         nav={nav}
         actions={actions}
+        account={account}
         background={tenant.theme.primary}
         className="sticky top-0 z-30"
       />
