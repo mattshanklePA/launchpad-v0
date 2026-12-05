@@ -230,10 +230,10 @@ describe("MOCK-3 review step (Review-Decide mock)", () => {
 describe("MOCK-3 decided record (Decided-Record mock)", () => {
   const rejected = () => submission({ id: "s1", status: "rejected", ...REJECTED })
 
-  it("the decision panel has a red top rule, the word 'Not approved', who, date, and a Locked tag", async () => {
+  it("the decision panel has a red-tinted verdict panel, the word 'Not approved', who, date, and the lock (FIX-41)", async () => {
     const el = await open("es2", rejected())
     const block = el.querySelector('[data-cockpit="decision-block"]')!
-    expect(block.className).toContain("border-t-[3px]")
+    expect(block.querySelector('[data-cockpit="decision-lead"]')?.getAttribute("data-tone")).toBe("rejected")
     expect(block.getAttribute("data-decision")).toBe("rejected")
     expect(block.textContent).toContain("The decision")
     expect(block.textContent).toContain("Not approved")
