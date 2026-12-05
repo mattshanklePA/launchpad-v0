@@ -230,10 +230,10 @@ describe("MOCK-3 review step (Review-Decide mock)", () => {
 describe("MOCK-3 decided record (Decided-Record mock)", () => {
   const rejected = () => submission({ id: "s1", status: "rejected", ...REJECTED })
 
-  it("the decision panel has a red top rule, the word 'Not approved', who, date, and a Locked tag", async () => {
+  it("the decision panel has a red-tinted verdict panel, the word 'Not approved', who, date, and the lock (FIX-41)", async () => {
     const el = await open("es2", rejected())
     const block = el.querySelector('[data-cockpit="decision-block"]')!
-    expect(block.className).toContain("border-t-[3px]")
+    expect(block.querySelector('[data-cockpit="decision-lead"]')?.getAttribute("data-tone")).toBe("rejected")
     expect(block.getAttribute("data-decision")).toBe("rejected")
     expect(block.textContent).toContain("The decision")
     expect(block.textContent).toContain("Not approved")
@@ -283,5 +283,21 @@ describe("FIX-31 cleared record order (ES2)", () => {
     expect(next).not.toBeNull()
     expect(decision).not.toBeNull()
     expect(next.compareDocumentPosition(decision) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
+describe("FIX-46: an executive opening an idea in review reads it, and does not land in the reviewer's form", () => {
+  it("Avery (admin, whole enterprise) gets the idea's own title, no step screen and no answers to give", async () => {
+    mockSession = { userId: "u9", email: "avery.lang@es2.demo", name: "Avery Lang", role: "admin", loggedInAt: new Date(0).toISOString() }
+    const el = await open("es2", submission({ id: "s1", status: "in_review" }))
+    const band = el.querySelector('[data-cockpit="header-band"]')!
+    expect(band.querySelector('[data-band="eyebrow"]')!.textContent).not.toMatch(/STEP \d OF \d/)
+    expect(band.querySelector("h1")!.textContent).not.toMatch(/\?$/)
+    expect(Array.from(el.querySelectorAll("button")).some((b) => /^Save and go to step/.test(b.textContent || ""))).toBe(false)
+    expect(el.querySelectorAll('input[type="radio"]').length).toBe(0)
+  })
+  it("a reviewer still gets the step screen", async () => {
+    const el = await open("es2", submission({ id: "s1", status: "in_review" }))
+    expect(el.querySelector('[data-cockpit="header-band"] [data-band="eyebrow"]')!.textContent).toMatch(/STEP \d OF \d/)
   })
 })

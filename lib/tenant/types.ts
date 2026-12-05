@@ -581,7 +581,7 @@ export type TenantCopy = {
   riskQDraftMark: string                // marks an answer Plumb drafted until the reviewer touches it
   homeNewIdeasOne: string               // "Do this first" headline; {n}
   homeNewIdeasMany: string              // {n}
-  homeNewIdeasOpen: string              // link to the oldest one's review screen
+  homeNewIdeasOpen: string              // link to the newest one's review screen (FIX-45)
   plumbSeeAttention: string             // Plumb's footer when a card on the page is at attention or worse
   ownIdeaLine: string                   // FIX-23: under Approve/Reject when the reviewer sent the idea; empty = no such rule
   useCaseNoun: string                   // FIX-37: "use case" by default; ES2 says "idea" on My work, Portfolio and Decision Center

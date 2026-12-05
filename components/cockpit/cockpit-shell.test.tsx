@@ -74,6 +74,7 @@ function renderShell(tenant: TenantConfig, s: MockSession, extra: { title?: stri
 beforeEach(() => {
   mockSession = null
   mockPath = "/decisions"
+  window.sessionStorage.clear()
 })
 
 describe("DashboardShell switch (NL-2, #283)", () => {
@@ -157,6 +158,13 @@ describe("CockpitShell, one band and one width (NL-10, #311)", () => {
       mockPath = path
       expect(lit(renderShell(es2, session("admin"))), path).toEqual(["My work"])
     }
+  })
+
+  it("FIX-47: a record opened from Portfolio keeps Portfolio lit", () => {
+    mockPath = "/report"
+    renderShell(es2, session("admin"))
+    mockPath = "/submissions/s1"
+    expect(lit(renderShell(es2, session("admin")))).toEqual(["Portfolio"])
   })
 
   it("lights nothing on admin and My ideas, which name themselves in the band eyebrow", () => {

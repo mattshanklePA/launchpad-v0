@@ -122,9 +122,10 @@ describe("FIX-20 #4: the decision box lines up", () => {
     expect(facts[0].role).toBe("decision")
     expect(facts[facts.length - 1].role).toBe("lock")
     const el = render(<DecisionBlock title="The decision" decision="approved" facts={facts} />)
+    // FIX-41: the risk level moved into the verdict panel; the grid is two by two.
+    expect(facts.find((f) => f.label === "Risk")?.role).toBe("risk")
     const cells = Array.from(el.querySelectorAll("dl > div"))
-    expect(cells.map((c) => c.querySelector("dt")!.textContent)).toEqual(["Decided by", "Date", "Risk", "Decided in", "Record"])
-    expect(cells[2].className).toContain("col-span-full")
+    expect(cells.map((c) => c.querySelector("dt")!.textContent)).toEqual(["Decided by", "Date", "Decided in", "Record"])
     expect(cells[0].className).not.toContain("col-span")
   })
 })

@@ -54,6 +54,7 @@ import {
 import { getPlumbRead, draftGovernanceFields } from "@/app/actions"
 import { pushApprovedSubmission } from "@/app/systemConnector-actions"
 import { getTenant, type TenantConfig } from "@/lib/tenant"
+import { lastSection } from "@/lib/lastSection"
 import { tenantCopy } from "@/lib/tenant/copy"
 import { decisionReasonComment, decisionReasonText, saveDecisionReason } from "@/lib/decisionReason"
 import {
@@ -204,7 +205,9 @@ export function SubmissionDetail({ id }: { id: string }) {
 
   const session = typeof window !== "undefined" ? getSession() : null
   const role = session?.role || "submitter"
-  const isReviewer = role === "reviewer" || role === "admin"
+  // FIX-46 (ES2): an executive (admin over the whole enterprise) reads ideas; the review controls are the reviewers'.
+  const executiveReader = !!getTenant().features.cockpitLook && hasDepartmentTransparency(session)
+  const isReviewer = role === "reviewer" || (role === "admin" && !executiveReader)
 
   // Deep-linkable tabs (`?tab=decision|governance|conversation`, issue #206)
   // — read once on mount, same pattern as app/admin/page.tsx, so no Suspense
@@ -641,6 +644,8 @@ export function SubmissionDetail({ id }: { id: string }) {
 
   // NL-6 (#287): ES2 only. The same values the page already shows, regrouped.
   const cockpit = !!tenant.features.cockpitLook
+  // FIX-47 (ES2): Back goes to the section the record was opened from; other sites keep My work.
+  const backHref = cockpit && typeof window !== "undefined" ? lastSection() : "/home"
   const keyFacts: KeyFact[] = [
     ...buildRiskFacts(sub, tenant, resolvedRmf),
     { label: "Status", value: statusLabel(status), tag: true, tone: status === "in_review" ? "attention" : status === "needs_info" ? "alert" : "neutral" },
@@ -754,7 +759,7 @@ export function SubmissionDetail({ id }: { id: string }) {
   if (cockpit && status === "combined" && fdAny.combinedInto) {
     return (
       <div className="flex min-w-0 flex-col gap-[18px]">
-        <Link href="/home" className="text-sm text-uspto-blue-primary hover:underline"><ArrowLeft className="w-4 h-4 inline mr-1" />Back</Link>
+        <Link href={backHref} className="text-sm text-uspto-blue-primary hover:underline"><ArrowLeft className="w-4 h-4 inline mr-1" />Back</Link>
         <RecordBandContent placeLabel={recordPlaceShortLabel(getBusinessUnit(sub), getOffice(sub))} status={status} title={fd.useCaseTitle || "Untitled idea"} />
         <MemberCombinedRecord sub={sub} />
         <div className="flex flex-col gap-2 border border-[var(--ks-limestone-dark)] bg-white p-5 text-[14px]">
@@ -768,7 +773,7 @@ export function SubmissionDetail({ id }: { id: string }) {
   return (
     <div className="flex flex-col items-stretch gap-[18px] lg:flex-row lg:items-start">
       <div className={cn(stepScreen ? "" : PRIMARY_COLUMN_CLASS, "min-w-0 flex-1 space-y-[18px]")}>
-        <Link href="/home" className="text-sm text-uspto-blue-primary hover:underline"><ArrowLeft className="w-4 h-4 inline mr-1" />Back</Link>
+        <Link href={backHref} className="text-sm text-uspto-blue-primary hover:underline"><ArrowLeft className="w-4 h-4 inline mr-1" />Back</Link>
 
         {cockpit && !decided ? cockpitBand : null}
         {decidedBand}

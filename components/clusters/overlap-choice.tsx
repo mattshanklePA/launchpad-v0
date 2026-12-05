@@ -49,7 +49,8 @@ export function OverlapChoice({
   members: Submission[]
   decision: Rationalization | undefined
   onDecided: () => void | Promise<void>
-  onRecorded?: () => void
+  /** FIX-43: called with the combined idea's id after a combine, nothing after keep separate. */
+  onRecorded?: (combinedId?: string) => void
 }) {
   const { toast } = useToast()
   const copy = tenantCopy()
@@ -99,7 +100,7 @@ export function OverlapChoice({
       } else {
         setToldAfter(answer.told)
         toast({ title: C.toldAfter.replace("{n}", String(answer.told.length)), description: answer.told.map((t) => t.name).join(", ") })
-        onRecorded?.()
+        onRecorded?.(action === "combine" ? answer.combinedId : undefined)
       }
     } catch (e) {
       toast({ variant: "destructive", title: "Couldn't record the decision", description: e instanceof Error ? e.message : "Something went wrong. Try again." })

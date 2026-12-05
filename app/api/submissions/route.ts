@@ -17,6 +17,8 @@ import { alreadyHaveEnabled, authorizeWrite, visibleToSession } from "@/lib/serv
 import { OPEN_STATUSES } from "@/lib/alreadyHave"
 import { getStatus } from "@/lib/reviewWorkflow"
 import type { Submission } from "@/lib/submissions"
+import { getTenant } from "@/lib/tenant"
+import { pickUnitReviewer } from "@/lib/pickUnitReviewer"
 
 export const dynamic = "force-dynamic" // never cache list reads
 export const revalidate = 0
@@ -115,14 +117,16 @@ export async function POST(req: Request) {
     if (guard.session.role === "submitter" && typeof unit === "string" && unit) {
       const { data: reviewers, error: reviewerErr } = await supabase
         .from("users")
-        .select("name,email")
+        // FIX-45: the office column is read on ES2 only; other sites' queries are unchanged.
+        .select((getTenant().features.cockpitLook ? "name,email,office" : "name,email") as string)
         .eq("role", "reviewer")
         .eq("business_unit", unit)
         .order("created_at", { ascending: true })
-        .limit(1)
+        .limit(getTenant().features.cockpitLook ? 20 : 1)
       if (reviewerErr) throw reviewerErr
-      const r = (reviewers || [])[0] as { name: string; email: string } | undefined
-      reviewerForUnit = (u) => (r && u === unit ? { name: r.name, email: r.email } : null)
+      // FIX-45 (ES2): the office's own reviewer first; other sites keep the first one on file.
+      const r = pickUnitReviewer((reviewers || []) as unknown as { name: string; email: string; office?: string | null }[], !!getTenant().features.cockpitLook)
+      reviewerForUnit = (u) => (r && u === unit ? r : null)
     }
     const decision = authorizeWrite({
       alreadyHave,

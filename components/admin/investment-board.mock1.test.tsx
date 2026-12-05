@@ -139,9 +139,10 @@ describe("MOCK-1 columns and cards", () => {
     expect(card(el, "fielded").textContent).toContain("In use")
     expect(card(el, "fielded").textContent).toContain("Done")
   })
-  it("a title may run to two lines", () => {
+  // FIX-50 (5 Dec): two lines cut most titles short on the board's narrow columns; three read whole.
+  it("a title may run to three lines", () => {
     const t = card(board(), "to_decide").querySelector('[data-card="title"]')!
-    expect(t.className).toContain("line-clamp-2")
+    expect(t.className).toContain("line-clamp-3")
     expect(t.className).not.toContain("truncate")
   })
   it("every health tag is a square tag with a word", () => {
