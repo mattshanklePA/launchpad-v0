@@ -30,5 +30,7 @@ describe("FIX-40 HeaderBand layout", () => {
     const el = render(<HeaderBand eyebrow="E" title="T" actions={<button>Act</button>} />)
     const title = el.querySelector("h1")?.parentElement as HTMLElement
     expect(title.className).toContain("min-w-[12rem]")
+    // FIX-48: no early cap that wraps a normal page title.
+    expect(title.className).not.toContain("max-w-[36rem]")
   })
 })

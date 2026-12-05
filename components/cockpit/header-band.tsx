@@ -43,7 +43,7 @@ export function HeaderBand({
           full-width row of their own, under the title, with the account still top right. */}
       <div data-cockpit="band-row" className="flex flex-wrap items-center gap-x-4 gap-y-3 md:flex-nowrap">
         <KeystoneMark />
-        <div className="flex min-w-[12rem] max-w-[36rem] shrink flex-col gap-0.5">
+        <div className="flex min-w-[12rem] max-w-[60rem] shrink flex-col gap-0.5">
           <span className="font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--ks-amber-light)]">
             {eyebrow}
           </span>

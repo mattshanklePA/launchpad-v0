@@ -22,6 +22,7 @@ import { SidebarProvider } from "@/components/ui/sidebar"
 import { HeaderBand } from "./header-band"
 import { CockpitBandContext, type BandContent } from "./band-context"
 import { SampleDataStrip } from "./sample-data-strip"
+import { lastSection, rememberSection, sectionForRecord } from "@/lib/lastSection"
 
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ks-active-blue)]"
 
@@ -79,6 +80,14 @@ export function CockpitShell({
     setSession(getSession())
   }, [])
 
+  // FIX-47: a record keeps lit the tab it was opened from.
+  const [fromSection, setFromSection] = useState<string>("/home")
+  useEffect(() => {
+    if (!pathname) return
+    rememberSection(pathname)
+    setFromSection(lastSection())
+  }, [pathname])
+
   const handleSignOut = () => {
     logout()
     setSession(null)
@@ -98,7 +107,7 @@ export function CockpitShell({
   const nav = (
     <nav aria-label="Primary" className="flex flex-wrap items-end gap-1">
       {tabs.map((tab) => {
-        const active = tabIsLit(pathname, tab.href)
+        const active = pathname ? sectionForRecord(pathname, fromSection as "/home") === tab.href : false
         return (
           <Link
             key={tab.href}

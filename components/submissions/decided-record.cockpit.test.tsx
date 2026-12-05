@@ -81,7 +81,7 @@ describe("decided record, band and decision block", () => {
     expect(el.textContent).toBe("")
   })
 
-  it("the decision block is a panel: label and tag on the left, a label and value grid, a Locked tag on the right", () => {
+  it("the decision block is a panel: the verdict on the left, a label and value grid, the lock beside Record (FIX-41)", () => {
     const c = tenantCopy(es2)
     const el = render(
       <DecisionBlock
@@ -98,8 +98,8 @@ describe("decided record, band and decision block", () => {
     expect(el.textContent).toContain("The decision")
     const labels = Array.from(el.querySelectorAll("dt")).map((d) => d.textContent)
     expect(labels).toEqual(["Decided by", "Record"])
-    const tags = Array.from(el.querySelectorAll('[data-cockpit="square-tag"]')).map((t) => t.textContent)
-    expect(tags).toEqual(["Approved", "Locked"])
+    expect(el.querySelector('[data-cockpit="decision-verdict"]')?.textContent).toBe("Approved")
+    expect(Array.from(el.querySelectorAll("dd")).pop()?.textContent).toBe("Locked · This decision is final; contact the office to reopen.")
   })
 
   it("the new strings are ES2 copy and match the defaults", () => {

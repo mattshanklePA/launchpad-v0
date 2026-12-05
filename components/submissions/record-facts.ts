@@ -86,7 +86,7 @@ export function buildDecidedFacts(i: DecidedFactsInput): KeyFact[] {
     { role: "decision", label: copy.decisionFactDecision, value: i.decision === "approved" ? "Approved" : copy.decisionRejectedWord, tag: true, tone: i.decision === "approved" ? "healthy" : "alert" },
     ...(i.decidedByName ? [{ label: copy.decisionFactBy, value: `${i.decidedByName}${i.decidedByUnitShort ? ` · ${i.decidedByUnitShort}` : ""}` }] : []),
     ...(i.decidedAtText ? [{ label: copy.decisionFactDate, value: i.decidedAtText }] : []),
-    ...(i.risk ? [{ ...i.risk, tag: true, wide: true }] : []),
+    ...(i.risk ? [{ ...i.risk, role: "risk" as const, tag: true, wide: true }] : []),
     ...(i.decidedAtText && i.daysText !== undefined ? [{ label: copy.decisionFactDays, value: i.daysText }] : []),
     { label: copy.decisionFactLock, value: i.reversibilityText },
     // MOCK-3: the lock sits on the right of the decision panel as its own tag.

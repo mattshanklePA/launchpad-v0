@@ -13,7 +13,8 @@ import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { useToast } from "@/components/ui/use-toast"
 import type { Submission } from "@/lib/submissions"
-import { patchSubmissionFormData } from "@/lib/submissions"
+import { getSubmissions, patchSubmissionFormData } from "@/lib/submissions"
+import { canOpenSubmissionLink } from "@/lib/visibleLink"
 import { getSession } from "@/lib/auth"
 import { canUndoToday, COMBINE_LINE_FIELDS, shortOffice } from "@/lib/combine"
 import { combineCopy as C, fill } from "@/lib/combineCopy"
@@ -32,13 +33,15 @@ export function MemberCombinedRecord({ sub }: { sub: Submission }) {
   const into = fd(sub).combinedInto as Fd
   const office = shortOffice(getBusinessUnit(sub))
   const asked = fd(sub).rationalization?.decidedByEmail as string | undefined
+  // FIX-44: someone who cannot open the combined idea (another office's reviewer) gets its name, not a link.
+  const canOpen = canOpenSubmissionLink(`/submissions/${into.combinedId}`, getSubmissions())
   return (
     <div data-member-combined="" className="flex flex-col gap-4">
       <div className={panel}>
         <p className={micro}>{C.memberCombinedTitle}</p>
         <p className="m-0 text-[15px] text-[var(--ks-ink-900)]">
           {C.memberCombinedLine.split("{title}")[0]}
-          <Link href={`/submissions/${into.combinedId}`} className={link}>{into.title}</Link>
+          {canOpen ? <Link href={`/submissions/${into.combinedId}`} className={link}>{into.title}</Link> : <span className="font-semibold">{into.title}</span>}
           {fill(C.memberCombinedLine.split("{title}")[1], { office: shortOffice(into.leadOfficeId) })}
         </p>
         <p className="m-0 text-[14px] text-[var(--ks-ink-900)]">
@@ -46,7 +49,7 @@ export function MemberCombinedRecord({ sub }: { sub: Submission }) {
         </p>
         <p className="m-0 text-[14px] text-[var(--ks-ink-700)]">{fill(C.memberFollow, { owner: into.ownerName, office: shortOffice(into.leadOfficeId) })}</p>
         <div className="flex flex-wrap gap-4 pt-1">
-          <Link href={`/submissions/${into.combinedId}`} className={link}>{C.openCombined}</Link>
+          {canOpen ? <Link href={`/submissions/${into.combinedId}`} className={link}>{C.openCombined}</Link> : null}
           {asked && <a href={`mailto:${asked}`} className={link}>Ask a question about this decision</a>}
         </div>
       </div>

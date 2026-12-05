@@ -136,7 +136,8 @@ describe("FIX-22 #3: a new idea tells its reviewer", () => {
     expect(items[0].href).toBe("/submissions/es2-a")
   })
 
-  it("says how many and links the oldest first; an idea in review counts, a decided one does not", () => {
+  // FIX-45 (5 Dec): the newest first, so the idea just sent is one click away ("Open the newest").
+  it("says how many and links the newest first; an idea in review counts, a decided one does not", () => {
     const subs = [
       idea("late", "2026-12-03T14:00:00.000Z"),
       idea("old", "2026-12-01T09:00:00.000Z", { status: "in_review" }),
@@ -144,7 +145,8 @@ describe("FIX-22 #3: a new idea tells its reviewer", () => {
     ]
     const items = sortActionItemsBySeverity(buildActionItems(emptyMetrics, true, getDashboardActions(ATR, subs, es2), es2))
     expect(items[0].title).toBe("2 new ideas to review")
-    expect(items[0].href).toBe("/submissions/old")
+    expect(items[0].href).toBe("/submissions/late")
+    expect(items[0].actionLabel).toBe("Open the newest")
   })
 
   it("it leads even over an overlap group that is waiting", () => {
