@@ -20,7 +20,7 @@ export const combineCopy = {
   happensTitle: "What happens when you confirm",
   toldTitle: "Who is told · {n} people",
   toldTitleOne: "Who is told · 1 person",
-  toldChannel: "In Keystone (Updates on My work) and by the office's usual channel where one is set.",
+  toldChannel: "In Keystone, as an update on each person's My work.",
   confirmCombine: "Combine into one idea",
   confirmSeparate: "Keep separate and link",
   cancel: "Cancel",

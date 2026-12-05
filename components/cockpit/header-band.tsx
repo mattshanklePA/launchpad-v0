@@ -12,6 +12,7 @@ export function HeaderBand({
   title,
   subtitle,
   actions,
+  account,
   nav,
   background,
   className,
@@ -21,6 +22,8 @@ export function HeaderBand({
   title: string
   subtitle?: string
   actions?: ReactNode
+  /** FIX-40: the signed-in person. Pinned top right; never wraps onto its own line. */
+  account?: ReactNode
   nav?: ReactNode
   /** Tenant `theme.primary`; defaults to --ks-basalt-800. */
   background?: string
@@ -35,9 +38,12 @@ export function HeaderBand({
       className={cn("border-b-[3px] border-[var(--ks-amber)] px-8 py-3.5 text-[var(--ks-chalk)]", className)}
       style={{ background: background ?? "var(--ks-basalt-800)" }}
     >
-      <div className="flex flex-wrap items-center gap-4">
+      {/* FIX-40: title and account hold the first row; the actions take the space
+          between and wrap inside it as the window narrows. Below md they drop to a
+          full-width row of their own, under the title, with the account still top right. */}
+      <div data-cockpit="band-row" className="flex flex-wrap items-center gap-x-4 gap-y-3 md:flex-nowrap">
         <KeystoneMark />
-        <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex min-w-[12rem] max-w-[36rem] shrink flex-col gap-0.5">
           <span className="font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--ks-amber-light)]">
             {eyebrow}
           </span>
@@ -46,8 +52,19 @@ export function HeaderBand({
           </Heading>
           {subtitle ? <p className="m-0 text-[13px] text-[var(--ks-chalk)]">{subtitle}</p> : null}
         </div>
-        <div className="flex-1" />
-        {actions ? <div className="flex flex-wrap items-center gap-3">{actions}</div> : null}
+        {actions ? (
+          <div
+            data-cockpit="band-actions"
+            className="order-last flex w-full min-w-0 flex-wrap items-center gap-3 md:order-none md:w-auto md:flex-1 md:justify-end"
+          >
+            {actions}
+          </div>
+        ) : null}
+        {account ? (
+          <div data-cockpit="band-account" className="ml-auto shrink-0">
+            {account}
+          </div>
+        ) : null}
       </div>
       {nav ? <div className="mt-3">{nav}</div> : null}
     </header>
