@@ -51,6 +51,7 @@ import { es2CpeSeedSubmissions } from "@/lib/seedSubmissionsEs2Cpe"
 import { es2 } from "@/lib/tenant/es2"
 import type { GovernanceCaptureReview, GovernanceFieldReviewEntry } from "@/lib/governanceCapture"
 import { resolveRmfProfile } from "@/lib/rmfProfileReview"
+import { applyNextStepChange, type NextStep, type NextStepChange, type Person, type TrackId } from "@/lib/nextSteps"
 
 function mk(partial: Partial<FormData>): FormData {
   return { ...initialFormData, ...partial }
@@ -1492,9 +1493,130 @@ function withAssignedReviewer(s: Submission): Submission {
   return { ...s, formData: { ...fd, assignedReviewerName: r.name, assignedReviewerEmail: r.email } as unknown as FormData }
 }
 
+// ─── IB-2: a believable spread of next steps on the cleared sample ideas ─────
+// Sample data. Built by replaying each idea's moves through applyNextStepChange
+// (lib/nextSteps.ts), the same rules the server route uses, so a seeded record
+// can never be one the route would refuse. Every time and date is worked out
+// from now. Avery Lang (the enterprise admin) decides; owners are people already
+// in db/migrations/es2/0001_es2_users_seed.sql, and nobody owns their own idea
+// unless they lead its office. Cleared ideas not listed here stay "to decide".
+// Vendor demos is empty on purpose: there are only nine cleared ideas.
+const AVERY: Person = { name: "Avery Lang", email: "avery.lang@es2.demo" }
+const P = {
+  alan: { name: "Alan Brooks", email: "alan.brooks@es2.demo" },
+  nora: { name: "Nora Quist", email: "nora.quist@es2.demo" },
+  victor: { name: "Victor Hale", email: "victor.hale@es2.demo" },
+  jordan: { name: "Jordan Pierce", email: "jordan.pierce@es2.demo" },
+  karen: { name: "Karen Udall", email: "karen.udall@es2.demo" },
+  derek: { name: "Derek Hsu", email: "derek.hsu@es2.demo" },
+} satisfies Record<string, Person>
+
+type SeedMove =
+  | { daysAgo: number; track: TrackId; owner: Person; reason: string; milestone?: { text: string; dueInDays: number } }
+  | { daysAgo: number; note: string; stepsDone?: string[]; blockedReason?: string }
+
+const NEXT_STEP_PLAN: Record<string, SeedMove[]> = {
+  "es2-acws-clause-recommendation": [
+    { daysAgo: 40, track: "pilot", owner: P.alan, reason: "A small pilot is the safest way to start.", milestone: { text: "Pilot group finishes the first month", dueInDays: -20 } },
+    { daysAgo: 12, track: "fielded", owner: P.alan, reason: "Pilot measures were met." },
+    { daysAgo: 6, note: "Authorized, listed in the inventory, first report sent.", stepsDone: ["authorized", "inventory", "measures_reported"] },
+  ],
+  "es2-acws-migration-data-quality": [
+    { daysAgo: 36, track: "pilot", owner: P.nora, reason: "The need is clear and a pilot can start with one office.", milestone: { text: "Pilot group starts using it", dueInDays: 10 } },
+    { daysAgo: 3, note: "Measures set. Waiting on file access.", stepsDone: ["measures"], blockedReason: "Waiting on access to the transferred contract files." },
+  ],
+  "es2-atis-course-content-refresh": [
+    { daysAgo: 30, track: "build_in_house", owner: P.victor, reason: "Our own team can build this.", milestone: { text: "First version to the course owners", dueInDays: -6 } },
+    { daysAgo: 12, note: "Team named and funding confirmed.", stepsDone: ["team"] },
+  ],
+  "es2-hrfm-meeting-transcription": [
+    { daysAgo: 28, track: "market_research", owner: P.jordan, reason: "Check what the market offers first." },
+    { daysAgo: 14, track: "buy", owner: P.jordan, reason: "Market research found a product that fits.", milestone: { text: "Contract package to the contracting office", dueInDays: 21 } },
+    { daysAgo: 5, note: "Buying path picked.", stepsDone: ["path"] },
+  ],
+  "es2-logfin-unliquidated-obligations": [
+    { daysAgo: 15, track: "market_research", owner: P.karen, reason: "See what is on the market before spending money.", milestone: { text: "Market research summary written", dueInDays: 12 } },
+    { daysAgo: 4, note: "Need written in plain words.", stepsDone: ["need"] },
+  ],
+  "es2-bts-license-right-sizing": [
+    { daysAgo: 12, track: "use_what_we_have", owner: P.derek, reason: "An enterprise license already covers most of this.", milestone: { text: "Seats set up for the first office", dueInDays: 7 } },
+    { daysAgo: 2, note: "Tool confirmed to fit.", stepsDone: ["fits"] },
+  ],
+}
+
+const SUGGESTIONS: Record<string, { track: TrackId; by: Person; daysAgo: number }> = {
+  "es2-logfin-invoice-mismatch-notes": { track: "use_what_we_have", by: P.karen, daysAgo: 6 },
+}
+
+function withNextStep(s: Submission): Submission {
+  const moves = NEXT_STEP_PLAN[s.id]
+  const suggestion = SUGGESTIONS[s.id]
+  if (!moves && !suggestion) return s
+  const at = (days: number) => hoursAgo(days * DAY_HOURS)
+  const dueOn = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)
+  let cur: NextStep | null = null
+  const apply = (change: NextStepChange, actor: Person, daysAgo: number) => {
+    const r = applyNextStepChange(cur, change, actor, at(daysAgo))
+    if (!r.ok) throw new Error(`Seed next step for ${s.id}: ${r.error}`)
+    cur = r.nextStep
+  }
+  if (suggestion) apply({ type: "suggest", track: suggestion.track }, suggestion.by, suggestion.daysAgo)
+  for (const m of moves ?? []) {
+    if ("track" in m) {
+      apply({ type: "set_track", track: m.track, owner: m.owner, reason: m.reason, milestone: m.milestone ? { text: m.milestone.text, due: dueOn(m.milestone.dueInDays) } : null }, AVERY, m.daysAgo)
+    } else {
+      apply({ type: "update", note: m.note, ...(m.stepsDone ? { stepsDone: m.stepsDone } : {}), ...(m.blockedReason ? { blocked: { reason: m.blockedReason } } : {}) }, cur!.owner ?? AVERY, m.daysAgo)
+    }
+  }
+  return { ...s, formData: { ...s.formData, nextStep: cur } as unknown as FormData }
+}
+
+// ─── FIX-19: sample numbers an executive compares on ─────────────────────────
+// Compare and decide reads "Strategic alignment", "Feasibility" and "Estimated
+// cost to deliver". Every cleared and in-review sample idea carries all three,
+// in the field's own format (a sentence, a sentence, a dollar figure). A line a
+// sample idea already has is kept; only a blank is filled. All of it is sample.
+const COMPARE_NUMBERS: Record<string, { alignment: string; feasibility: string; cost: string }> = {
+  "es2-acws-clause-recommendation": { alignment: "Directly advances faster, more accurate contract actions and audit readiness.", feasibility: "In pilot inside an accredited system.", cost: "$140,000" },
+  "es2-acws-closeout-completeness": { alignment: "Direct fit with audit readiness and data quality.", feasibility: "Low complexity once the checklist is machine-readable.", cost: "$65,000" },
+  "es2-acws-migration-data-quality": { alignment: "Advances audit readiness and the standardized, shared data goal.", feasibility: "Pilot running against the first cleanup wave.", cost: "$95,000" },
+  "es2-atis-course-content-refresh": { alignment: "Squarely on the current, accessible training content priority.", feasibility: "Pilot on one catalog area.", cost: "$110,000" },
+  "es2-atis-readiness-gap-prediction": { alignment: "Supports training currency by making the gap visible before it is reported.", feasibility: "Depends on completion history quality.", cost: "$180,000" },
+  "es2-atis-instructor-feedback-themes": { alignment: "Helps course updates follow what instructors report, on the training currency priority.", feasibility: "Feasible with existing feedback forms; themes are advisory and a person reviews each one.", cost: "$45,000" },
+  "es2-hrfm-meeting-transcription": { alignment: "Low-risk enablement of an existing commercial capability.", feasibility: "Ready to use: an existing commercial tool, no new build.", cost: "$25,000" },
+  "es2-hrfm-personnel-action-completeness": { alignment: "Supports accurate personnel actions and fewer returned packets.", feasibility: "Straightforward: a checklist comparison on packets already in the system.", cost: "$55,000" },
+  "es2-hrfm-assignment-matching": { alignment: "Speeds assignment decisions, but a person must decide who is assigned.", feasibility: "Feasible only as advice; issuing orders directly needs a human decision.", cost: "$210,000" },
+  "es2-hrfm-bonus-eligibility": { alignment: "Targets faster incentive pay decisions; fairness checks are needed first.", feasibility: "Feasible only with a person reviewing each case.", cost: "$90,000" },
+  "es2-logfin-unliquidated-obligations": { alignment: "Directly supports audit readiness by ordering the reviews that matter most.", feasibility: "Feasible on existing financial data with no new system.", cost: "$75,000" },
+  "es2-logfin-invoice-mismatch-notes": { alignment: "Cuts time spent explaining payment mismatches and supports audit readiness.", feasibility: "Straightforward: reads the invoice and the receipt already on file.", cost: "$60,000" },
+  "es2-logfin-depot-parts-forecast": { alignment: "Supports sustainment by seeing spare parts demand before a repair stalls.", feasibility: "Depends on the quality of depot repair history.", cost: "$160,000" },
+  "es2-bts-license-right-sizing": { alignment: "Squarely on reducing duplicate systems and spend.", feasibility: "Straightforward: compares license counts with actual use.", cost: "$35,000" },
+  "es2-bts-access-review-evidence": { alignment: "Supports audit readiness by assembling account access evidence.", feasibility: "Feasible on existing access logs.", cost: "$70,000" },
+  "es2-cerp-material-master-cleanup": { alignment: "Advances the standardized, shared data goal ahead of consolidation.", feasibility: "Feasible in waves; each correction is confirmed by a person.", cost: "$130,000" },
+  "es2-cerp-interface-failure-warning": { alignment: "Protects consolidated ERP operations by warning before a nightly job fails.", feasibility: "Feasible on existing job logs.", cost: "$50,000" },
+}
+
+function withCompareNumbers(s: Submission): Submission {
+  const n = COMPARE_NUMBERS[s.id]
+  if (!n) return s
+  const fd = s.formData as unknown as Record<string, unknown>
+  const keep = (key: string, value: string) => (String(fd[key] ?? "").trim() ? fd[key] : value)
+  return {
+    ...s,
+    formData: {
+      ...s.formData,
+      alignmentSummary: keep("alignmentSummary", n.alignment),
+      feasibilitySummary: keep("feasibilitySummary", n.feasibility),
+      estimatedCost: n.cost,
+    } as unknown as FormData,
+  }
+}
+
 export const es2SeedSubmissions: Submission[] = [...BASE_SEED.map(reschedule), ...es2CpeSeedSubmissions]
   .map(withDeciderConfirmations)
   .map(withPlainReason)
   .map(withSuccessMeasure)
   .map(withReuseCheck)
+  .map(withNextStep)
+  .map(withCompareNumbers)
   .map(withAssignedReviewer)

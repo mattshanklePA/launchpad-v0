@@ -567,3 +567,18 @@ describe("cockpitLook feature flag (NL-1, #282)", () => {
     expect(es2.copy?.sampleDataNotice).toBe("Every idea, office and number on this page is sample data for the demo.")
   })
 })
+
+describe("IB-2: sample IT inventory", () => {
+  it("only ES2 has itInventory, and only where the investment board is on", () => {
+    expect(es2.features.investmentBoard).toBe(true)
+    expect(es2.itInventory?.length ?? 0).toBeGreaterThan(0)
+    for (const t of [uspto, doc, dow]) {
+      expect(t.itInventory).toBeUndefined()
+      expect(t.features.investmentBoard).toBeFalsy()
+    }
+  })
+  it("names no real product or model maker", () => {
+    const text = JSON.stringify(es2.itInventory ?? [])
+    expect(text).not.toMatch(/\bAnthropic\b|\bClaude\b|\bOpenAI\b|\bChatGPT\b|\bGPT-?\d\w*\b|\bGemini\b|\bCopilot\b|\bMicrosoft\b|\bGoogle\b|\bServiceNow\b|\bTableau\b|\bPower ?BI\b|\bSalesforce\b/i)
+  })
+})

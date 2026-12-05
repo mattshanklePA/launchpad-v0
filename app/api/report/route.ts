@@ -1,5 +1,5 @@
 // /api/report
-//   GET ?office=<id> → the executive portfolio report (F5-2, #319), worked out
+//   GET ?office=<id>&period=last90 → the executive portfolio report (F5-2, #319), worked out
 //   on the server from only the ideas the caller may see. Admins and reviewers
 //   only; not found where `features.portfolioReport` is off. The scoping and
 //   the numbers live in lib/portfolioReportApi.ts so they can be tested without
@@ -30,7 +30,7 @@ export async function GET(req: Request) {
   try {
     const office = new URL(req.url).searchParams.get("office")
     const { rows } = await fetchAllSubmissionRows(getSupabaseAdmin())
-    const result = buildReportResponse(rows.map(submissionFromRow), guard.session, tenant, office, Date.now())
+    const result = buildReportResponse(rows.map(submissionFromRow), guard.session, tenant, office, Date.now(), new URL(req.url).searchParams.get("period"))
     return NextResponse.json(result.body, { status: result.status, headers: NO_STORE })
   } catch (error) {
     console.error("GET /api/report failed:", error)

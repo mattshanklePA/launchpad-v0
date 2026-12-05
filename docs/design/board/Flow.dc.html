@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The flow, start to finish</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo:wght@500;700;900&amp;family=Hanken+Grotesk:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:2960px;height:620px;box-sizing:border-box;padding:48px 56px;background:#f4f2ec;font-family:'Hanken Grotesk',sans-serif;color:#2a333c;display:flex;flex-direction:column;gap:28px">
+  <div style="display:flex;align-items:baseline;gap:24px">
+    <h1 style="font-family:Chivo,sans-serif;font-weight:900;font-size:40px;margin:0">From an idea to a fielded capability</h1>
+    <span style="font-size:18px;color:#4a545e">The gate stays where it is. The investment call is new, and it is tracked to the end.</span>
+  </div>
+  <div style="display:flex;align-items:stretch;gap:0">
+    <sc-for list="{{stages}}" as="s" hint-placeholder-count="9">
+      <div style="display:flex;align-items:center">
+        <div style="width:250px;height:230px;box-sizing:border-box;background:{{s.bg}};color:{{s.fg}};border:{{s.border}};border-radius:8px;padding:18px">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.08em;opacity:.8">{{s.who}}</div>
+          <div style="font-family:Chivo,sans-serif;font-weight:900;font-size:26px;margin:6px 0 8px">{{s.name}}</div>
+          <div style="font-size:15px;line-height:1.45">{{s.what}}</div>
+        </div>
+        <sc-if value="{{s.arrow}}" hint-placeholder-val="{{ true }}">
+          <svg width="44" height="24" viewBox="0 0 44 24" aria-hidden="true" style="flex:none"><line x1="6" y1="12" x2="34" y2="12" stroke="#4a545e" stroke-width="2"></line><path d="M32 6l8 6-8 6" fill="none" stroke="#4a545e" stroke-width="2"></path></svg>
+        </sc-if>
+      </div>
+    </sc-for>
+  </div>
+  <div style="display:flex;gap:16px;font-size:17px;color:#4a545e">
+    <span style="background:#fff;border:1px solid #d6cebe;border-radius:5px;padding:10px 14px"><strong style="color:#2a333c">Rejected</strong> never enters the board.</span>
+    <span style="background:#fff;border:1px solid #d6cebe;border-radius:5px;padding:10px 14px"><strong style="color:#2a333c">On hold</strong> returns to To decide on its date.</span>
+    <span style="background:#fff;border:1px solid #d6cebe;border-radius:5px;padding:10px 14px"><strong style="color:#2a333c">Stopped</strong> closes with a reason, kept in the record.</span>
+    <span style="background:#fff;border:1px solid #d6cebe;border-radius:5px;padding:10px 14px"><strong style="color:#2a333c">After a pilot</strong> a leader picks Fielded, another track, or Stop.</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":620}}'>
+class Component extends DCLogic {
+renderVals() {
+const plain={bg:'#ffffff',fg:'#2a333c',border:'1px solid #d6cebe'};
+const gate={bg:'#2a333c',fg:'#f4f2ec',border:'1px solid #2a333c'};
+const call={bg:'#fff7ee',fg:'#2a333c',border:'2px solid #c77d3a'};
+const s=(who,name,what,st,arrow=true)=>({who,name,what,arrow,...st});
+return { stages:[
+s('SUBMITTER','Submit','Plain-language form or guided intake.',plain),
+s('PLUMB','Check','Organizes the record, flags gaps and look-alike ideas.',plain),
+s('REVIEWER','Review','Feasible, fits strategy, enough impact, not too sensitive. Risk level and reason.',gate),
+s('THE GATE','Cleared','Passed governance. Was “Approved”. Reviewer may suggest a step.',gate),
+s('LEADER','To decide','On the board. Compare, read Plumb’s advice, pick a track.',call),
+s('LEADER','Next step','Use what we have, research, demos, build or buy. Owner and date.',call),
+s('OWNER','Work the steps','Health worked out from dates. Blocked marked by the owner.',plain),
+s('OWNER','Pilot','Success measures and an end date.',plain),
+s('LEADER','Fielded','In use, in the inventory, measures reported.',call,false)] };
+}
+}
+</script>
+</body>
+</html>

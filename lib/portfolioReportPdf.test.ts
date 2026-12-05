@@ -115,8 +115,11 @@ describe("generatePortfolioReportPDF", () => {
     const later = [2, 3, 4, 5, 6].map(pageText).join("\n")
     for (const i of r.ideas) {
       expect(later).toContain(i.risk)
+      // FIX-16: the rows print the report's own status word ("Cleared" on ES2, never "Approved" as a status).
       expect(later).toContain(i.status)
     }
+    expect(later).toContain("Cleared")
+    expect(later).not.toContain("Approved")
     expect(pageText(1)).not.toContain(r.ideas[r.ideas.length - 1].id)
   })
 
@@ -237,5 +240,31 @@ describe("the PDF library's HTML path stays out", () => {
     expect(src).not.toMatch(/\.html\s*\(/)
     expect(src).not.toMatch(/dompurify|html2canvas|autotable|innerHTML|outerHTML/i)
     expect(src).not.toMatch(/\bhtml\s*:/)
+  })
+})
+
+describe("FIX-16 status word in the PDF rows", () => {
+  it("prints the report's own status word, Cleared on ES2 and Approved elsewhere", () => {
+    const r = report()
+    const idea = { ...r.ideas[0], statusKey: "approved" as const, status: "Cleared" }
+    buildPortfolioReportPDF({ ...r, ideas: [idea] }, { now: NOW, demo: false, tenant: es2 })
+    expect(flat(2)).toContain("Cleared")
+    expect(flat(2)).not.toContain("Approved")
+    recorded.length = 0
+    buildPortfolioReportPDF({ ...r, ideas: [{ ...idea, status: "Approved" }] }, { now: NOW, demo: false, tenant: es2 })
+    expect(flat(2)).toContain("Approved")
+  })
+})
+
+// FIX-25: the PDF lists every look-alike group in full under the Overlap sentence.
+describe("FIX-25 PDF overlap groups", () => {
+  it("prints every group name, its idea count and short office codes on page 1", () => {
+    const r = report()
+    buildPortfolioReportPDF(r, { now: NOW, demo: true, tenant: es2 })
+    const page = flat(1)
+    expect(r.summary.overlap.list).toHaveLength(3)
+    for (const g of r.summary.overlap.list) expect(page).toContain(g.title)
+    expect(page).toContain("3 ideas")
+    expect(page).toContain("AT&R, LOG-FIN, BTS")
   })
 })

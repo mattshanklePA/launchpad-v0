@@ -212,6 +212,20 @@ export function authorizeWrite(args: {
   const prev: Json = existing ? obj(existing.formData) : {}
   const me = session.email.toLowerCase()
 
+  // IB-1: `nextStep` is changed only through /api/next-step. Put the stored value
+  // back (or drop the key) before the lock check, so a stale browser copy never
+  // causes a 409 on an unrelated save, such as a comment on a cleared idea.
+  if (prev.nextStep !== undefined) incoming.nextStep = prev.nextStep
+  else delete incoming.nextStep
+
+  // FIX-28 (ES2): an idea combined into another is read only. A combine, or its undo, writes
+  // through /api/combine, not here; nobody changes it from this path (no reviewer acts on it).
+  if (existing && prev.combinedInto !== undefined && String(prev.reviewStatus) === "combined") {
+    for (const k of new Set([...Object.keys(prev), ...Object.keys(incoming)])) {
+      if (!same(incoming[k], prev[k])) return { ok: false, status: 409, error: "This idea was combined into another and is read only" }
+    }
+  }
+
   // Decided records are locked (#271): only comments, plus the two decisions
   // that come after sign-off (rationalization, department approval), may
   // change (FIX-1; see lockedWritableKeys). The one way
@@ -328,4 +342,38 @@ export function authorizeWrite(args: {
     incoming.comments = stampComments(incoming.comments, prev.comments, session, now, session.role)
   }
   return { ok: true, formData: incoming }
+}
+
+// IB-1: whether the active site has the investment board on. A missing setting means off.
+export function investmentBoardEnabled(): boolean {
+  return getTenant().features.investmentBoard === true
+}
+
+export type NextStepAccess = { ok: true } | { ok: false; status: 403 | 409; error: string }
+
+// IB-1: who may make a next-step change. The idea must be visible to the caller
+// and approved. set_track: admin only. update: the owner (email match) or an
+// admin. suggest: reviewer or admin.
+export function authorizeNextStep(args: {
+  session: SessionClaims
+  existing: Submission
+  change: { type?: unknown }
+}): NextStepAccess {
+  const { session, existing, change } = args
+  if (visibleToSession([existing], session).length === 0) return { ok: false, status: 403, error: "That submission is outside your scope" }
+  if (getStatus(existing) !== "approved") return { ok: false, status: 409, error: "Only an approved idea has a next step" }
+  const role = session.role as string
+  switch (change.type) {
+    case "set_track":
+      return role === "admin" ? { ok: true } : { ok: false, status: 403, error: "Only the decision maker can choose the next step" }
+    case "update": {
+      const owner = (obj(existing.formData).nextStep as { owner?: { email?: string } | null } | undefined)?.owner?.email
+      const isOwner = !!owner && owner.toLowerCase() === session.email.toLowerCase()
+      return role === "admin" || isOwner ? { ok: true } : { ok: false, status: 403, error: "Only the owner or the decision maker can update this" }
+    }
+    case "suggest":
+      return role === "admin" || role === "reviewer" ? { ok: true } : { ok: false, status: 403, error: "Only a reviewer can suggest a next step" }
+    default:
+      return { ok: false, status: 403, error: "Unknown change" }
+  }
 }

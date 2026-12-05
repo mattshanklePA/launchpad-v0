@@ -27,7 +27,9 @@ import { DRAFT_FORM_KEY_BASE, scopedDraftKey, migrateLegacyDraftKeys } from "@/l
 import { getTenant } from "@/lib/tenant"
 import { getDashboardScope, getHierarchy } from "@/lib/dashboard/scope"
 import { scopedSubmissions } from "@/lib/dashboard/metrics"
-import { getStatus, getComments, STATUS_LABEL } from "@/lib/reviewWorkflow"
+import { getStatus, getComments, statusLabel } from "@/lib/reviewWorkflow"
+import { myWorkLine } from "@/lib/investmentBoard"
+import { tenantCopy } from "@/lib/tenant/copy"
 import { submissionStatusPillStatus } from "@/lib/submissionStatusPill"
 import { DashboardShell } from "@/components/dashboard/dashboard-shell"
 import { Button } from "@/components/ui/button"
@@ -55,7 +57,7 @@ function detectDraft(): { title: string } | null {
 }
 
 function StatusBadge({ status }: { status: ReturnType<typeof getStatus> }) {
-  return <StatusPill status={submissionStatusPillStatus(status)}>{STATUS_LABEL[status]}</StatusPill>
+  return <StatusPill status={submissionStatusPillStatus(status)}>{statusLabel(status)}</StatusPill>
 }
 
 const FOCUS =
@@ -66,7 +68,7 @@ const TD = "border-b border-[var(--ks-limestone)] p-3 align-middle text-sm text-
 
 // NL-9 (#290): ES2 (features.cockpitLook) square-cornered tags, same words.
 function CockpitStatusTag({ status }: { status: ReturnType<typeof getStatus> }) {
-  return <SquareTag tone={submissionStatusPillStatus(status)}>{STATUS_LABEL[status]}</SquareTag>
+  return <SquareTag tone={submissionStatusPillStatus(status)}>{statusLabel(status)}</SquareTag>
 }
 
 export function PersonalDashboard() {
@@ -194,10 +196,13 @@ export function PersonalDashboard() {
                         >
                           {s.formData.useCaseTitle || "Untitled idea"}
                         </Link>
+                        {tenant.features.investmentBoard === true && myWorkLine(s, tenantCopy(tenant)) ? (
+                          <p data-testid="my-work-line" className="m-0 mt-2 rounded-[5px] bg-[var(--surface-canvas,var(--ks-chalk))] px-3 py-2.5 text-sm font-normal text-[var(--ks-ink-900)]">{myWorkLine(s, tenantCopy(tenant))}</p>
+                        ) : null}
                       </td>
                       <td className={`${TD} text-[var(--ks-ink-700)]`}>{formatKeystoneDate(s.submittedAt)}</td>
                       <td className={TD}>
-                        <SquareTag tone="info">{LIFECYCLE_STAGE_LABEL[getLifecycleStage(s)]}</SquareTag>
+                        <SquareTag tone="info">{getLifecycleStage(s) === "use_case" ? tenantCopy(tenant).stageClearedLabel : LIFECYCLE_STAGE_LABEL.idea}</SquareTag>
                       </td>
                       <td className={TD}>
                         <CockpitStatusTag status={getStatus(s)} />

@@ -81,21 +81,23 @@ describe("decided record, band and decision block", () => {
     expect(el.textContent).toBe("")
   })
 
-  it("the decision block is a label and value grid with a Locked tag", () => {
+  it("the decision block is a panel: label and tag on the left, a label and value grid, a Locked tag on the right", () => {
     const c = tenantCopy(es2)
     const el = render(
       <DecisionBlock
         title={c.decisionBlockTitle}
+        decision="approved"
         facts={[
-          { label: c.decisionFactDecision, value: "Approved", tag: true, tone: "healthy" },
+          { role: "decision", label: c.decisionFactDecision, value: "Approved", tag: true, tone: "healthy" },
           { label: c.decisionFactBy, value: "Jane Reviewer" },
-          { label: c.decisionFactLock, value: c.decisionLockedTag, tag: true, reason: "This decision is final; contact the office to reopen." },
+          { label: c.decisionFactLock, value: "This decision is final; contact the office to reopen." },
+          { role: "lock", label: c.decisionFactLock, value: c.decisionLockedTag, tag: true, tone: "neutral" },
         ]}
       />,
     )
     expect(el.textContent).toContain("The decision")
     const labels = Array.from(el.querySelectorAll("dt")).map((d) => d.textContent)
-    expect(labels).toEqual(["Decision", "Decided by", "Lock"])
+    expect(labels).toEqual(["Decided by", "Record"])
     const tags = Array.from(el.querySelectorAll('[data-cockpit="square-tag"]')).map((t) => t.textContent)
     expect(tags).toEqual(["Approved", "Locked"])
   })

@@ -4,6 +4,7 @@
 // Decided.dc.html`): the submission summary + the activity timeline,
 // visible on every tab regardless of which one is open.
 
+import { optionLabel } from "@/lib/optionLabel"
 import { SimilarWorkAtIntake } from "@/components/submissions/similar-work-at-intake"
 import { useState } from "react"
 import { ChevronDown } from "lucide-react"
@@ -12,6 +13,7 @@ import type { TenantConfig } from "@/lib/tenant"
 import type { ActivityEvent } from "@/lib/activity"
 import { formatKeystoneDate } from "@/components/dashboard/command-center-data"
 import { cn } from "@/lib/utils"
+import { outcomeMeasureText } from "@/lib/outcomeMeasure"
 
 function RailField({ eyebrow, value }: { eyebrow: string; value: string }) {
   return (
@@ -36,9 +38,9 @@ export function ReviewerRail({
 
   const problem = fd.problemDefinition || fd.coreProblem || "Not yet set"
   const solution = fd.solutionSummary || fd.proposedSolution || "Not yet set"
-  const outcomeMetric = fd.metricsSummary || fd.successMetrics || "Not yet set"
+  const outcomeMetric = outcomeMeasureText(fd, tenant) || "Not yet set"
   const affectedAreaLabels = (fd.affectedBusinessUnits || [])
-    .map((v) => tenant.affectedSystems.find((o) => o.value === v)?.label || v)
+    .map((v) => optionLabel(tenant, v, ["affectedSystems"]))
     .join(", ")
   const hasTrainingData = !!fd.trainingDataDescription?.trim()
   const dataEyebrow = hasTrainingData ? "Data" : "Affected areas"

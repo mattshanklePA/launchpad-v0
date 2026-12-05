@@ -239,14 +239,13 @@ describe("review record before a decision (NL-6, #287)", () => {
     const band = el.querySelector('[data-cockpit="header-band"]')
     expect(band).not.toBeNull()
     expect(el.querySelectorAll('[data-cockpit="header-band"]').length).toBe(1)
-    expect(band!.textContent).toContain("Supplier Past-Performance Risk Scoring Before Award")
-    expect(band!.textContent).toContain("IN REVIEW")
+    // MOCK-3: a reviewer's band reads REVIEW · place · STEP n OF m, with the step's question as the title.
+    expect(band!.textContent).toMatch(/^REVIEW · AT&R · STEP 1 OF \d/)
+    expect(band!.querySelector("h1")!.textContent).toBe("Is this high impact?")
     const facts = el.querySelector('[data-cockpit="key-facts"]')!
     expect(facts.textContent).toContain("Risk level")
-    expect(facts.textContent).toContain("Status")
-    expect(facts.textContent).toContain("Office")
+    expect(facts.textContent).not.toContain("Office")
     expect(facts.querySelectorAll('[data-cockpit="square-tag"]').length).toBeGreaterThan(0)
-    expect(el.querySelector('[data-cockpit="section-title"]')).not.toBeNull()
     // F7-3 (#346): one step list, "Your review", and no second counter.
     expect(el.textContent).toContain("Your review")
     expect(el.textContent).not.toContain("Your progress")

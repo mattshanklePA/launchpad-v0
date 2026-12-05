@@ -8,6 +8,8 @@
 import type { ReuseCheck } from "@/lib/reuseCheck"
 import type { TenantConfig } from "@/lib/tenant/types"
 import { tenantCopy } from "@/lib/tenant/copy"
+import { combineCopy, fill } from "@/lib/combineCopy"
+import { formatKeystoneDate } from "@/components/dashboard/command-center-data"
 
 export function readReuseCheck(formData: unknown): ReuseCheck | null {
   const rc = (formData as { reuseCheck?: unknown } | null)?.reuseCheck
@@ -24,6 +26,16 @@ export function SimilarWorkAtIntake({ formData, tenant }: { formData: unknown; t
   const choiceLabel = rc
     ? { use_that: copy.alreadyHaveChoseUseThat, mine_different: copy.alreadyHaveChoseDifferent, not_sure: copy.alreadyHaveChoseNotSure }[rc.choice]
     : ""
+  // An idea kept separate in an overlap group was flagged, whatever the intake check said.
+  const linked = (formData as { linkedIdeas?: { decidedAt?: string; others?: unknown[] } } | null)?.linkedIdeas
+  const flagged =
+    !rc && linked && Array.isArray(linked.others) && linked.others.length > 0
+      ? fill(combineCopy.linkedFlagged, {
+          others: linked.others.length,
+          ideas: linked.others.length === 1 ? "idea" : "ideas",
+          date: linked.decidedAt ? formatKeystoneDate(linked.decidedAt) : "",
+        })
+      : ""
   const titles = rc ? rc.matches.map((m) => m.title).filter(Boolean) : []
   return (
     <section aria-label={copy.alreadyHaveSectionTitle} data-review="similar-work-at-intake" className="flex min-w-0 flex-col gap-1.5">
@@ -46,7 +58,7 @@ export function SimilarWorkAtIntake({ formData, tenant }: { formData: unknown; t
           ) : null}
         </>
       ) : (
-        <p className="m-0 text-sm text-muted-foreground">{copy.alreadyHaveNotChecked}</p>
+        <p className="m-0 text-sm text-muted-foreground">{flagged || copy.alreadyHaveNotChecked}</p>
       )}
     </section>
   )

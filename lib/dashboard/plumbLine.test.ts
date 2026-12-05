@@ -23,6 +23,6 @@ describe("plumbLine", () => {
   })
 
   it("uses ES2's plain wording for the all-clear", () => {
-    expect(plumbLine(false, 0, es2)).toBe("Nothing needs attention. Every use case is inside its gates.")
+    expect(plumbLine(false, 0, es2)).toBe("Nothing needs attention. Every idea is inside its gates.")
   })
 })

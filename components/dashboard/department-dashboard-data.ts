@@ -12,6 +12,7 @@ import type { DashboardMetrics } from "@/lib/dashboard/metrics"
 import type { DashboardAction } from "@/lib/dashboard/actions"
 import type { KpiDrilldown, KpiDrilldownItem } from "@/lib/dashboard/drilldown"
 import { STATUS_LABEL } from "@/lib/reviewWorkflow"
+import { BOARD_HREF_TO_DECIDE } from "@/lib/investmentBoard"
 import { sendDashboardActionNotification } from "@/app/dashboard-actions"
 import { formatDays } from "@/lib/timeToDecision"
 import type { KpiCardData } from "./kpi-card-data"
@@ -83,7 +84,7 @@ export function buildKpiCards(
       value: pipelineStatus.total,
       status: "neutral",
       glossary: "inPipeline",
-      subtitle: "Every use case in this view",
+      subtitle: tenantCopy(tenant).pipelineCardSubtitle,
     },
     {
       id: "readiness",
@@ -96,7 +97,7 @@ export function buildKpiCards(
     },
     {
       id: "high-impact",
-      label: "Recommended high-impact",
+      label: tenantCopy(tenant).highImpactCardLabel,
       value: highImpact.count,
       status: highImpact.count > 0 ? "warning" : "neutral",
     },
@@ -153,7 +154,7 @@ export function buildKpiCards(
         !needsAttention && rmfRollup.attention > 0 ? { value: `${rmfRollup.attention} need attention`, direction: "down" } : undefined,
       status: rmfRollup.at_risk > 0 ? "critical" : rmfRollup.attention > 0 ? "warning" : "neutral",
       glossary: "rmfAtRisk",
-      subtitle: "NIST AI RMF gap needs attention",
+      subtitle: tenantCopy(tenant).rmfCardSubtitle,
     })
   }
 
@@ -246,11 +247,45 @@ export function buildActionItems(
   const items: ActionItem[] = []
   const tiers = tenant.tierLabels
 
+  // FIX-22 (ES2 only): new ideas to review lead, the oldest first, linked to its review screen.
+  const fresh = dashboardActions
+    .filter((a) => a.kind === "new_to_review")
+    .sort((a, b) => (a.submittedAt ?? "").localeCompare(b.submittedAt ?? "") || a.submissionId.localeCompare(b.submissionId))
+  if (tenant.features?.cockpitLook && fresh.length > 0 && tenantCopy(tenant).homeNewIdeasMany) {
+    const c = tenantCopy(tenant)
+    items.push({
+      id: "new-ideas-to-review",
+      title: (fresh.length === 1 ? c.homeNewIdeasOne : c.homeNewIdeasMany).replace("{n}", String(fresh.length)),
+      severity: "warning",
+      actionLabel: c.homeNewIdeasOpen,
+      href: `/submissions/${fresh[0].submissionId}`,
+      lead: true,
+    })
+  }
+
+  // IB-6 (ES2 only): the lead item when cleared ideas wait for a next step.
+  const waiting = dashboardActions.filter((a) => a.kind === "next_step_needed")
+  if (tenant.features?.investmentBoard === true && waiting.length > 0) {
+    const n = waiting.length
+    const oldest = waiting.reduce<number | null>((m, a) => (a.waitingDays != null && (m === null || a.waitingDays > m) ? a.waitingDays : m), null)
+    const c = tenantCopy(tenant)
+    items.push({
+      id: "next-step-needed",
+      title: (n === 1 ? c.homeNextStepOne : c.homeNextStepMany).replace("{n}", String(n)),
+      description: oldest === null ? undefined : (oldest === 1 ? c.homeOldestOne : c.homeOldestMany).replace("{n}", String(oldest)),
+      severity: "warning",
+      actionLabel: c.homeOpenBoard,
+      href: BOARD_HREF_TO_DECIDE,
+    })
+  }
+
   if (bureauTier && metrics.crossBureauDuplicates.pendingCount > 0) {
     const n = metrics.crossBureauDuplicates.pendingCount
     items.push({
       id: "duplicates",
-      title: `${n} cross-${tiers.unit.toLowerCase()} duplicate cluster${n === 1 ? "" : "s"} ${tenantCopy(tenant).pendingDecisionPhrase}`,
+      title:
+        (n === 1 ? tenantCopy(tenant).pendingGroupsOne : tenantCopy(tenant).pendingGroupsMany).replace("{n}", String(n)) ||
+        `${n} cross-${tiers.unit.toLowerCase()} duplicate cluster${n === 1 ? "" : "s"} ${tenantCopy(tenant).pendingDecisionPhrase}`,
       severity: "critical",
       actionLabel: tenantCopy(tenant).duplicatesActionLabel,
       // The same clusters the Duplicates KPI card opens — each row's "Open
@@ -264,7 +299,7 @@ export function buildActionItems(
     const signoffActions = dashboardActions.filter((a) => a.kind === "signoff_nudge")
     items.push({
       id: "signoff",
-      title: `${n} approved use case${n === 1 ? "" : "s"} awaiting ${tiers.unit.toLowerCase()} sign-off`,
+      title: `${n} approved ${n === 1 ? tenantCopy(tenant).useCaseNoun : tenantCopy(tenant).useCaseNounPlural} awaiting ${tiers.unit.toLowerCase()} sign-off`,
       severity: "warning",
       actionLabel: "Nudge sign-off",
       onAction:
@@ -319,9 +354,12 @@ export function buildActionItems(
     const n = metrics.ombReportability.review
     items.push({
       id: "omb-review",
-      title: tenantCopy(tenant).inventoryCheckLabel
+      title: tenantCopy(tenant).inventoryRowTitle
+        ? tenantCopy(tenant).inventoryRowTitle.replace("{n}", String(n))
+        : tenantCopy(tenant).inventoryCheckLabel
         ? `${tenantCopy(tenant).inventoryCheckLabel}: ${n} submission${n === 1 ? "" : "s"}`
         : `${n} submission${n === 1 ? " needs" : "s need"} an ${tenant.inventoryShortLabel} reportability review`,
+      ...(tenantCopy(tenant).inventoryRowWhy ? { description: tenantCopy(tenant).inventoryRowWhy } : {}),
       severity: "info",
       actionLabel: "Review",
       // F3-6 item 5: the list is the same rule as the count in the title —

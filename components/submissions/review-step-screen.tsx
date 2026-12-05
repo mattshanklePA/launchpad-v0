@@ -13,6 +13,7 @@ import { AlertTriangle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { withMissingLink } from "@/components/submissions/missing-link"
 import { PlumbMark } from "@/components/branding/plumb-mark"
 import { PlumbClusterRecommendation } from "@/components/clusters/plumb-cluster-recommendation"
 import { ClusterMembers } from "@/components/clusters/cluster-members"
@@ -20,7 +21,7 @@ import { ClusterProfiles } from "@/components/clusters/cluster-profiles"
 import { ClusterDecision } from "@/components/clusters/cluster-decision"
 import { GovernanceCapturePanel } from "@/components/submissions/governance-capture-panel"
 import { DispositionControls } from "@/components/submissions/disposition-controls"
-import { SectionTitle, SquareTag } from "@/components/cockpit"
+import { PlumbBob, SectionTitle, SquareTag } from "@/components/cockpit"
 import { SimilarWorkAtIntake } from "@/components/submissions/similar-work-at-intake"
 import type { ReviewProcessProps } from "@/components/submissions/review-process"
 import { tenantCopy } from "@/lib/tenant/copy"
@@ -30,25 +31,34 @@ import {
   highImpactChoices,
   HIGH_IMPACT_LABELS,
   needsAttentionLine,
+  missingRiskSteps,
+  RISK_MISSING_ANCHOR,
   rmfChoices,
   savedAnswerOrNull,
   stepAdvice,
+  decideAdvice,
   type StepChoice,
 } from "@/lib/reviewStepScreen"
 import { RMF_OVERALL_LABELS, type RmfRiskLevel } from "@/lib/nistRmf"
-import { nextReviewStep, previousReviewStep, type ReviewStepKey } from "@/lib/reviewSteps"
-import { STATUS_LABEL } from "@/lib/reviewWorkflow"
+import { computeRiskProfile } from "@/lib/riskProfile"
+import { buildRiskAnswersPatch, prefillRiskAnswers, rmfProfileFromRiskAnswers, riskQuestionList, type RiskAnswers, type RiskQuestionKey } from "@/lib/riskQuestions"
+import { missingBeforeApproval, nextReviewStep, previousReviewStep, type ReviewStepKey } from "@/lib/reviewSteps"
+import { statusLabel } from "@/lib/reviewWorkflow"
 import { spellCount } from "@/components/dashboard/command-center-data"
 import { cn } from "@/lib/utils"
 
 export type ReviewStepScreenProps = ReviewProcessProps & {
   /** Saves the high-impact answer. A reason goes with it when the answer differs from Plumb's. */
   onSaveHighImpactAnswer: (answer: "high_impact" | "presumed_not_high_impact" | "not_high_impact", reason?: string) => Promise<boolean>
-  /** Saves the risk-framework answer (a level). The page confirms when it equals Plumb's level and overrides when it does not. */
-  onSaveRmfAnswer: (answer: RmfRiskLevel, reason?: string) => Promise<boolean>
+  /**
+   * Saves the risk-framework answer (a level). The page confirms when it equals Plumb's level and overrides when it does not.
+   * FIX-22: `answer` is null when only the four risk questions changed; `risk` carries those answers.
+   */
+  onSaveRmfAnswer: (answer: RmfRiskLevel | null, reason?: string, risk?: Record<string, string>) => Promise<boolean>
 }
 
 const BOX = "border border-[var(--ks-limestone-dark)] bg-white p-5"
+const LABEL = "m-0 font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--ks-ink-700)]"
 
 type WaitState = { reading: boolean; failed: boolean; draftDone: boolean; adviceDone: boolean }
 
@@ -83,11 +93,23 @@ function AdviceBox({
       <span className={cn("font-semibold", done ? "text-[var(--ks-ink-700)]" : "text-[var(--ks-ink-900)]")}>{done ? copy!.waitDone : copy!.waitWorking}</span>
     </li>
   )
+  const heading = !waiting && !failed && !empty && advice.suggests
   return (
-    <section aria-label={waiting ? say(copy!.waitTitle) : tag} data-review="plumb-advice" className={cn(BOX, "flex flex-col gap-2.5 border-l-[3px] border-l-[var(--ks-amber)]")}>
-      <div className="flex items-center gap-2">
-        <PlumbMark className="h-3.5 w-3.5" />
-        <SquareTag tone="info">{tag}</SquareTag>
+    <section aria-label={waiting ? say(copy!.waitTitle) : tag} data-review="plumb-advice" className={cn(BOX, "flex flex-col gap-2.5 border-t-[3px] border-t-[var(--ks-active-blue-dark)]")}>
+      <div className="flex items-center gap-3">
+        <PlumbBob className="shrink-0" />
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <span>
+            <SquareTag tone="info" icon={<></>} className="border-[var(--ks-active-blue-dark)] bg-[var(--ks-active-blue-dark)] text-white">
+              {tag}
+            </SquareTag>
+          </span>
+          {heading ? (
+            <p data-review="advice-heading" className="m-0 font-heading text-[17px] font-bold text-[var(--ks-ink-900)]">
+              {suggestsLabel} {advice.suggests}
+            </p>
+          ) : null}
+        </div>
       </div>
       {waiting ? (
         <>
@@ -103,15 +125,10 @@ function AdviceBox({
         <p className="m-0 text-[14px] text-[var(--ks-ink-700)]">{noAdvice}</p>
       ) : (
         <>
-          {advice.suggests ? (
-            <p className="m-0 text-[14.5px] text-[var(--ks-ink-900)]">
-              <span className="font-semibold">{suggestsLabel}</span> {advice.suggests}
-            </p>
-          ) : null}
           {advice.reasons.length > 0 ? (
-            <ul className="m-0 list-disc space-y-1 pl-5 text-[14px] text-[var(--ks-ink-700)]">
+            <ul className="m-0 list-disc space-y-1 pl-5 text-[14px] leading-[1.6] text-[var(--ks-ink-900)]">
               {advice.reasons.map((r, i) => (
-                <li key={i}>{r}</li>
+                <li key={i}>{withMissingLink(r)}</li>
               ))}
             </ul>
           ) : null}
@@ -137,6 +154,8 @@ function ChoiceStep({
   title,
   busy,
   onSave,
+  beforeBox,
+  extraDirty = false,
   nextLabel,
   backLabel,
   onBack,
@@ -150,7 +169,10 @@ function ChoiceStep({
   nothingSelected: string
   title: string
   busy: boolean
-  onSave: (answer: string, reason: string | undefined) => Promise<boolean>
+  onSave: (answer: string | null, reason: string | undefined) => Promise<boolean>
+  /** FIX-22: a block above the answer box (the risk questions), and whether it holds something still to save. */
+  beforeBox?: ReactNode
+  extraDirty?: boolean
   nextLabel: string | null
   backLabel: string | null
   onBack: () => void
@@ -167,10 +189,10 @@ function ChoiceStep({
       return
     }
     setMessage("")
-    if (out.kind === "save") {
+    if (out.kind === "save" || (out.kind === "go" && extraDirty)) {
       let saved = false
       try {
-        saved = await onSave(out.answer, out.reason)
+        saved = await onSave(out.kind === "save" ? out.answer : null, out.kind === "save" ? out.reason : undefined)
       } catch {
         saved = false
       }
@@ -184,9 +206,10 @@ function ChoiceStep({
 
   return (
     <>
+      {beforeBox}
       <fieldset className={cn(BOX, "m-0 flex min-w-0 flex-col gap-3")}>
-        <legend className="ks-section-head float-left w-full p-0 text-[var(--ks-ink-900)]">{title}</legend>
-        <p className="m-0 clear-both text-[13px] text-[var(--ks-ink-700)]" id={`${stepKey}-none`}>
+        <legend className="float-left w-full p-0 font-heading text-[17px] font-bold text-[var(--ks-ink-900)]">{title}</legend>
+        <p className="m-0 clear-both text-[14px] text-[var(--ks-ink-700)]" id={`${stepKey}-none`}>
           {nothingSelected}
         </p>
         <div role="radiogroup" aria-describedby={`${stepKey}-none`} className="flex flex-col gap-2">
@@ -209,7 +232,7 @@ function ChoiceStep({
           ))}
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor={`${stepKey}-reason`} className="text-[13px] font-semibold text-[var(--ks-ink-900)]">
+          <label htmlFor={`${stepKey}-reason`} className={LABEL}>
             {reasonLabel}
           </label>
           <input
@@ -258,12 +281,12 @@ function StepButtons({
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-3">
         {nextLabel && onSave ? (
-          <Button type="button" disabled={busy} onClick={onSave}>
+          <Button type="button" className="rounded-[5px] font-semibold" disabled={busy} onClick={onSave}>
             {nextLabel}
           </Button>
         ) : null}
         {backLabel ? (
-          <Button type="button" variant="outline" disabled={busy} onClick={onBack}>
+          <Button type="button" variant="outline" className="rounded-[5px] font-semibold" disabled={busy} onClick={onBack}>
             {backLabel}
           </Button>
         ) : null}
@@ -272,6 +295,61 @@ function StepButtons({
         {message}
       </p>
     </div>
+  )
+}
+
+function RiskQuestionsBlock({
+  copy,
+  selected,
+  prefill,
+  touched,
+  reviewed,
+  busy,
+  onChoose,
+}: {
+  copy: ReturnType<typeof tenantCopy>
+  selected: RiskAnswers
+  prefill: ReturnType<typeof prefillRiskAnswers>
+  touched: Set<RiskQuestionKey>
+  reviewed: boolean
+  busy: boolean
+  onChoose: (key: RiskQuestionKey, value: string) => void
+}) {
+  return (
+    <section aria-label={copy.riskQTitle} data-review="risk-questions" className={cn(BOX, "flex min-w-0 flex-col gap-4")}>
+      <SectionTitle title={copy.riskQTitle} />
+      {riskQuestionList(copy).map((q) => {
+        const isDraft = prefill[q.key].draft && !touched.has(q.key) && !reviewed && selected[q.key] === prefill[q.key].value
+        return (
+          <fieldset key={q.key} className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
+            <legend className="p-0 text-[14.5px] font-semibold text-[var(--ks-ink-900)]">
+              {q.question}
+              {isDraft ? (
+                <span data-review="plumb-draft" className="ml-2">
+                  <SquareTag tone="info">{copy.riskQDraftMark}</SquareTag>
+                </span>
+              ) : null}
+            </legend>
+            <div role="radiogroup" className="flex flex-wrap gap-x-5 gap-y-2">
+              {q.options.map((o) => (
+                <label key={o.value} className="flex cursor-pointer items-start gap-2.5 text-[14.5px] text-[var(--ks-ink-900)]">
+                  <input
+                    type="radio"
+                    name={`risk-${q.key}`}
+                    value={o.value}
+                    checked={selected[q.key] === o.value}
+                    disabled={busy}
+                    onChange={() => onChoose(q.key, o.value)}
+                    className="mt-1 h-4 w-4 shrink-0"
+                  />
+                  <span className="min-w-0 break-words">{o.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )
+      })}
+    </section>
   )
 }
 
@@ -292,6 +370,15 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null)
   const [confirmReject, setConfirmReject] = useState(false)
   const saveFieldsRef = useRef<(() => Promise<void>) | null>(null)
+  // FIX-22: the four risk questions. Each starts from the submission (or Plumb's read) and is marked a draft until touched.
+  const riskPrefill = prefillRiskAnswers(props.fd, governanceDraft)
+  const [riskSelected, setRiskSelected] = useState<RiskAnswers>(() => ({
+    involvesSensitiveData: riskPrefill.involvesSensitiveData.value,
+    aiDecisionalImpact: riskPrefill.aiDecisionalImpact.value,
+    aiHumanReview: riskPrefill.aiHumanReview.value,
+    aiModelSourcing: riskPrefill.aiModelSourcing.value,
+  }))
+  const [riskTouched, setRiskTouched] = useState<Set<RiskQuestionKey>>(new Set())
 
   const current = steps.find((s) => s.key === currentStepKey) ?? steps[0]
   const next = nextReviewStep(steps, current.key)
@@ -299,14 +386,11 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
   const clusterCount = cluster?.memberIds.length ?? 0
   const leadId = cluster ? (rationalizationDecision?.leadSubmissionId || selectedLeadId || cluster.memberIds[0]) : ""
 
-  const titles: Record<ReviewStepKey, string> = {
-    cluster: copy.stepTitleCluster,
-    high_impact: copy.stepTitleHighImpact,
-    rmf: copy.stepTitleRmf,
-    governance: copy.stepTitleFields,
-    disposition: copy.stepTitleDecide,
-  }
-  const title = titles[current.key]
+
+  // FIX-20: with the cockpit look on, Approve waits until high impact, risk framework and inventory fields are answered.
+  const gateKey = tenant.features.cockpitLook ? missingBeforeApproval(steps) : null
+  const gateLine = gateKey ? { high_impact: copy.approveNeedsHighImpact, rmf: copy.approveNeedsRmf, governance: copy.approveNeedsFields }[gateKey] : ""
+  const gateStep = gateKey ? steps.find((s) => s.key === gateKey) : undefined
 
   const nextLabel = next ? copy.stepSaveGo.replace("{n}", String(next.index)) : null
   const backLabel = previous ? copy.stepBack.replace("{n}", String(previous.index)) : null
@@ -317,7 +401,10 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
 
   // What the record says, in plain words.
   const hiRead = readReviewerStep("highImpact", fd, tenant)
-  const rmfRead = resolvedRmf ? readReviewerStep("rmf", fd, tenant) : null
+  // FIX-39 (ES2): Plumb's risk suggestion reads the four answers on screen, saved or not yet.
+  const riskAnswersToSave = buildRiskAnswersPatch(riskSelected, props.fd)
+  const rmfFd = copy.riskQTitle ? { ...fd, ...riskAnswersToSave } : fd
+  const rmfRead = resolvedRmf ? readReviewerStep("rmf", rmfFd, tenant) : null
   const answerWord = (answer: string, labels: Record<string, string>) => (answer === NONE_YET ? null : labels[answer] ?? answer)
   const recordSays: Record<ReviewStepKey, string> = {
     cluster: cluster
@@ -330,9 +417,16 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
       ? `The risk framework reads: ${RMF_OVERALL_LABELS[resolvedRmf.effectiveOverall]}.${rmfRead && rmfRead.answer !== NONE_YET ? " A reviewer has answered." : " No reviewer has answered yet."}`
       : "",
     governance: `${confirmedByReviewer} of ${governanceApplicableCount} inventory fields have an answer a reviewer chose.`,
-    disposition: `Status: ${STATUS_LABEL[status]}.`,
+    disposition: `Status: ${statusLabel(status, tenant)}.`,
   }
   const attentionLine = current.key === "rmf" && resolvedRmf ? needsAttentionLine(resolvedRmf.profile, resolvedRmf.effectiveOverall, copy.stepNeedsAttention) : null
+
+  const missingList = current.key === "rmf" && resolvedRmf ? missingRiskSteps(resolvedRmf.profile, resolvedRmf.effectiveOverall) : null
+
+  // FIX-39 (ES2): one line on the Decide step from the three saved steps. Null where the site has no words for it.
+  const decideLine = copy.stepDecideApprove
+    ? decideAdvice(copy, { risk: computeRiskProfile(fd).level, highImpact: String(fd.highImpact ?? ""), fieldsSet: !!steps.find((s) => s.key === "governance")?.settled })
+    : null
 
   let body: ReactNode = null
   if (current.key === "high_impact") {
@@ -360,10 +454,27 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
   } else if (current.key === "rmf" && resolvedRmf && rmfRead) {
     body = (
       <>
-        <AdviceBox {...adviceProps} advice={stepAdvice("rmf", { rmf: { profile: resolvedRmf.profile } })} />
+        <AdviceBox {...adviceProps} advice={stepAdvice("rmf", { rmf: { profile: tenant.features.cockpitLook ? rmfProfileFromRiskAnswers(resolvedRmf.profile, rmfFd) : resolvedRmf.profile } })} />
         <ChoiceStep
           key={`${current.key}:${rmfRead.answer}`}
           stepKey="rmf"
+          beforeBox={
+            copy.riskQTitle ? (
+              <RiskQuestionsBlock
+                copy={copy}
+                selected={riskSelected}
+                prefill={riskPrefill}
+                touched={riskTouched}
+                reviewed={rmfRead.answer !== NONE_YET}
+                busy={busy}
+                onChoose={(key, value) => {
+                  setRiskSelected((prev) => ({ ...prev, [key]: value }))
+                  setRiskTouched((prev) => new Set(prev).add(key))
+                }}
+              />
+            ) : null
+          }
+          extraDirty={!!copy.riskQTitle && Object.keys(riskAnswersToSave).length > 0}
           choices={rmfChoices(rmfRead.suggestion)}
           savedAnswer={rmfRead.answer}
           suggestion={rmfRead.suggestion}
@@ -371,7 +482,7 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
           nothingSelected={copy.stepNothingSelected}
           title={copy.stepYourAnswer}
           busy={busy}
-          onSave={(a, r) => onSaveRmfAnswer(a as RmfRiskLevel, r)}
+          onSave={(a, r) => onSaveRmfAnswer(a as RmfRiskLevel | null, r, copy.riskQTitle ? riskAnswersToSave : undefined)}
           nextLabel={nextLabel}
           backLabel={backLabel}
           onBack={onBack}
@@ -436,14 +547,15 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
   } else if (current.key === "disposition") {
     body = (
       <>
-        <AdviceBox {...adviceProps} advice={stepAdvice("disposition", {})} />
+        <AdviceBox {...adviceProps} advice={decideLine ?? stepAdvice("disposition", {})} />
         <section aria-label={copy.stepYourAnswer} className={cn(BOX, "flex min-w-0 flex-col gap-4")}>
           <SectionTitle title={copy.stepYourAnswer} />
           <DispositionControls
             status={status}
             busy={busy}
-            blockReason={blockReason}
+            blockReason={blockReason || gateLine || undefined}
             neutralUntilChosen
+            selfDecide={!!props.ownIdea && !!copy.ownIdeaLine}
             onApprove={onApprove}
             onRequestInfo={onRequestInfo}
             onReject={() => setConfirmReject(true)}
@@ -467,6 +579,12 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
               </div>
             </DialogContent>
           </Dialog>
+          {props.ownIdea && copy.ownIdeaLine && (
+            <p data-review="own-idea" className="m-0 flex flex-wrap items-center gap-1.5 text-[13px] text-attention-foreground">
+              <AlertTriangle className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
+              {copy.ownIdeaLine}
+            </p>
+          )}
           {blockReason && (
             <p className="m-0 flex flex-wrap items-center gap-1.5 text-[13px] text-attention-foreground">
               <AlertTriangle className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
@@ -476,8 +594,18 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
               </button>
             </p>
           )}
+          {!blockReason && gateLine && gateStep && (
+            <p data-review="approve-gate" className="m-0 flex flex-wrap items-center gap-1.5 text-[13px] text-attention-foreground">
+              <AlertTriangle className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
+              {gateLine}
+              <button type="button" className="ml-1 font-semibold text-primary hover:underline" onClick={() => onNavigateStep(gateStep.key)}>
+                {copy.stepBack.replace("{n}", String(gateStep.index))}
+              </button>
+            </p>
+          )}
           <div className="space-y-2 border-t border-[var(--ks-limestone-dark)] pt-3">
             <Textarea id="comment-box" value={comment} onChange={(e) => onCommentChange(e.target.value)} placeholder="Write feedback to the submitter…" rows={2} />
+            {copy.rvReasonHint && <p className="text-xs text-muted-foreground">{copy.rvReasonHint}</p>}
             <div className="flex flex-wrap items-center gap-2">
               <Button type="button" variant="outline" size="sm" disabled={draftDisabled} onClick={onDraftWithPlumb}>
                 <PlumbMark className="mr-1.5 h-3.5 w-3.5" />Draft with {assistantName}
@@ -495,16 +623,45 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
 
   return (
     <div className="flex min-w-0 flex-col gap-[18px]">
-      <SectionTitle title={title} />
-      {recordSays[current.key] ? (
-        <p data-review="record-says" className="m-0 text-[14px] leading-[1.55] text-[var(--ks-ink-700)]">
-          {recordSays[current.key]}
-        </p>
-      ) : null}
-      {attentionLine ? (
-        <p data-review="needs-attention" className="m-0 text-[14px] font-semibold leading-[1.55] text-[var(--ks-ink-900)]">
-          {attentionLine}
-        </p>
+      {recordSays[current.key] || attentionLine ? (
+        <section data-review="record-says-panel" className={cn(BOX, "flex flex-col gap-3")}>
+          <p data-review="record-says-label" className={LABEL}>
+            {current.key === "rmf" ? copy.stepRecordSaysRmfLabel : copy.stepRecordSaysLabel}
+          </p>
+          {recordSays[current.key] ? (
+            <p data-review="record-says" className="m-0 text-[14px] leading-[1.45] text-[var(--ks-ink-900)]">
+              {recordSays[current.key]}
+            </p>
+          ) : null}
+          {attentionLine ? (
+            <div id={RISK_MISSING_ANCHOR} data-review="needs-attention" className="flex items-start gap-2.5 border border-[var(--ks-limestone-dark)] bg-[var(--ks-limestone)] px-3 py-2.5">
+              <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="mt-1 shrink-0">
+                <path d="M5 0.5l4.5 4.5-4.5 4.5-4.5-4.5z" fill="var(--ks-amber)" />
+              </svg>
+              {missingList ? (
+                <div className="text-[14px] leading-[1.45] text-[var(--ks-ink-900)]">
+                  <p className="m-0"><strong>{copy.stepNeedsAttention}</strong></p>
+                  <ul data-review="missing-steps" className="m-0 mt-1 list-disc space-y-0.5 pl-5">
+                    {missingList.map((m, i) => (
+                      <li key={i}>{m}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+              <p className="m-0 text-[14px] leading-[1.45] text-[var(--ks-ink-900)]">
+                {attentionLine.startsWith(copy.stepNeedsAttention) ? (
+                  <>
+                    <strong>{copy.stepNeedsAttention}</strong>
+                    {attentionLine.slice(copy.stepNeedsAttention.length)}
+                  </>
+                ) : (
+                  attentionLine
+                )}
+              </p>
+              )}
+            </div>
+          ) : null}
+        </section>
       ) : null}
       <SimilarWorkAtIntake formData={submission.formData} tenant={tenant} />
       {body}

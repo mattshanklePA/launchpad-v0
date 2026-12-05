@@ -16,6 +16,7 @@ import type { TenantConfig } from "@/lib/tenant"
 import { tenantCopy } from "@/lib/tenant/copy"
 import type { KpiDrilldown } from "@/lib/dashboard/drilldown"
 import { MeasurePanel, MeasureRow, RankedTable, SectionTitle, SquareTag, type SquareTagTone } from "@/components/cockpit"
+import { UpdatesBlock } from "./updates-block"
 import { DrilldownDialogContent } from "./kpi-card"
 import { countFromTitle, splitLeadingCount } from "./command-center-data"
 import { sortActionItemsBySeverity, type ActionItem } from "./action-center-data"
@@ -49,6 +50,13 @@ function ActionControl({ item, className }: { item: ActionItem; className?: stri
     }
   }
 
+  if (item.href) {
+    return (
+      <Link href={item.href} className={cls}>
+        {item.actionLabel || "Open"}
+      </Link>
+    )
+  }
   if (item.drilldown) {
     return (
       <Dialog>
@@ -115,7 +123,7 @@ export function CockpitHome({
   enterpriseKpiById?: Record<string, KpiCardData>
   banner?: ReactNode
   headerMeta: string
-  decisionCenter?: { count: number }
+  decisionCenter?: { count: number; cleared?: number; toDecide?: number }
   scopedRows?: CockpitScopedRow[]
   scopedRowsTitle?: string
   railEyebrow: string
@@ -127,10 +135,18 @@ export function CockpitHome({
   const [lead, ...rest] = sorted
   const cards = sortKpiCardsByPriority(kpiCards)
   const rows = chunk(cards, 3)
+  // FIX-19: with the board on, the Decision Center card says where the cleared ideas stand.
+  const boardWords = decisionCenter?.cleared === 1 && copy.homeDecisionCenterBoardOne ? copy.homeDecisionCenterBoardOne : copy.homeDecisionCenterBoard
+  const boardLine =
+    decisionCenter && tenant.features.investmentBoard === true && boardWords && decisionCenter.cleared !== undefined
+      ? boardWords.replace("{cleared}", String(decisionCenter.cleared)).replace("{toDecide}", String(decisionCenter.toDecide ?? 0))
+      : null
 
   return (
     <div className="mx-auto flex max-w-[1200px] flex-col gap-8">
       {banner}
+
+      <UpdatesBlock />
 
       <section aria-label={copy.homeLeadLabel} className="flex flex-col gap-4">
         <SectionTitle title={copy.homeLeadLabel} context={headerMeta} />
@@ -200,11 +216,12 @@ export function CockpitHome({
           <div className="min-w-0 flex-1">
             <p className="font-[family-name:var(--font-head)] text-[15px] font-bold text-[var(--ks-ink-900)]">Decision Center</p>
             <p className="mt-0.5 text-[13px] text-[var(--ks-ink-700)]">
-              {decisionCenter.count} candidate{decisionCenter.count === 1 ? "" : "s"} ready to compare. Generate an executive briefing.
+              {boardLine ??
+                `${decisionCenter.count} candidate${decisionCenter.count === 1 ? "" : "s"} ready to compare. Generate an executive briefing.`}
             </p>
           </div>
           <Link href="/decisions" className={cn(LINK, "shrink-0")}>
-            Open
+            {boardLine ? copy.homeDecisionCenterOpen : "Open"}
           </Link>
         </div>
       )}
@@ -258,6 +275,7 @@ export function CockpitHome({
                   key={card.id}
                   n={g * 3 + i + 1}
                   card={card}
+                  tenant={tenant}
                   drilldown={drilldown}
                   enterprise={enterpriseKpiById?.[card.id]?.value}
                 />
@@ -316,11 +334,13 @@ function LeadBlock({ item, label }: { item: ActionItem; label: string }) {
 function KpiPanel({
   n,
   card,
+  tenant,
   drilldown,
   enterprise,
 }: {
   n: number
   card: KpiCardData
+  tenant: TenantConfig
   drilldown: KpiDrilldown
   enterprise?: string | number
 }) {
@@ -343,7 +363,7 @@ function KpiPanel({
   ) : (
     card.value
   )
-  const meaning = kpiMeaningLine(card, enterprise)
+  const meaning = kpiMeaningLine(card, enterprise, tenant)
   return (
     <MeasurePanel
       number={n}

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Who is told: Updates on My work</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo:wght@500;700;900&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap">
+<style>
+body{margin:0;background:#f4f2ec}
+a{color:#006ba1}a:hover{color:#1e252c}
+</style>
+</helmet>
+<div style="font-family:'Hanken Grotesk',sans-serif;color:#2a333c;background:#f4f2ec;min-height:100vh;padding:32px;box-sizing:border-box">
+  <div style="max-width:1376px;margin:0 auto;display:flex;flex-direction:column;gap:20px">
+    <div>
+      <p style="margin:0;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;letter-spacing:.1em;color:#9c5f22">WHO IS TOLD, AND WHAT THEY SEE</p>
+      <h1 style="font-family:Chivo,sans-serif;font-weight:900;font-size:28px;margin:6px 0 4px">Everyone involved hears about the call, with the reason</h1>
+      <p style="margin:0;font-size:15px;color:#4a545e;max-width:900px">A new "Updates" block at the top of My work, above "Do this first", for each person told. The same words go by the office's usual channel (Teams, email or Slack) where one is set up. An update clears when it is opened.</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px">
+      <sc-for list="{{people}}" as="p" hint-placeholder-count="3">
+        <section style="background:#ffffff;border:1px solid #d6cebe;border-radius:8px;overflow:hidden">
+          <div style="padding:12px 16px;border-bottom:1px solid #e7e1d6;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:#4a545e">{{p.who}}</div>
+          <div style="padding:16px 18px;display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;align-items:center;gap:12px"><h2 style="font-family:Chivo,sans-serif;font-size:17px;margin:0">Updates</h2><span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;border:1px solid #9c5f22;color:#9c5f22;border-radius:3px;padding:2px 6px">1 NEW</span><span style="flex:1;height:2px;background:#c77d3a"></span></div>
+            <div style="border:1px solid #e7e1d6;border-radius:5px;padding:12px 14px">
+              <p style="margin:0;font-weight:700;font-size:15px">{{p.title}}</p>
+              <p style="margin:6px 0 0;font-size:14px;line-height:1.5">{{p.body}}</p>
+              <p style="margin:6px 0 0;font-size:13px;color:#4a545e">{{p.why}}</p>
+              <p style="margin:10px 0 0"><a href="#" style="font-weight:600;font-size:14px">{{p.link}}</a></p>
+            </div>
+          </div>
+        </section>
+      </sc-for>
+    </div>
+    <section style="background:#ffffff;border:1px solid #d6cebe;border-radius:8px;padding:18px 22px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px">
+      <div>
+        <h2 style="font-family:Chivo,sans-serif;font-size:16px;margin:0 0 8px">Who is told</h2>
+        <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">
+          <li>The person who sent each idea in the group.</li>
+          <li>The reviewer of each idea in the group (from the review, else the office's reviewers).</li>
+          <li>On combine: the lead office's reviewer, who now reviews the combined idea.</li>
+          <li>Anyone named as owner of a next step on an idea in the group.</li>
+          <li>Not the person who made the call: they see "Told 6 people" with the names instead.</li>
+        </ul>
+      </div>
+      <div>
+        <h2 style="font-family:Chivo,sans-serif;font-size:16px;margin:0 0 8px">Through the office's channel (example)</h2>
+        <div style="background:#f4f2ec;border-radius:5px;padding:12px 14px;font-size:14px;line-height:1.5">
+          <strong>Keystone</strong> · Your idea "Vendor Past-Performance Risk Scoring" was combined into "Supplier Past-Performance Risk Scoring" (lead: BTS) by Avery Lang. Reason: Same problem, same users, same data. One shared scoring service, led by BTS. Open it in Keystone.
+        </div>
+        <p style="margin:8px 0 0;font-size:12px;color:#4a545e">No channel set for an office: Keystone's Updates only. A failed send never stops the decision.</p>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+return { people:[
+{who:'LENA OKAFOR · SENT AN IDEA (AT&R)',title:'Your idea was combined into another',body:'"Vendor Past-Performance Risk Scoring" is now part of "Supplier Past-Performance Risk Scoring", led by BTS. Owner: Andre Duval.',why:'Avery Lang, 4 Dec: "Same problem, same users, same data. One shared scoring service, led by BTS."',link:'Open the combined idea'},
+{who:'ALAN BROOKS · REVIEWER (AT&R)',title:'A review you had open was closed',body:'"Vendor Past-Performance Risk Scoring" was combined into "Supplier Past-Performance Risk Scoring". Its review moves to the BTS reviewer. Nothing more is needed from you.',why:'Avery Lang, 4 Dec: "Same problem, same users, same data. One shared scoring service, led by BTS."',link:'See the combined idea'},
+{who:'JORDAN PIERCE · REVIEWER (BTS, LEAD)',title:'A combined idea is waiting for your review',body:'"Supplier Past-Performance Risk Scoring" brings together three ideas from BTS, AT&R and LOG-FIN. Answers already given on the BTS idea are drafts to confirm.',why:'Avery Lang, 4 Dec: "Same problem, same users, same data. One shared scoring service, led by BTS."',link:'Review the combined idea'}] };
+}
+}
+</script>
+</body>
+</html>

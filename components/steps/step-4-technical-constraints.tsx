@@ -19,6 +19,7 @@ import { useForm } from "@/context/form-context"
 import { Textarea } from "@/components/ui/textarea"
 import { AIdChatPanel } from "@/components/launchpad/chat-panel"
 import { useFieldVisibility } from "@/lib/formConfig"
+import { BufferedTextarea } from "./buffered-text"
 import { Field, StepCard } from "./step-frame"
 
 export function Step4TechnicalConstraints() {
@@ -38,10 +39,10 @@ export function Step4TechnicalConstraints() {
             htmlFor="dependencies"
             hint="Quick notes only: dependencies, blockers, or integration realities we should know about. No need to self-assess feasibility or security; reviewers cover that during vetting."
           >
-            <Textarea
+            <BufferedTextarea
               id="dependencies"
               value={formData.dependencies}
-              onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, dependencies: v })) }}
+              onValueChange={(v) => setFormData((prev) => ({ ...prev, dependencies: v }))}
               placeholder="e.g., access to authoritative data, integration with existing systems, ATO timeline... (optional)"
               rows={5}
               className="text-[15px]"

@@ -10,6 +10,10 @@ import { decisionCenterCandidates } from "@/lib/decisionCenter"
 import { getSession } from "@/lib/auth"
 import { getDashboardScope } from "@/lib/dashboard/scope"
 import { getTenant } from "@/lib/tenant"
+import { InvestmentBoard } from "@/components/admin/investment-board"
+import { boardFiltersFromQuery, boardIdeas } from "@/lib/investmentBoard"
+import { getCachedUsers } from "@/lib/dataCache"
+import { personFromUser } from "@/lib/nextSteps"
 
 function DecisionsPageInner() {
   const { loaded } = useDataProvider()
@@ -23,6 +27,9 @@ function DecisionsPageInner() {
     }
   }, [loaded])
 
+  const [initialFilters] = useState(() => (typeof window === "undefined" ? {} : boardFiltersFromQuery(new URLSearchParams(window.location.search))))
+  const board = getTenant().features.investmentBoard === true
+  const session = getSession()
   return (
     <DashboardShell
       baseScope={getDashboardScope(getSession())}
@@ -30,9 +37,18 @@ function DecisionsPageInner() {
       selection={null}
       onSelect={() => {}}
       breadcrumb="Decision Center"
-      title={getTenant().features.cockpitLook ? decisionHeadline(submissions.length) : undefined}
+      title={!board && getTenant().features.cockpitLook ? decisionHeadline(submissions.length) : undefined}
     >
-      <DecisionCenter submissions={submissions} headingLevel="h1" />
+      {board ? (
+        <InvestmentBoard
+          submissions={boardIdeas(submissions)}
+          initialFilters={initialFilters}
+          viewer={{ role: session?.role ?? "", email: session?.email, name: session?.name }}
+          people={getCachedUsers().map((u) => personFromUser(u, getTenant()))}
+        />
+      ) : (
+        <DecisionCenter submissions={submissions} headingLevel="h1" />
+      )}
     </DashboardShell>
   )
 }

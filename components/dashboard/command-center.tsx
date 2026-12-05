@@ -20,6 +20,7 @@
 // source of truth.
 
 import { KeystoneMark } from "@/components/cockpit/keystone-mark"
+import { es2ScopeLine } from "@/lib/dashboard/scopeLine"
 import Image from "next/image"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
@@ -36,8 +37,10 @@ import type { EntitySelection } from "./entity-tree-data"
 import { getDashboardMetrics, scopedSubmissions } from "@/lib/dashboard/metrics"
 import { getKpiDrilldown } from "@/lib/dashboard/drilldown"
 import { getDashboardActions } from "@/lib/dashboard/actions"
-import { plumbLine } from "@/lib/dashboard/plumbLine"
+import { plumbLine, pageHasAttention } from "@/lib/dashboard/plumbLine"
 import { decisionCenterCandidates } from "@/lib/decisionCenter"
+import { boardIdeas } from "@/lib/investmentBoard"
+import { trackOf } from "@/lib/nextSteps"
 import { tenantHasBureauTier, clusterDuplicates, clusterForSubmission, isRationalizationPending } from "@/lib/rationalization"
 import { buildKpiCards, buildActionItems, scopeLabel, worklistSummaryLabel } from "./department-dashboard-data"
 import { KpiRailList } from "./kpi-card"
@@ -122,7 +125,11 @@ export function CommandCenter({
       )
     : null
 
-  const decisionCenterCount = decisionCenterCandidates(submissions, scopeViewer(session), scope).length
+  const decisionCandidates = decisionCenterCandidates(submissions, scopeViewer(session), scope)
+  const decisionCenterCount = decisionCandidates.length
+  // FIX-19: the board's own counts, read where `features.investmentBoard` is on (ES2).
+  const clearedIdeas = tenant.features.investmentBoard === true ? boardIdeas(decisionCandidates).filter((s) => trackOf(s) !== null) : []
+  const toDecideCount = clearedIdeas.filter((s) => trackOf(s) === "to_decide").length
 
   const railEyebrow = scoped
     ? `${splitLabelCode(scopeLabel(scope, tenant)).code ?? scopeLabel(scope, tenant)} at a glance`
@@ -154,7 +161,9 @@ export function CommandCenter({
   // just unassigned ones).
   const hasCriticalItem = actionItems.some((i) => i.severity === "critical")
   const wantsReviewerCount = dashboardActions.filter((a) => a.kind === "unassigned").length
-  const plumb = plumbLine(hasCriticalItem, wantsReviewerCount, tenant)
+  // FIX-22 (ES2): the footer must not say all is well while a card on this page is at attention or worse.
+  const attentionOnPage = pageHasAttention({ cards: kpiCards, items: actionItems, rows: scopedRows })
+  const plumb = plumbLine(hasCriticalItem, wantsReviewerCount, tenant, attentionOnPage)
 
   // NL-3 (#284): ES2 only. Same items, numbers and drilldowns, cockpit layout.
   if (tenant.features.cockpitLook) {
@@ -171,10 +180,10 @@ export function CommandCenter({
           ) : undefined
         }
         headerMeta={headerMeta}
-        decisionCenter={admin ? { count: decisionCenterCount } : undefined}
+        decisionCenter={admin ? { count: decisionCenterCount, cleared: tenant.features.investmentBoard === true ? clearedIdeas.length : undefined, toDecide: toDecideCount } : undefined}
         scopedRows={scoped ? scopedRows : undefined}
         scopedRowsTitle={
-          scoped ? `Use cases in this ${tenant.tierLabels[scope.level === "office" ? "subUnit" : "unit"].toLowerCase()}` : undefined
+          scoped ? `${tenantCopy(tenant).useCaseNounPlural.replace(/^./, (c) => c.toUpperCase())} in this ${tenant.tierLabels[scope.level === "office" ? "subUnit" : "unit"].toLowerCase()}` : undefined
         }
         railEyebrow={railEyebrow}
         rollupLabel={`${tenant.unit.label} roll-up`}
@@ -351,9 +360,7 @@ function ScopedBanner({
             {code ? `${code} · ${name}` : name}
           </Heading>
           <p className="text-[13.5px] text-[var(--ks-ink-700)]">
-            {enterpriseKnown
-              ? `${parentLabel} · ${here} of the enterprise's ${enterpriseTotal} use cases live here`
-              : `${parentLabel} · ${here} use ${here === 1 ? "case lives" : "cases live"} here`}
+            {es2ScopeLine(parentLabel, here, enterpriseTotal, enterpriseKnown)}
           </p>
         </div>
         {back && (

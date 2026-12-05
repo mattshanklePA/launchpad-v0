@@ -20,6 +20,8 @@ import { getDecidedAt, medianTimeToDecision } from "@/lib/timeToDecision"
 import { getBureauSignoff } from "@/lib/bureauSignoff"
 import { applicableGovernanceFields, getGovernanceCaptureReview, governanceFieldCounts } from "@/lib/governanceCapture"
 import { getRmfProfileReview, resolveRmfProfile } from "@/lib/rmfProfileReview"
+import { applyNextStepChange, getTrack, health, isTrackId, readNextStep, trackOf } from "@/lib/nextSteps"
+import { tokenize } from "@/lib/similarity"
 
 // Golden-state test for the ES2 one-click demo reset (app/api/seed/route.ts and
 // the admin "Reset Demo Data" tool). The seed is a demo script, not sample
@@ -57,7 +59,7 @@ describe("es2SeedSubmissions golden state", () => {
 
   // F4-3 (#304): was exactly two rejected; the CPE-wide set has 4 to 6.
   it("spreads across every pipeline status, with exactly one draft and four to six rejected", () => {
-    const statuses = S.map((s) => s.formData.reviewStatus)
+    const statuses: (string | undefined)[] = S.map((s) => s.formData.reviewStatus)
     for (const st of STATUS_ORDER) expect(new Set(statuses).has(st), st).toBe(true)
     expect(statuses.filter((s) => s === "draft")).toHaveLength(1)
     const rejected = statuses.filter((s) => s === "rejected").length
@@ -828,5 +830,148 @@ describe("FIX-11: every open sample idea names the person holding it", () => {
     for (const s of es2SeedSubmissions.filter((x) => ["approved", "rejected", "draft"].includes(getStatus(x)))) {
       expect((s.formData as unknown as Record<string, unknown>).assignedReviewerEmail, s.id).toBeUndefined()
     }
+  })
+})
+
+// IB-2: the sample board. Every next step is checked by replaying it through
+// applyNextStepChange, the same rules the server route uses.
+describe("IB-2: ES2 sample next steps", () => {
+  const AVERY = { name: "Avery Lang", email: "avery.lang@es2.demo" }
+  const NOW = new Date().toISOString()
+  const migrationSql = fs.readFileSync(path.join(process.cwd(), "db/migrations/es2/0001_es2_users_seed.sql"), "utf8")
+  const seedEmails = new Set(migrationSql.match(/[a-z.]+@es2\.demo/g))
+  const approved = S.filter((s) => getStatus(s) === "approved")
+  const stepOf = (s: Submission) => readNextStep(s)
+  const OFFICE_LEADS = ["alan.brooks", "jordan.pierce", "karen.udall", "derek.hsu", "maria.santos"].map((n) => `${n}@es2.demo`)
+
+  it("keeps the 42 ideas, 5 of 5 offices and 3 overlap groups", () => {
+    expect(S).toHaveLength(42)
+    expect(new Set(S.map((s) => getBusinessUnit(s)).filter((u) => unitValues.has(u))).size).toBe(5)
+    for (const g of [DUPLICATE_GROUP, CONSOLIDATION_GROUP]) for (const id of g) expect(byId(id)).toBeTruthy()
+  })
+
+  it("gives only cleared ideas a next step", () => {
+    for (const s of S) if (getStatus(s) !== "approved") expect(stepOf(s), s.id).toBeNull()
+  })
+
+  it("about a third of the cleared ideas are still to decide", () => {
+    const waiting = approved.filter((s) => trackOf(s) === "to_decide")
+    expect(waiting.length).toBeGreaterThanOrEqual(2)
+    expect(waiting.length).toBeLessThanOrEqual(4)
+  })
+
+  it("replays every seeded next step through the change rules", () => {
+    let seen = 0
+    for (const s of approved) {
+      const n = stepOf(s)
+      if (!n) continue
+      seen++
+      expect(isTrackId(n.track), s.id).toBe(true)
+      const keys = new Set(getTrack(n.track).steps.map((x) => x.key))
+      for (const k of n.stepsDone) expect(keys.has(k), `${s.id} ${k}`).toBe(true)
+      if (n.track === "on_hold" || n.track === "stopped") expect(n.reason.trim(), s.id).not.toBe("")
+      if (n.track === "on_hold") expect(n.revisitOn, s.id).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      // Replaying the same track, milestone, owner, steps and blocked flag must be accepted.
+      if (n.track !== "to_decide") {
+        const set = applyNextStepChange(null, { type: "set_track", track: n.track, owner: n.owner, milestone: n.milestone, reason: n.reason, revisitOn: n.revisitOn }, AVERY, NOW)
+        expect(set.ok, s.id).toBe(true)
+        const upd = applyNextStepChange(set.ok ? set.nextStep : null, { type: "update", stepsDone: n.stepsDone, blocked: n.blocked ? { reason: n.blocked.reason } : null }, AVERY, NOW)
+        expect(upd.ok, s.id).toBe(true)
+      }
+      for (const h of n.history) {
+        expect(isTrackId(h.to), s.id).toBe(true)
+        expect(h.from === null || isTrackId(h.from), s.id).toBe(true)
+        expect(Date.parse(h.at), s.id).toBeLessThanOrEqual(Date.now())
+        expect(Date.parse(h.at), s.id).toBeGreaterThanOrEqual(Date.parse(getDecidedAt(s)!))
+        expect(seedEmails.has(h.by.email), `${s.id} ${h.by.email}`).toBe(true)
+      }
+    }
+    expect(seen).toBeGreaterThanOrEqual(6)
+  })
+
+  it("is decided by Avery Lang, with a history for each step", () => {
+    for (const s of approved) {
+      const n = stepOf(s)
+      if (!n || n.track === "to_decide") continue
+      expect(n.decidedBy?.email, s.id).toBe(AVERY.email)
+      expect(n.decidedAt, s.id).toBeTruthy()
+      expect(n.history.length, s.id).toBeGreaterThanOrEqual(1)
+    }
+  })
+
+  it("has at least one idea in every phase that is not empty on the board, and a spread of tracks", () => {
+    const phases = new Set(approved.map((s) => trackOf(s)).filter(Boolean).map((t) => getTrack(t!).phase))
+    for (const p of ["decide", "find", "get", "prove"]) expect(phases.has(p as never), p).toBe(true)
+    expect(new Set(approved.map((s) => trackOf(s))).size).toBeGreaterThanOrEqual(6)
+    expect(approved.some((s) => trackOf(s) === "fielded")).toBe(true)
+  })
+
+  it("shows one blocked and at least one at risk", () => {
+    const h = approved.map((s) => health(s, NOW))
+    expect(h.filter((x) => x === "blocked")).toHaveLength(1)
+    expect(h.filter((x) => x === "at_risk").length).toBeGreaterThanOrEqual(1)
+  })
+
+  it("names only people who exist in the seed, and nobody owns their own idea unless they lead its office", () => {
+    for (const s of approved) {
+      const owner = stepOf(s)?.owner
+      if (!owner) continue
+      expect(seedEmails.has(owner.email), s.id).toBe(true)
+      const submitter = String((s.formData as unknown as Record<string, unknown>).submitterEmail)
+      if (owner.email === submitter) expect(OFFICE_LEADS, s.id).toContain(owner.email)
+    }
+  })
+
+  it("works every date out from now", () => {
+    const due = approved.map((s) => stepOf(s)?.milestone?.due).filter(Boolean) as string[]
+    expect(due.length).toBeGreaterThan(0)
+    const year = new Date().getUTCFullYear()
+    for (const d of due) expect(Math.abs(Number(d.slice(0, 4)) - year)).toBeLessThanOrEqual(1)
+  })
+})
+
+describe("IB-2: ES2 sample IT inventory", () => {
+  const inv = es2.itInventory ?? []
+  const hits = (text: string, words: string[]) => {
+    const have = new Set(tokenize(text))
+    return new Set(words.flatMap((w) => tokenize(w))).size === 0 ? 0 : [...new Set(words.flatMap((w) => tokenize(w)))].filter((w) => have.has(w)).length
+  }
+  const ideaText = (s: Submission) => {
+    const f = s.formData as unknown as Record<string, unknown>
+    return ["useCaseTitle", "useCaseDescription", "coreProblem", "proposedSolution"].map((k) => String(f[k] ?? "")).join(" ")
+  }
+  const cleared = S.filter((s) => getStatus(s) === "approved")
+  const matching = (kinds: string[]) => cleared.filter((s) => inv.some((i) => kinds.includes(i.kind) && hits(ideaText(s), i.matchWords) >= 2))
+
+  it("has about 14 items of the five kinds, with unique ids", () => {
+    expect(inv.length).toBeGreaterThanOrEqual(13)
+    expect(inv.length).toBeLessThanOrEqual(15)
+    expect(new Set(inv.map((i) => i.id)).size).toBe(inv.length)
+    const count = (k: string) => inv.filter((i) => i.kind === k).length
+    expect(count("license")).toBeGreaterThanOrEqual(3)
+    expect(count("license")).toBeLessThanOrEqual(4)
+    expect(count("ai_service")).toBe(2)
+    expect(count("contract")).toBe(3)
+    expect(count("team")).toBe(3)
+  })
+
+  it("fills every field, and an office is a real office value", () => {
+    for (const i of inv) {
+      expect(i.name.trim(), i.id).not.toBe("")
+      expect(i.whatItCovers.trim(), i.id).not.toBe("")
+      expect(i.detail.trim(), i.id).not.toBe("")
+      expect(i.matchWords.length, i.id).toBeGreaterThanOrEqual(3)
+      if (i.office !== undefined) expect(unitValues.has(i.office), i.id).toBe(true)
+    }
+  })
+
+  it("matches at least two cleared ideas to a license or AI service, one to a contract, one to a team", () => {
+    expect(matching(["license", "ai_service"]).length).toBeGreaterThanOrEqual(2)
+    expect(matching(["contract"]).length).toBeGreaterThanOrEqual(1)
+    expect(matching(["team"]).length).toBeGreaterThanOrEqual(1)
+  })
+
+  it("leaves toolsInUse as it was", () => {
+    expect(es2.toolsInUse).toHaveLength(8)
   })
 })

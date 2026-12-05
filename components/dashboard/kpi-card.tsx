@@ -28,6 +28,7 @@
 // definition" and "open drill-down").
 
 import Link from "next/link"
+import { Fragment } from "react"
 import { AlertTriangle, TrendingUp, TrendingDown, Minus, ArrowRight, type LucideIcon } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -52,6 +53,7 @@ import {
   kpiDrilldownEntryHref,
   kpiDrilldownEntriesFor,
   drilldownHeading,
+  isDecidedGroup,
   clusterEntrySummary,
   presentCardField,
   drilldownFooterHint,
@@ -159,6 +161,72 @@ const COCKPIT_TH =
 const COCKPIT_TD = "border-b border-[var(--ks-limestone)] px-3 py-3 align-middle text-sm text-[var(--ks-ink-900)]"
 
 /**
+ * The ES2 list body: one row per idea, or per overlap group. Shared by the dialog
+ * below and the /clusters groups page (FIX-27), so both read and link the same.
+ */
+export function CockpitDrilldownTable({ items, groupsOnly }: { items: KpiDrilldownEntry[]; groupsOnly: boolean }) {
+  const tenant = getTenant()
+  const copy = tenantCopy(tenant)
+  // FIX-35: groups still waiting come first; decided ones sit under them, under a "Decided" line.
+  const ordered = groupsOnly ? [...items.filter((i) => !isDecidedGroup(i)), ...items.filter(isDecidedGroup)] : items
+  const firstDecided = groupsOnly ? ordered.findIndex(isDecidedGroup) : -1
+  return (
+    <div data-cockpit="drilldown-table" className="min-w-0 overflow-x-auto">
+      <table className="w-full border-collapse">
+        <thead>
+          <tr>
+            <th className={COCKPIT_TH}>{groupsOnly ? "Overlap group" : copy.listColIdea}</th>
+            <th className={COCKPIT_TH}>{tenant.tierLabels.unit}</th>
+            <th className={COCKPIT_TH}>{copy.listColStage}</th>
+            <th className={COCKPIT_TH}>{copy.listColLink}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {ordered.map((item, idx) => {
+            const cluster = isDuplicateClusterEntry(item)
+            const memberCount = memberCountLabel(item)
+            const decided = isDecidedGroup(item)
+            const { badge, descriptor } = presentCardField(item)
+            return (
+              <Fragment key={item.id}>
+              {idx === firstDecided && (
+                <tr data-decided-heading="">
+                  <th colSpan={4} scope="colgroup" className={cn(COCKPIT_TH, "bg-[var(--ks-limestone)]")}>Decided</th>
+                </tr>
+              )}
+              <tr>
+                <td className={cn(COCKPIT_TD, "min-w-[200px]")}>
+                  <p className="m-0 font-semibold" title={item.title}>
+                    {item.title}
+                  </p>
+                  {cluster && <p className="m-0 mt-[3px] text-xs text-[var(--ks-ink-700)]">{clusterEntrySummary(item)}</p>}
+                  {descriptor && <p className="m-0 mt-[3px] text-xs text-[var(--ks-ink-700)]">{descriptor}</p>}
+                </td>
+                <td className={COCKPIT_TD}>{item.bureauLabel}</td>
+                <td className={COCKPIT_TD}>
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <SquareTag>{decided ? "Decided" : item.stage}</SquareTag>
+                    {memberCount && <SquareTag>{memberCount}</SquareTag>}
+                    {badge && !decided && <SquareTag>{badge}</SquareTag>}
+                  </span>
+                </td>
+                <td className={COCKPIT_TD}>
+                  <Link href={kpiDrilldownEntryHref(item)} className={COCKPIT_LINK}>
+                    {cluster ? (item.cardField === copy.pendingClusterField ? copy.duplicatesActionLabel : "Open group") : "Open submission"}
+                    <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                  </Link>
+                </td>
+              </tr>
+              </Fragment>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+/**
  * NL-4 (#285), ES2 only (`features.cockpitLook`): the same list and links in
  * the cockpit kit — K3 title, K5 rows, K6 tags. Square corners and no shadow
  * on the dialog; the overlay is the one existing.
@@ -175,7 +243,7 @@ function CockpitDrilldownDialogContent({ label, items, id }: { label: string; it
       className="max-h-[80vh] gap-0 overflow-x-hidden overflow-y-auto rounded-none bg-white p-0 shadow-none sm:max-w-[760px] sm:rounded-none"
     >
       <DialogHeader className="space-y-0 border-b border-[var(--ks-limestone-dark)] px-6 py-5 pr-12">
-        <SectionTitle as={DialogTitle} title={drilldownHeading(items)} context={label} />
+        <SectionTitle as={DialogTitle} title={drilldownHeading(items, tenant)} context={label} />
         <DialogDescription className="sr-only">
           {empty ? "Nothing here right now." : `${items.length} record${items.length === 1 ? "" : "s"} behind ${label}.`}
         </DialogDescription>
@@ -184,56 +252,13 @@ function CockpitDrilldownDialogContent({ label, items, id }: { label: string; it
         <div className="flex flex-col items-start gap-2 px-6 py-8">
           <p className="font-[family-name:var(--font-head)] text-base font-bold text-[var(--ks-ink-900)]">{copy.nothingNeedsAttention}</p>
           <p className="max-w-[40ch] text-[13.5px] text-[var(--ks-ink-700)]">
-            Every use case behind this number is inside its gates. Check back after the next intake.
+            Every {copy.useCaseNoun} behind this number is inside its gates. Check back after the next intake.
           </p>
         </div>
       ) : (
-        <div data-cockpit="drilldown-table" className="min-w-0 overflow-x-auto">
-          <table className="w-full border-collapse">
-            <thead>
-              <tr>
-                <th className={COCKPIT_TH}>{groupsOnly ? "Overlap group" : copy.listColIdea}</th>
-                <th className={COCKPIT_TH}>{tenant.tierLabels.unit}</th>
-                <th className={COCKPIT_TH}>{copy.listColStage}</th>
-                <th className={COCKPIT_TH}>{copy.listColLink}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => {
-                const cluster = isDuplicateClusterEntry(item)
-                const memberCount = memberCountLabel(item)
-                const { badge, descriptor } = presentCardField(item)
-                return (
-                  <tr key={item.id}>
-                    <td className={cn(COCKPIT_TD, "min-w-[200px]")}>
-                      <p className="m-0 font-semibold" title={item.title}>
-                        {item.title}
-                      </p>
-                      {cluster && <p className="m-0 mt-[3px] text-xs text-[var(--ks-ink-700)]">{clusterEntrySummary(item)}</p>}
-                      {descriptor && <p className="m-0 mt-[3px] text-xs text-[var(--ks-ink-700)]">{descriptor}</p>}
-                    </td>
-                    <td className={COCKPIT_TD}>{item.bureauLabel}</td>
-                    <td className={COCKPIT_TD}>
-                      <span className="flex flex-wrap items-center gap-1.5">
-                        <SquareTag>{item.stage}</SquareTag>
-                        {memberCount && <SquareTag>{memberCount}</SquareTag>}
-                        {badge && <SquareTag>{badge}</SquareTag>}
-                      </span>
-                    </td>
-                    <td className={COCKPIT_TD}>
-                      <Link href={kpiDrilldownEntryHref(item)} className={COCKPIT_LINK}>
-                        {cluster ? (item.cardField === copy.pendingClusterField ? copy.duplicatesActionLabel : "Open group") : "Open submission"}
-                        <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                      </Link>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+        <CockpitDrilldownTable items={items} groupsOnly={groupsOnly} />
       )}
-      <p className="border-t border-[var(--ks-limestone-dark)] px-6 py-3 text-[12.5px] text-[var(--ks-ink-700)]">{drilldownFooterHint(id)}</p>
+      <p className="border-t border-[var(--ks-limestone-dark)] px-6 py-3 text-[12.5px] text-[var(--ks-ink-700)]">{drilldownFooterHint(id, getTenant())}</p>
     </DialogContent>
   )
 }
@@ -271,7 +296,7 @@ export function DrilldownDialogContent({ label, items, id = "" }: { label: strin
           ))}
         </ul>
       )}
-      <p className="border-t px-6 py-3 text-[12.5px] text-foreground-faint">{drilldownFooterHint(id)}</p>
+      <p className="border-t px-6 py-3 text-[12.5px] text-foreground-faint">{drilldownFooterHint(id, getTenant())}</p>
     </DialogContent>
   )
 }

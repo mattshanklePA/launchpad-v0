@@ -14,7 +14,8 @@
 //  - A high-risk idea that is already inside a waiting duplicate group is
 //    listed once, as the group, not twice.
 //  - Group days waiting = days since the group's earliest idea was submitted.
-//    Group title = that earliest idea's title. Holder = an assigned reviewer on
+//    Group title = overlapGroupName (lib/rationalization.ts): the lead idea's
+//    title once a decision sets one, else the earliest idea's title. Holder = an assigned reviewer on
 //    an open member, else the program office of the earliest open member.
 //  - With `officeId`, duplicate groups are found across the whole portfolio
 //    (a group needs two offices), then kept when one of its ideas belongs to
@@ -24,10 +25,12 @@
 //    reported (so 100% for a single office).
 
 import type { Submission } from "@/lib/submissions"
-import { getStatus, getBusinessUnit, getOffice, getAssigneeName, STATUS_LABEL } from "@/lib/reviewWorkflow"
+import { withoutCombinedMembers } from "@/lib/combine"
+import { getStatus, getBusinessUnit, getOffice, getAssigneeName, STATUS_LABEL, statusLabel, type SubmissionStatus } from "@/lib/reviewWorkflow"
+import { clearedByNextStep, boardIdeas, type ClearedByNextStep } from "@/lib/investmentBoard"
 import { computeRiskProfile, type RiskLevel } from "@/lib/riskProfile"
 import { determineHighImpact } from "@/lib/highImpactDetermination"
-import { clusterDuplicates, isRationalizationPending, clusterHref, type RationalizationCluster } from "@/lib/rationalization"
+import { clusterDuplicates, isRationalizationPending, getRationalization, clusterHref, overlapGroupName, type RationalizationCluster } from "@/lib/rationalization"
 import { getBureauSignoff } from "@/lib/bureauSignoff"
 import { formatKeystoneDate } from "@/lib/dateFormat"
 import { displayDayNumber, formatDays, medianTimeToDecision, timeToDecision, decidedDays } from "@/lib/timeToDecision"
@@ -55,10 +58,16 @@ export type PortfolioIdea = {
   decidedBy: string
   /** Approved or rejected. */
   decided: boolean
+  /** The stored status, for exports (the label above may read Cleared on ES2). */
+  statusKey: SubmissionStatus
   /** Sits in a group of look-alike ideas from more than one office. */
   inOverlap: boolean
   priority: { labels: string[]; text: string }
   href: string
+  /** MOCK-5: "2 Oct 2026". */
+  submitted: string
+  /** MOCK-5: what the idea's own record says, for the detail grid. Empty string when not written. */
+  detail: { what: string; who: string; measure: string }
 }
 
 export type OverlapGroupRow = {
@@ -68,6 +77,12 @@ export type OverlapGroupRow = {
   ideas: number
   /** Still waiting on a combine or keep-separate decision. */
   waiting: boolean
+  /** FIX-38: how a decided group was decided; undefined while it waits. */
+  outcome: "consolidated" | "keep_separate" | undefined
+  /** Every idea id in the group (FIX-27: the idea table groups under it). */
+  memberIds: string[]
+  /** The stage of the group's first idea, as the My work list shows it. */
+  stage: string
   href: string
 }
 
@@ -100,13 +115,23 @@ export type PortfolioReport = {
   scopeLabel: string | undefined
   period: { start: string | undefined; end: string; label: string }
   summary: {
-    risk: { high: number; medium: number; low: number; total: number; topReason: { text: string; count: number } | undefined }
+    risk: { high: number; medium: number; low: number; unassessed: number; total: number; topReason: { text: string; count: number } | undefined }
     decisions: { decided: number; approved: number; notApproved: number; medianDays: number | undefined; medianCovers: number }
     overlap: {
       groups: number
       ideas: number
       offices: number
       largest: { title: string; offices: string[] } | undefined
+      /** FIX-38 (ES2 panel): only groups still waiting a decision. */
+      open: {
+        groups: number
+        ideas: number
+        offices: number
+        largest: { title: string; offices: string[] } | undefined
+        list: OverlapGroupRow[]
+        keptSeparate: number
+        combined: number
+      }
       /** FIX-14: every group, largest first, each with its own page. */
       list: OverlapGroupRow[]
     }
@@ -122,9 +147,28 @@ export type PortfolioReport = {
   needsLeader: { items: LeaderItem[]; openCount: number }
   offices: { rows: OfficeRow[]; totals: Omit<OfficeRow, "id" | "label"> }
   ideas: PortfolioIdea[]
+  /** IB-6: set only where the investment board is on (ES2). Not in the PDF. */
+  clearedByNextStep?: ClearedByNextStep
 }
 
 type Copy = ReturnType<typeof tenantCopy>
+
+/**
+ * FIX-19: the sentence after "of N ideas are high risk." A reason is "most
+ * common" only when it repeats; when the top reason occurs once, every
+ * high-risk idea has its own and the line says so. Undefined when no idea is high risk.
+ */
+export function riskTopReasonLine(
+  copy: Pick<Copy, "reportRiskTopReason" | "reportRiskNoTopReason">,
+  risk: { high: number; topReason: { text: string; count: number } | undefined },
+): string | undefined {
+  if (!risk.topReason) return undefined
+  if (risk.topReason.count <= 1) return copy.reportRiskNoTopReason
+  return copy.reportRiskTopReason
+    .replace("{reason}", risk.topReason.text)
+    .replace("{count}", String(risk.topReason.count))
+    .replace("{high}", String(risk.high))
+}
 
 const isDecided = (s: Submission) => {
   const st = getStatus(s)
@@ -132,6 +176,11 @@ const isDecided = (s: Submission) => {
 }
 
 const title = (s: Submission) => String((s.formData as unknown as Record<string, unknown>)?.useCaseTitle || "").trim() || s.id
+
+const text = (s: Submission, key: string) => {
+  const v = (s.formData as unknown as Record<string, unknown>)?.[key]
+  return typeof v === "string" ? v.trim() : ""
+}
 
 function strList(v: unknown): string[] {
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.trim() !== "") : []
@@ -169,6 +218,28 @@ function riskWord(level: RiskLevel, copy: Copy): string {
     default:
       return copy.portfolioRiskUnassessed
   }
+}
+
+/** FIX-19: the level word and one-sentence reason the report shows for one idea, so a decided record shows the same. */
+export function riskForIdea(s: Submission, tenant: TenantConfig): { level: RiskLevel; word: string; reason: string } {
+  const copy = tenantCopy(tenant)
+  const level = computeRiskProfile(s.formData).level
+  return { level, word: riskWord(level, copy), reason: plainReason(s, level, tenant, copy) }
+}
+
+/**
+ * FIX-19: the "Risk" fact in a decided record's decision box, ES2 only
+ * (`features.cockpitLook`): the report's own level word and one-sentence reason
+ * for the idea. Null on every other site, whose box stays as it was.
+ */
+export function decidedRiskFact(
+  s: Submission,
+  tenant: TenantConfig,
+): { label: string; value: string; reason: string; tone: "alert" | "attention" | "healthy" | "neutral" } | null {
+  if (!tenant.features.cockpitLook) return null
+  const r = riskForIdea(s, tenant)
+  const tone = r.level === "high" ? "alert" : r.level === "medium" ? "attention" : r.level === "low" ? "healthy" : "neutral"
+  return { label: tenantCopy(tenant).decisionFactRisk, value: r.word, reason: r.reason, tone }
 }
 
 function standardReason(level: RiskLevel, copy: Copy): string {
@@ -213,7 +284,9 @@ export function buildPortfolioReport(
 
   // Groups are found over everything, then scoped (a group needs two offices).
   const clusters = clusterDuplicates(submissions, tenant)
-  const set = officeId ? submissions.filter((s) => getBusinessUnit(s) === officeId) : submissions
+  // FIX-28: an idea combined into another is counted once, inside the combined idea (the CSV and PDF read this report).
+  const counted = withoutCombinedMembers(submissions)
+  const set = officeId ? counted.filter((s) => getBusinessUnit(s) === officeId) : counted
   const inSet = new Set(set.map((s) => s.id))
   const byId = new Map(submissions.map((s) => [s.id, s]))
 
@@ -247,7 +320,8 @@ export function buildPortfolioReport(
       title: title(s),
       office: officeName(unit),
       program: programName(unit, getOffice(s)),
-      status: STATUS_LABEL[getStatus(s)],
+      status: getStatus(s) === "rejected" && copy.portfolioStatusRejected ? copy.portfolioStatusRejected : statusLabel(getStatus(s), tenant),
+      statusKey: getStatus(s),
       risk: riskWord(lv, copy),
       riskLevel: lv,
       reason: plainReason(s, lv, tenant, copy),
@@ -258,6 +332,12 @@ export function buildPortfolioReport(
       decidedBy: decided ? getBureauSignoff(s)?.signedOffByName || copy.portfolioNotRecorded : copy.portfolioNotYet,
       priority: { labels, text: labels.length ? labels.join(", ") : copy.portfolioNoPriority },
       href: `/submissions/${s.id}`,
+      submitted: formatKeystoneDate(s.submittedAt),
+      detail: {
+        what: text(s, "useCaseDescription") || text(s, "solutionSummary"),
+        who: text(s, "targetUserSummary"),
+        measure: text(s, "successMetrics"),
+      },
     }
   })
   ideas.sort(
@@ -276,6 +356,7 @@ export function buildPortfolioReport(
     high: high.length,
     medium: set.filter((s) => level(s) === "medium").length,
     low: set.filter((s) => level(s) === "low").length,
+    unassessed: set.filter((s) => level(s) === "unknown").length,
     total: set.length,
     topReason: topReason ? { text: topReason[0], count: topReason[1] } : undefined,
   }
@@ -291,7 +372,22 @@ export function buildPortfolioReport(
   }
 
   // ── Summary: overlap ──
-  const groups = clusters.filter((c) => c.memberIds.some((id) => inSet.has(id)))
+  // FIX-39: an idea combined into another leaves `set`, but its group was still decided for that office, so the
+  // office still touches it. A group touches the scope through any member in it, combined or not.
+  const touched = new Set((officeId ? submissions.filter((s) => getBusinessUnit(s) === officeId) : submissions).map((s) => s.id))
+  const groups = clusters.filter((c) => c.memberIds.some((id) => inSet.has(id) || touched.has(id)))
+  // FIX-39: a viewer limited to one office is handed only that office's ideas, so a group with other offices in it
+  // cannot form for them. Its decision is on their own idea, so the group is still known as decided, from that alone.
+  const formed = new Set(clusters.map((c) => c.id))
+  const decidedOnly = new Map<string, Submission[]>()
+  if (officeId) {
+    for (const s of submissions) {
+      if (!touched.has(s.id)) continue
+      const r = getRationalization(s)
+      if (!r?.clusterId || formed.has(r.clusterId) || (r.decision !== "keep_separate" && r.decision !== "consolidated")) continue
+      decidedOnly.set(r.clusterId, [...(decidedOnly.get(r.clusterId) ?? []), s])
+    }
+  }
   const earliest = (ids: string[]) =>
     ids
       .map((id) => byId.get(id)!)
@@ -301,24 +397,58 @@ export function buildPortfolioReport(
     (a, b) => b.memberIds.length - a.memberIds.length || b.maxSimilarity - a.maxSimilarity || a.id.localeCompare(b.id),
   )
   const largestGroup = byLargest[0]
+  const decidedOnlyList = [...decidedOnly.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([id, found]) => {
+      const members = earliest(found.map((m) => m.id))
+      return {
+        id,
+        title: overlapGroupName(members, id),
+        offices: [...new Set(members.map(getBusinessUnit))].map(officeName),
+        ideas: members.length,
+        memberIds: members.map((m) => m.id),
+        stage: statusLabel(getStatus(members[0])),
+        waiting: false,
+        outcome: getRationalization(members[0])?.decision,
+        href: clusterHref(id),
+      }
+    })
   const overlap = {
-    list: byLargest.map((c) => {
+    list: [...byLargest.map((c) => {
       const members = earliest(c.memberIds)
       return {
         id: c.id,
-        title: title(members[0]),
+        title: overlapGroupName(members, c.id),
         offices: groupOffices(c).map(officeName),
         ideas: c.memberIds.length,
+        memberIds: members.map((m) => m.id),
+        stage: statusLabel(getStatus(byId.get(c.memberIds[0])!)),
         waiting: members.some((m) => !isDecided(m) && isRationalizationPending(m, [c])),
+        outcome: members.some((m) => isRationalizationPending(m, [c]))
+          ? undefined
+          : members.map(getRationalization).find((r) => r && r.clusterId === c.id)?.decision,
         href: clusterHref(c.id),
       }
-    }),
-    groups: groups.length,
+    }), ...decidedOnlyList],
+    groups: groups.length + decidedOnlyList.length,
     ideas: new Set(groups.flatMap((c) => c.memberIds.filter((id) => inSet.has(id)))).size,
     offices: new Set(groups.flatMap(groupOffices)).size,
     largest: largestGroup
-      ? { title: title(earliest(largestGroup.memberIds)[0]), offices: groupOffices(largestGroup).map(officeName) }
+      ? { title: overlapGroupName(earliest(largestGroup.memberIds), largestGroup.id), offices: groupOffices(largestGroup).map(officeName) }
       : undefined,
+  }
+
+  const openGroups = groups.filter((c) => overlap.list.find((g) => g.id === c.id)?.waiting)
+  const openList = overlap.list.filter((g) => g.waiting)
+  const openLargest = openList[0] // list is already largest first
+  const openSummary = {
+    groups: openGroups.length,
+    ideas: new Set(openGroups.flatMap((c) => c.memberIds.filter((id) => inSet.has(id)))).size,
+    offices: new Set(openGroups.flatMap(groupOffices)).size,
+    largest: openLargest ? { title: openLargest.title, offices: openLargest.offices } : undefined,
+    list: openList,
+    keptSeparate: overlap.list.filter((g) => !g.waiting && g.outcome === "keep_separate").length,
+    combined: overlap.list.filter((g) => !g.waiting && g.outcome === "consolidated").length,
   }
 
   // ── Summary: data check ──
@@ -346,7 +476,7 @@ export function buildPortfolioReport(
     items.push({
       kind: "overlap",
       id: c.id,
-      title: title(all[0]),
+      title: overlapGroupName(all, c.id),
       why: copy.portfolioWaitOverlap.replace("{offices}", joinList(groupOffices(c).map(officeName), copy.portfolioListAnd)),
       daysWaiting: daysBetween(all[0].submittedAt, now),
       heldBy: reviewer || officeName(getBusinessUnit(openMembers[0])),
@@ -401,9 +531,15 @@ export function buildPortfolioReport(
     officeId,
     scopeLabel: officeId ? officeName(officeId) : undefined,
     period,
-    summary: { risk, decisions, overlap, dataCheck },
+    summary: { risk, decisions, overlap: { ...overlap, open: openSummary }, dataCheck },
     needsLeader: { items: items.slice(0, MAX_LEADER_ITEMS), openCount: open.length },
     offices: { rows, totals: totalsOnly },
     ideas,
+    ...(tenant.features.investmentBoard === true ? { clearedByNextStep: clearedByNextStep(boardIdeas(set), end) } : {}),
   }
+}
+
+/** FIX-25: "Logistics & Finance (LOG-FIN)" -> "LOG-FIN". A label with no bracketed code stays whole. */
+export function officeShortCode(label: string): string {
+  return /\(([^()]+)\)\s*$/.exec(label)?.[1] ?? label
 }

@@ -139,6 +139,10 @@ describe("kpiDrilldownEntryHref", () => {
 
 // FIX-14: overlap groups open as groups, not as a list of use cases.
 import { drilldownHeading, clusterEntrySummary } from "./kpi-card-data"
+import { es2 } from "@/lib/tenant/es2"
+import { doc } from "@/lib/tenant/doc"
+import { dow } from "@/lib/tenant/dow"
+import { uspto } from "@/lib/tenant/uspto"
 
 describe("drilldownHeading (FIX-14)", () => {
   const idea = item("a")
@@ -152,10 +156,16 @@ describe("drilldownHeading (FIX-14)", () => {
     expect(drilldownHeading([group(2), group(3)])).toBe("2 overlap groups")
   })
 
-  it("keeps counting use cases otherwise", () => {
-    expect(drilldownHeading([idea])).toBe("1 use case")
-    expect(drilldownHeading([])).toBe("0 use cases")
-    expect(drilldownHeading([idea, group(2)])).toBe("2 use cases")
+  // FIX-37: ES2 counts "ideas"; uspto, doc and dow keep "use case".
+  it.each([
+    ["uspto", uspto, "use case"],
+    ["doc", doc, "use case"],
+    ["dow", dow, "use case"],
+    ["es2", es2, "idea"],
+  ] as const)("keeps counting the tenant's noun otherwise (%s)", (_name, tenant, noun) => {
+    expect(drilldownHeading([idea], tenant)).toBe(`1 ${noun}`)
+    expect(drilldownHeading([], tenant)).toBe(`0 ${noun}s`)
+    expect(drilldownHeading([idea, group(2)], tenant)).toBe(`2 ${noun}s`)
   })
 
   it("summarizes a group by its size and offices", () => {

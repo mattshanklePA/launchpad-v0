@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Compare and decide</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo:wght@500;700;900&amp;family=Hanken+Grotesk:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0;background:#f4f2ec}
+a{color:#0086ca}a:hover{color:#006ba1}
+</style>
+</helmet>
+<div style="font-family:'Hanken Grotesk',sans-serif;color:#2a333c;background:#f4f2ec;min-height:100vh">
+  <header style="background:#1e252c;color:#f4f2ec;display:flex;flex-wrap:wrap;align-items:center;gap:32px;padding:14px 32px">
+    <div style="display:flex;align-items:center;gap:10px;font-family:Chivo,sans-serif;font-weight:700;font-size:18px"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h10l-2 14H7z" fill="#c77d3a"></path><path d="M5 3h10l-.6 4H5.6z" fill="#dca061"></path></svg>Keystone</div>
+    <nav aria-label="Main" style="display:flex;flex-wrap:wrap;gap:24px;font-size:14px">
+      <a href="WaysIn.dc.html" style="color:#d6cebe;text-decoration:none">My work</a>
+      <a href="#" style="color:#d6cebe;text-decoration:none">Ideas</a>
+      <a href="Main.dc.html" style="color:#ffffff;text-decoration:none;font-weight:600;border-bottom:2px solid #c77d3a;padding-bottom:2px">Decision Center</a>
+      <a href="Status.dc.html" style="color:#d6cebe;text-decoration:none">Portfolio report</a>
+    </nav>
+    <span style="margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:#97a0a9">SAMPLE DATA</span>
+  </header>
+  <section style="background:#2a333c;color:#f4f2ec;padding:24px 32px 0">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:#dca061">DECISION CENTER · COMPARE AND DECIDE</div>
+    <h1 style="font-family:Chivo,sans-serif;font-weight:900;font-size:28px;margin:6px 0 18px">Three cleared ideas waiting on your call</h1>
+    <nav aria-label="Decision Center views" style="display:flex;gap:4px">
+      <a href="Main.dc.html" style="color:#d6cebe;padding:10px 18px;text-decoration:none;font-size:14px">Board</a>
+      <a href="Compare.dc.html" style="background:#f4f2ec;color:#2a333c;padding:10px 18px;border-radius:5px 5px 0 0;text-decoration:none;font-weight:600;font-size:14px">Compare and decide</a>
+      <a href="Status.dc.html" style="color:#d6cebe;padding:10px 18px;text-decoration:none;font-size:14px">Status</a>
+    </nav>
+  </section>
+  <main style="max-width:1440px;margin:0 auto;padding:24px 32px 40px;box-sizing:border-box">
+    <div style="overflow-x:auto;background:#ffffff;border:1px solid #e7e1d6;border-radius:8px">
+      <table style="width:100%;min-width:980px;border-collapse:collapse;font-size:14px">
+        <thead>
+          <tr style="background:#f4f2ec">
+            <th scope="col" style="text-align:left;padding:14px 16px;width:220px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:#6c7680;font-weight:500">SAME ROWS, SIDE BY SIDE</th>
+            <sc-for list="{{ideas}}" as="i" hint-placeholder-count="3">
+              <th scope="col" style="text-align:left;padding:14px 16px;font-family:Chivo,sans-serif;font-size:17px">{{i.t}}<div style="font-family:'Hanken Grotesk',sans-serif;font-weight:400;font-size:13px;color:#6c7680;margin-top:2px">{{i.office}} · cleared {{i.cleared}}</div></th>
+            </sc-for>
+          </tr>
+        </thead>
+        <tbody>
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+            <tr style="border-top:1px solid #e7e1d6;background:{{r.bg}}">
+              <th scope="row" style="text-align:left;padding:12px 16px;font-weight:600;font-size:13px;vertical-align:top">{{r.label}}<div style="font-weight:400;font-size:11px;color:#9c5f22;font-family:'JetBrains Mono',monospace;letter-spacing:.06em">{{r.tag}}</div></th>
+              <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="3">
+                <td style="padding:12px 16px;vertical-align:top;color:#4a545e">{{c}}</td>
+              </sc-for>
+            </tr>
+          </sc-for>
+          <tr style="border-top:1px solid #e7e1d6">
+            <th scope="row" style="text-align:left;padding:14px 16px;font-size:13px">Your call</th>
+            <sc-for list="{{ideas}}" as="i" hint-placeholder-count="3">
+              <td style="padding:14px 16px"><a href="NextStep.dc.html" style="display:inline-block;background:#0086ca;color:#fff;text-decoration:none;padding:9px 14px;border-radius:5px;font-weight:600;font-size:14px">Choose next step</a></td>
+            </sc-for>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <section style="margin-top:20px;background:#ffffff;border:1px solid #e7e1d6;border-radius:8px;padding:18px 20px;display:flex;gap:14px">
+      <svg width="14" height="22" viewBox="0 0 14 22" aria-hidden="true" style="flex:none;margin-top:2px"><line x1="7" y1="0" x2="7" y2="14" stroke="#2a333c" stroke-width="1.5"></line><path d="M2 14h10l-5 7z" fill="#0086ca"></path></svg>
+      <div>
+        <h2 style="font-family:Chivo,sans-serif;font-size:16px;margin:0 0 6px">Plumb's advice on these three</h2>
+        <p style="margin:0;font-size:14px;line-height:1.5;color:#4a545e;max-width:980px">Start the clause checker and ticket routing in Use what we have: an approved tool already covers most of each. The voucher pre-check named a product, so see it work before you buy. All three are low or medium risk; none needs a pilot before fielding.</p>
+        <p style="margin:8px 0 0;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.06em;color:#6c7680">SUGGESTED BY RULE · YOUR CALL DECIDES</p>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+renderVals() {
+const NEW='NEW ROW', hi='#fbf8f2';
+return {
+ideas:[{t:'Contract clause checker',office:'Contracting',cleared:'20 Nov'},{t:'Travel voucher pre-check',office:'Finance',cleared:'27 Nov'},{t:'Help desk ticket routing',office:'Enterprise IT',cleared:'30 Nov'}],
+rows:[
+{label:'Risk level and reason',cells:['Medium. Drafts language a contracting officer signs.','Low. Flags errors; a person approves.','Low. Routes tickets; no decision about a person.']},
+{label:'High impact?',cells:['No','No','No']},
+{label:'Users',cells:['50 to 500','500+','500+']},
+{label:'Time saved',cells:['5 to 10 hrs/week','1 to 5 hrs/week','10+ hrs/week']},
+{label:'Cost saved',cells:['$50K to $250K','$250K to $1M','$50K to $250K']},
+{label:'Tied to a priority',cells:['Faster awards','Audit readiness','Workforce time back']},
+{label:'Do we already have this?',tag:NEW,bg:hi,cells:['Yes: approved document assistant covers most of it','No match','Yes: service desk tool has routing; not switched on']},
+{label:'Estimated cost to deliver',tag:NEW,bg:hi,cells:['Under $50K (seats)','$250K to $1M','Under $50K (setup)']},
+{label:'Plumb’s suggested next step',tag:NEW,bg:hi,cells:['Use what we have','Vendor demos (a product was named)','Use what we have']}]
+};
+}
+}
+</script>
+</body>
+</html>

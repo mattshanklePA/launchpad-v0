@@ -13,6 +13,15 @@ import type { TenantConfig } from "@/lib/tenant"
 import { visibleToSession } from "@/lib/serverAccess"
 import { buildPortfolioReport, type PortfolioReport } from "@/lib/portfolioReport"
 
+export type ReportPeriod = "since" | "last90"
+
+/** 1 Sep of the reporting year: this year's once it has passed, else last year's. */
+export function periodStart(now: number): number {
+  const d = new Date(now)
+  const year = d.getUTCMonth() >= 8 ? d.getUTCFullYear() : d.getUTCFullYear() - 1
+  return Date.UTC(year, 8, 1)
+}
+
 export type ReportOffice = { id: string; label: string }
 
 export type ReportResponse = {
@@ -27,6 +36,8 @@ export type ReportResponse = {
   now: number
   /** Sample data is on for this tenant. */
   demo: boolean
+  /** MOCK-5 (ES2): which period the numbers cover. Undefined where the switch is off. */
+  period?: ReportPeriod
 }
 
 export type ReportResult =
@@ -46,6 +57,7 @@ export function buildReportResponse(
   tenant: TenantConfig,
   officeParam: string | null | undefined,
   now: number,
+  periodParam?: string | null,
 ): ReportResult {
   if (!tenant.features.portfolioReport) return { status: 404, body: { error: "Not found" } }
   if (session.role !== "admin" && session.role !== "reviewer") {
@@ -60,7 +72,11 @@ export function buildReportResponse(
     return { status: 400, body: { error: "Unknown program office" } }
   }
 
-  const visible = visibleToSession(all, session)
+  // MOCK-5 (ES2): "Since 1 Sep" or "Last 90 days". Every other tenant has no switch and keeps every idea.
+  const period: ReportPeriod | undefined = tenant.features.cockpitLook === true ? (periodParam === "last90" ? "last90" : "since") : undefined
+  const from = period === "last90" ? now - 90 * 86_400_000 : period === "since" ? periodStart(now) : undefined
+  const inPeriod = (s: Submission) => from === undefined || new Date(s.submittedAt).getTime() >= from
+  const visible = visibleToSession(all, session).filter(inPeriod)
   const officeId = asked ?? (limited && offices.length ? limited : undefined)
   return {
     status: 200,
@@ -71,6 +87,7 @@ export function buildReportResponse(
       scoped: !!limited,
       now,
       demo: !!tenant.features.sampleDataStrip,
+      ...(period ? { period } : {}),
     },
   }
 }

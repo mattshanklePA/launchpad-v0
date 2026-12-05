@@ -34,6 +34,9 @@ export type Rationalization = {
   leadSubmissionId?: string
   decidedBy: string
   decidedAt: string
+  // FIX-28 (ES2): the one-line reason, and who decided (for the undo window). Absent on older decisions.
+  reason?: string
+  decidedByEmail?: string
 }
 
 export type RationalizationCluster = {
@@ -70,6 +73,8 @@ export function clusterDuplicates(
   tenant: TenantConfig = getTenant(),
 ): RationalizationCluster[] {
   if (!tenantHasBureauTier(tenant)) return []
+  // FIX-28: a combined idea is the result of a group, never a member of one.
+  submissions = submissions.filter((s) => !(s.formData as unknown as Record<string, unknown>)?.combinedFrom)
 
   const parent = new Map<string, string>()
   const find = (id: string): string => {
@@ -215,4 +220,25 @@ export function clearRationalizationPatch(): Record<string, unknown> {
 /** Route for the dedicated duplicate-cluster page (RD-4). `id` is a `RationalizationCluster.id`. */
 export function clusterHref(id: string): string {
   return `/clusters/${id}`
+}
+
+/**
+ * FIX-19: the one name an overlap group goes by, on every screen (the report's
+ * overlap panel and "Needs a leader's decision" table, the home dialog and the
+ * group page). It is the title of the lead idea when a decision has set one,
+ * otherwise the title of the idea submitted first (ties by id). Never the
+ * cluster's code id.
+ */
+export function overlapGroupLead(members: Submission[], clusterId?: string): Submission | undefined {
+  const sorted = [...members].sort((a, b) => a.submittedAt.localeCompare(b.submittedAt) || a.id.localeCompare(b.id))
+  const leadId = sorted
+    .map(getRationalization)
+    .find((r) => r?.leadSubmissionId && (clusterId === undefined || r.clusterId === clusterId))?.leadSubmissionId
+  return sorted.find((m) => m.id === leadId) ?? sorted[0]
+}
+
+export function overlapGroupName(members: Submission[], clusterId?: string): string {
+  const lead = overlapGroupLead(members, clusterId)
+  if (!lead) return "Untitled idea"
+  return String((lead.formData as unknown as Record<string, unknown>)?.useCaseTitle || "").trim() || lead.id
 }

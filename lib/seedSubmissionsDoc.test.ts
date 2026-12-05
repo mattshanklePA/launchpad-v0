@@ -27,7 +27,7 @@ describe("docSeedSubmissions golden state", () => {
   })
 
   it("spreads across every pipeline status, plus a draft", () => {
-    const statuses = new Set(asSubmissions.map((s) => s.formData.reviewStatus))
+    const statuses = new Set<string | undefined>(asSubmissions.map((s) => s.formData.reviewStatus))
     for (const st of STATUS_ORDER) expect(statuses.has(st)).toBe(true)
     expect(statuses.has("draft")).toBe(true)
   })

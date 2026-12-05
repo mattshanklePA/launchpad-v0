@@ -20,7 +20,7 @@ import { formatKeystoneDate, formatKeystoneDateTime } from "@/lib/dateFormat"
 import { formatDays } from "@/lib/timeToDecision"
 import { getTenant, type TenantConfig } from "@/lib/tenant"
 import { tenantCopy } from "@/lib/tenant/copy"
-import type { PortfolioReport } from "@/lib/portfolioReport"
+import { riskTopReasonLine, officeShortCode, type PortfolioReport } from "@/lib/portfolioReport"
 import { portfolioReportFileName } from "@/lib/portfolioReportCsv"
 import type { SavedBriefing } from "@/lib/portfolioReportSession"
 
@@ -148,7 +148,7 @@ export function buildPortfolioReportPDF(report: PortfolioReport, options: Portfo
   // The three measure sentences, then the data check.
   const sentences = [
     `${risk.high} ${fill(copy.reportRiskMeaning, { total: risk.total })}${
-      risk.topReason ? ` ${fill(copy.reportRiskTopReason, { reason: risk.topReason.text, count: risk.topReason.count, high: risk.high })}` : ""
+      riskTopReasonLine(copy, risk) ? ` ${riskTopReasonLine(copy, risk)}` : ""
     }`,
     `${decisions.decided} ${fill(copy.reportDecisionsMeaning, { total, approved: decisions.approved, notApproved: decisions.notApproved })}${
       decisions.medianDays === undefined ? "" : ` ${fill(copy.reportDecisionsMedian, { days: formatDays(decisions.medianDays) })}.`
@@ -163,7 +163,16 @@ export function buildPortfolioReportPDF(report: PortfolioReport, options: Portfo
           overlap.largest ? ` ${fill(copy.reportOverlapLargest, { title: overlap.largest.title, offices: overlap.largest.offices.join(", ") })}` : ""
         }`,
   ]
-  for (const s of sentences) y = paragraph(s, MARGIN, y, CONTENT_W, 10.5)
+  sentences.forEach((s, i) => {
+    y = paragraph(s, MARGIN, y, CONTENT_W, 10.5)
+    // FIX-25 (ES2): the on-screen panel is a summary, so the PDF lists every group in full.
+    if (i === 2 && copy.reportOverlapSeeGroups) {
+      for (const g of overlap.list) {
+        const line = `${g.title} · ${fill(copy.reportOverlapGroupIdeas, { n: g.ideas })} · ${g.offices.map(officeShortCode).join(", ")}`
+        y = paragraph(line, MARGIN + 12, y, CONTENT_W - 12, 9.5)
+      }
+    }
+  })
 
   const checks = [
     fill(copy.reportDataCheckComplete, { count: dataCheck.withOfficeAndRisk, total }),

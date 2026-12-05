@@ -6,9 +6,10 @@
 // = this cluster's decision") can reuse the same header.
 
 import type { Submission } from "@/lib/submissions"
-import type { RationalizationCluster, Rationalization } from "@/lib/rationalization"
+import { overlapGroupName, type RationalizationCluster, type Rationalization } from "@/lib/rationalization"
 import { getTenant, type TenantConfig } from "@/lib/tenant"
 import { tenantCopy } from "@/lib/tenant/copy"
+import { decisionLine } from "@/components/clusters/overlap-choice"
 import { useCockpitBand } from "@/components/cockpit"
 import { spellCount, formatKeystoneDate } from "@/components/dashboard/command-center-data"
 
@@ -26,7 +27,7 @@ function sharedAffectedAreaLabel(members: Submission[], tenant: TenantConfig): s
 
 function shortDescription(members: Submission[], tenant: TenantConfig): string {
   const shared = sharedAffectedAreaLabel(members, tenant)
-  return shared ? `touch ${shared.toLowerCase()}` : "were flagged as the same effort by the duplicate detector"
+  return shared ? `touch ${shared.toLowerCase()}` : tenantCopy(tenant).clusterIntroFlagged
 }
 
 export function ClusterHeader({
@@ -35,6 +36,7 @@ export function ClusterHeader({
   decision,
   tenant = getTenant(),
   cockpit = false,
+  reviewEyebrow,
 }: {
   cluster: RationalizationCluster
   members: Submission[]
@@ -42,6 +44,8 @@ export function ClusterHeader({
   tenant?: TenantConfig
   /** NL-7 (#288): ES2 (`features.cockpitLook`) shows the same eyebrow, title and sentence in the K1 band. */
   cockpit?: boolean
+  /** MOCK-4 (ES2): a reviewer's "Review · place · Step 1 of n"; stands in for the pending-decision eyebrow while undecided. */
+  reviewEyebrow?: string
 }) {
   const count = cluster.memberIds.length
   const matchPct = Math.round(cluster.maxSimilarity * 100)
@@ -50,7 +54,7 @@ export function ClusterHeader({
     ? `Decided · ${decision.decision === "consolidated" ? "consolidated" : "kept separate"} by ${decision.decidedBy} on ${formatKeystoneDate(decision.decidedAt)}`
     : cockpit
       ? // FIX-11: on ES2 no percentage in the band; a "40% match" read as weak evidence for "one problem".
-        tenantCopy(tenant).pendingDecisionLabel
+        (reviewEyebrow ?? tenantCopy(tenant).pendingDecisionLabel)
       : `${tenantCopy(tenant).pendingDecisionLabel} · ${matchPct}% match`
 
   // Same count word as the title (spellCount), not the numeral — a "Three ...
@@ -62,9 +66,20 @@ export function ClusterHeader({
   const explanation = `All ${countWord} ${shortDescription(members, tenant)}. Decide whether they are one effort with a lead, or ${countWord} efforts that stay separate. Neither choice touches the submissions themselves.`
 
   // NL-10 (#311): on ES2 the page band carries the eyebrow and title; the sentence stays in the page.
-  useCockpitBand(cockpit ? { eyebrow: eyebrow.toUpperCase(), title: `${spellCount(count)} ideas, one problem` } : null)
+  // MOCK-4: undecided, the band asks the question the screen exists to answer; decided keeps the count title.
+  const copy = tenantCopy(tenant)
+  const cockpitTitle = decision ? `${spellCount(count)} ideas, one problem` : copy.overlapBandTitle.replace("{n}", countWord)
+  useCockpitBand(cockpit ? { eyebrow: eyebrow.toUpperCase(), title: cockpitTitle } : null)
   if (cockpit) {
-    return <p data-cockpit="cluster-explanation" className="m-0 max-w-[68ch] text-[14px] leading-[1.55] text-[var(--ks-ink-700)]">{explanation}</p>
+    // FIX-28 (ES2): a decided group reads as decided: one line naming the decision, who, when and why.
+    if (decision) {
+      return <p data-cockpit="cluster-explanation" className="m-0 max-w-[68ch] text-[15px] leading-[1.55] text-[var(--ks-ink-900)]">{decisionLine(decision)}</p>
+    }
+    const intro = copy.overlapIntro
+      .replace("{offices}", spellCount(cluster.bureaus.length))
+      .replace("{name}", overlapGroupName(members, cluster.id))
+      .replace("{n}", countWord)
+    return <p data-cockpit="cluster-explanation" className="m-0 max-w-[68ch] text-[15px] leading-[1.55] text-[var(--ks-ink-900)]">{intro}</p>
   }
 
   return (

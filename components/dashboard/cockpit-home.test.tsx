@@ -157,13 +157,13 @@ describe("CockpitHome rows and panels (NL-12, #313)", () => {
   })
 
   it("the Risk framework panel's big number agrees with its line", () => {
-    const rmf: KpiCardData = { id: "rmf", label: "Risk framework needs attention", value: 5, status: "warning", subtitle: "NIST AI RMF gap needs attention" }
+    const rmf: KpiCardData = { id: "rmf", label: "Risk review not done", value: 5, status: "warning", subtitle: "NIST AI RMF gap needs attention" }
     const el = render(
       <CockpitHome tenant={es2} actionItems={[]} kpiCards={[rmf]} drilldown={drilldown} headerMeta="x" railEyebrow="Where" rollupLabel="r" plumb="p" />,
     )
     const text = el.querySelector('[data-cockpit="measure-panel"]')!.textContent!
     expect(text).toContain("5")
-    expect(text).toContain("use cases need attention on the risk framework")
+    expect(text).toContain("ideas still need a reviewer's risk answers")
     expect(text).not.toMatch(/\b0\b/)
   })
 

@@ -61,6 +61,15 @@ export function buildPortfolioReportCsv(report: PortfolioReport, options: { now:
   out.push(csvLine([SECTION_SUMMARY]), csvLine(split(copy.reportCsvColumnsSummary)))
   figures.forEach((f, i) => out.push(csvLine([f, safe(values[i] ?? "")])))
 
+  if (report.clearedByNextStep) {
+    const c = report.clearedByNextStep
+    const rows: [string, number][] = [
+      ["Cleared: To decide", c.toDecide], ["Cleared: Find", c.find], ["Cleared: Get", c.get],
+      ["Cleared: Pilot", c.pilot], ["Cleared: Fielded", c.fielded], ["Cleared: At risk or blocked", c.atRiskOrBlocked],
+    ]
+    for (const [label, n] of rows) out.push(csvLine([label, String(n)]))
+  }
+
   out.push("", csvLine([SECTION_OFFICES]), csvLine(split(copy.reportCsvColumnsOffices)))
   for (const r of report.offices.rows) {
     out.push(csvLine([safe(r.label), num(r.ideas), num(r.highRisk), num(r.inReview), num(r.decided), num(r.medianDays), num(Math.round(r.share * 100))]))

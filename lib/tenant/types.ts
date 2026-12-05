@@ -43,6 +43,20 @@ export type ToolInUse = {
   whatItDoes: string  // one plain sentence
   matchWords: string[]
 }
+// IB-2: one thing the enterprise already owns or can use, checked against a new
+// idea ("you already own this"). `office` is a `unit.options` value; omitted
+// means enterprise-wide. `matchWords` are plain words an idea about the same
+// need would use. Sample data in generic words, never a real product or vendor.
+export type ItInventoryKind = "tool" | "license" | "ai_service" | "contract" | "team"
+export type ItInventoryItem = {
+  id: string
+  kind: ItInventoryKind
+  name: string
+  office?: string
+  whatItCovers: string  // one plain sentence
+  detail: string        // one short line, e.g. "120 seats free through Sep 2027"
+  matchWords: string[]
+}
 export type UnitOption = { value: string; label: string; offices?: OfficeOption[]; focusAreas?: FocusArea[] }
 
 // One illustrative row in the public landing page's Command Center preview.
@@ -104,9 +118,12 @@ export type TenantCopy = {
   decisionEyebrow: string               // last word of the band eyebrow once the record is decided
   decisionFactDecision: string          // grid labels
   decisionFactBy: string
+  decisionFactRisk: string
   decisionFactDate: string
   decisionFactDays: string
   decisionFactLock: string
+  decisionRejectedWord: string
+  tabRecordDecided: string
   decisionLockedTag: string             // square tag beside the locked line
   recordColStep: string                 // read-only review record table headings
   recordColAnswer: string
@@ -126,6 +143,7 @@ export type TenantCopy = {
   rmfOnTrackRationale: string           // RMF profile line when every step is covered
   similarWordingLabel: string           // record compliance value, "{count}" = matches
   similarWordingHint: string            // hover text for it
+  rvReasonHint: string                  // FIX-17: line under the reviewer feedback box; empty shows nothing
   noOtherMessages: string               // decided record, conversation with no other messages
   // F5-1 (#318): executive portfolio report. Read only where `features.portfolioReport` is on (ES2).
   portfolioRiskHigh: string
@@ -142,6 +160,7 @@ export type TenantCopy = {
   portfolioDaysOpen: string
   portfolioDaysToDecide: string
   portfolioNotYet: string
+  portfolioStatusRejected: string
   portfolioNotRecorded: string
   portfolioNoPriority: string
   portfolioNoOffice: string
@@ -160,6 +179,7 @@ export type TenantCopy = {
   reportRiskQuestion: string
   reportRiskMeaning: string
   reportRiskTopReason: string
+  reportRiskNoTopReason: string
   reportRiskLink: string
   reportRiskTag: string
   reportDecisionsTitle: string
@@ -176,6 +196,51 @@ export type TenantCopy = {
   reportOverlapGroupDecide: string      // FIX-14: link on a group still waiting on a decision
   reportOverlapGroupDecided: string     // FIX-14: link on a group already decided
   reportOverlapGroupLine: string        // FIX-14: "{ideas} in {offices}"
+  // FIX-25 (ES2): empty everywhere else, and empty means the panel renders as before.
+  reportOverlapLargestShort: string     // "Largest: {title}, {offices}."
+  reportOverlapSeeGroups: string        // "See the {n} groups"
+  reportOverlapSeeGroupsOne: string     // "See the group"
+  reportOverlapGroupIdeas: string       // "{n} ideas"
+  reportOverlapPopoverLabel: string     // "Look-alike groups"
+  // FIX-27 (ES2): empty elsewhere, and empty keeps "See the overlapping ideas" and the office-grouped table.
+  reportOverlapReview: string           // "Review the {n} groups"
+  reportOverlapReviewOne: string        // "Review the group"
+  reportRiskNotAssessed: string         // FIX-38 (ES2): "Not assessed yet"; empty elsewhere, empty means no fourth bar
+  reportOverlapKept: string             // FIX-38 (ES2): "{n} kept separate"
+  reportOverlapCombined: string         // FIX-38 (ES2): "{n} combined"
+  reportOverlapNoneWaiting: string      // FIX-39 (ES2): "waiting", after the 0 when every group touching the scope was decided; empty elsewhere
+  reportGroupReview: string             // "Review this group"
+  // MOCK-5 (ES2): the report matches its mock. Read only where `features.cockpitLook` is on; empty elsewhere.
+  reportDecisionsGoalCaption: string    // "Median {days} to decide (solid) · goal {goal} (hollow)"
+  reportPeriodLabel: string             // "Period"
+  reportPeriodSince: string             // "Since 1 Sep"
+  reportPeriodLast90: string            // "Last 90 days"
+  reportGroupFocus: string              // "Focus"
+  reportGroupFocusLabel: string         // "Focus on {office}"
+  reportGroupMedian: string             // "median {days}"
+  reportGroupNoDecisions: string        // "no decisions yet"
+  reportRankLabel: string               // "Rank {n}"
+  reportRankHeading: string             // "Rank"
+  reportIdeaSubmitted: string           // "submitted {date}"
+  reportIdeaInOverlap: string           // "in an overlap group"
+  reportIdeaOpen: string                // "Show details for {title}"
+  reportIdeaClose: string               // "Hide details for {title}"
+  reportExpandAll: string               // "Expand all"
+  reportCollapseAll: string             // "Collapse all"
+  reportDetailWhat: string              // "What it does"
+  reportDetailWho: string               // "Who uses it"
+  reportDetailRisk: string              // "Why {risk} risk"
+  reportDetailRiskNone: string          // "Risk"
+  reportDetailMeasure: string           // "How success is measured"
+  reportDetailMeasureNone: string       // "Not set yet."
+  reportDetailNone: string              // "Not written yet."
+  reportDetailReviewer: string          // "Reviewer"
+  reportDetailNext: string              // "Next step"
+  reportDetailNextLink: string          // "Open the full record"
+  reportDataCheckMissing: string        // "Ideas missing a measure: {titles}."
+  // FIX-27: the group screen's ideas-table heading and the end of its intro line.
+  clusterColIdea: string                // "Use case" by default
+  clusterIntroFlagged: string           // "were flagged as the same effort by the duplicate detector" by default
   reportDataCheckLabel: string
   reportDataCheckComplete: string
   reportDataCheckNoMeasure: string
@@ -308,6 +373,21 @@ export type TenantCopy = {
   sentLoadFailed: string  // ES2 only: shown when the office decision time could not be read
   sentToastTitle: string  // ES2 only: toast title after a guided idea is sent; empty keeps the default
   profileSample: string  // ES2 only: note under the profile table heading
+  overlapIntro: string  // MOCK-4, ES2 only: sentence under the band on the overlap group; {offices} and {n} are spelled counts
+  overlapBandTitle: string  // MOCK-4, ES2 only: band title on the overlap group; {n} is a spelled count
+  overlapReadLabel: string  // MOCK-4, ES2 only: label of Plumb's panel on the overlap group
+  overlapReasonsTitle: string  // MOCK-4, ES2 only: section title for the three plain reasons
+  overlapReasonProblem: string  // MOCK-4, ES2 only: reason line label
+  overlapReasonUsers: string  // MOCK-4, ES2 only: reason line label
+  overlapReasonData: string  // MOCK-4, ES2 only: reason line label
+  overlapReasonAll: string  // MOCK-4, ES2 only: a reason every idea words the same way; {count} is a spelled count
+  overlapReasonNone: string  // MOCK-4, ES2 only: a reason no idea has text for
+  overlapChoiceTitle: string  // MOCK-4, ES2 only: title of the choice panel
+  overlapChoiceBody: string  // MOCK-4, ES2 only: line in the choice panel; {n} is a spelled count
+  overlapKeep: string  // MOCK-4, ES2 only: primary choice button
+  overlapLead: string  // MOCK-4, ES2 only: consolidate choice button
+  overlapCompare: string  // MOCK-4, ES2 only: opens the side-by-side text
+  profileAdd: string  // MOCK-4, ES2 only: after profileNone, where a program has no profile
   sentMissing: string  // shown if the saved record is not in the signed-in list
   // F9-2b (#372): "Something similar may already exist" in guided intake. Read only where `features.alreadyHave` is on (ES2); empty elsewhere.
   alreadyHaveTitle: string  // panel title
@@ -334,10 +414,32 @@ export type TenantCopy = {
   fieldsUse: string  // button that puts the suggestion in the field
   fieldsLeftEmpty: string  // "{count}" = number of fields still empty
   // F7-3 (#346): the review step screen. Read only where `features.reviewerDecides` is on (ES2); empty elsewhere.
-  stepAdviceTag: string  // tag over the advice box
+  stepAdviceTag: string
+  stepEyebrow: string
+  stepOf: string
+  decisionReadLabel: string
+  decisionReadLabelNoDate: string
+  decisionMessages: string
+  decisionMessagesOne: string
+  stepRecordSaysLabel: string
+  stepRecordSaysRmfLabel: string  // tag over the advice box
   stepSuggests: string  // label before the suggestion
   stepNotSure: string  // label before the doubt
   stepNoAdvice: string  // shown when there is no advice
+  // FIX-39 (ES2): Plumb's one line on the Decide step. Empty elsewhere, which keeps "no advice".
+  stepDecideApprove: string
+  stepDecideAsk: string
+  stepDecideReasonLine: string  // "{risk}, {impact}, {fields}."
+  stepDecideRiskLow: string
+  stepDecideRiskMedium: string
+  stepDecideRiskHigh: string
+  stepDecideImpactNot: string
+  stepDecideImpactYes: string
+  stepDecideFieldsSet: string
+  stepDecideFieldsOpen: string
+  // FIX-39 (ES2): the lifecycle stage word for an approved idea, and the withheld question. Defaults are the old words.
+  stageClearedLabel: string
+  isWithheldQuestion: string
   stepYourAnswer: string  // box title
   stepNothingSelected: string  // line under the box title
   stepReasonLabel: string  // label of the one-line reason
@@ -371,12 +473,273 @@ export type TenantCopy = {
   stepWordRmf: string  // short name in the step list
   stepWordFields: string  // short name in the step list
   stepWordDecide: string  // short name in the step list
+  // IB-4: the Next step panel on the idea record. Read only where `features.investmentBoard` is on (ES2).
+  nsPanelTitle: string
+  nsOwner: string
+  nsNoOwner: string
+  nsNextMilestone: string
+  nsNoMilestone: string
+  nsDayInStep: string
+  nsStepsDone: string
+  nsChoose: string
+  nsChange: string
+  nsChangeClears: string
+  nsUpdate: string
+  nsSuggest: string
+  nsHealthOnTrack: string
+  nsHealthAtRisk: string
+  nsHealthBlocked: string
+  nsHealthNeedsCall: string
+  nsHealthDone: string
+  nsHealthParked: string
+  nsTimelineSubmitted: string
+  nsTimelineCleared: string
+  nsBlockedPrefix: string
+  nsSuggestedBy: string
+  nsAdviceTitle: string
+  nsAdviceTitleRule: string
+  nsAdviceLoading: string
+  nsAdviceRule: string
+  nsAdviceNone: string
+  nsAdviceEvidence: string
+  nsPickTrack: string
+  nsStepsHeading: string
+  nsNoSteps: string
+  nsOwnerLabel: string
+  nsOwnerNone: string
+  nsMilestoneLabel: string
+  nsMilestoneDue: string
+  nsReasonLabel: string
+  nsReasonRequired: string
+  nsRevisitLabel: string
+  nsSet: string
+  nsSendSuggestion: string
+  nsCancel: string
+  nsSaving: string
+  nsSetDone: string
+  nsSetDoneNoOwner: string
+  nsSuggestDone: string
+  nsUpdateDone: string
+  nsSaveFailed: string
+  nsUpdateTitle: string
+  nsStepsDoneLabel: string
+  nsBlockedLabel: string
+  nsBlockedReasonLabel: string
+  nsClearBlock: string
+  nsNoteLabel: string
+  nsSaveUpdate: string
+  nsHistoryTitle: string
+  nsHealthLabel: string
+  nsSetBy: string
+  nsWhenFrom: string
+  nsWhenRange: string
+  nsWhenLeader: string
+  nsWhenNotStarted: string
+  nsHistoryEmpty: string
+  nsHistorySuggested: string
+  nsHistoryUpdated: string              // FIX-20: history line for "Update a step" with no move; {track} {done} {total}
+  nsHistoryStepDone: string             // FIX-31: "Step done: {step}"
+  nsHistoryMilestoneDated: string       // FIX-31: "Milestone set: {milestone}, {date}"
+  nsHistoryConfirmed: string            // FIX-31: a same-step save with nothing recorded; {track}
+  nsMeasuresTitle: string               // FIX-31: the three boxes under the Next step panel
+  nsMeasuresNone: string
+  nsWhyTitle: string                    // {step}
+  nsWhyNone: string
+  nsCameFromTitle: string
+  nsCameFromStep: string                // {step} {date}
+  nsCameFromCleared: string             // {date}
+  nsCameFromNone: string
+  nsHistoryMilestoneSet: string         // FIX-20: added to that line when the milestone changed; {milestone}
+  activityReasonWritten: string         // FIX-20: activity line for the comment that is the decision's reason; {name}
+  homeDecisionCenterBoardOne: string    // FIX-20: the Decision Center card line for exactly one cleared idea; {cleared} {toDecide}
+  highImpactCardLabel: string           // FIX-20: home card label for the high-impact count
+  kpiPipelineMany: string               // FIX-20: the line beside the big number on each home card
+  kpiPipelineOne: string
+  kpiDuplicatesNoun: string             // "groups of {noun}"
+  kpiHighImpactMany: string
+  kpiHighImpactOne: string
+  kpiRmfMany: string
+  kpiRmfOne: string
+  recordFactRiskLevel: string           // FIX-20: header fact: the idea's level (ES2 only, with the cockpit look)
+  recordFactRiskReview: string          // FIX-20: header fact: the risk framework's status
+  riskLevelNotAssessed: string          // FIX-20: header fact value when the idea has no level
+  approveNeedsHighImpact: string        // FIX-20: line under the buttons when Approve waits on this step (ES2 only)
+  approveNeedsRmf: string
+  approveNeedsFields: string
+  // FIX-22: the reviewer's risk questions, new ideas on My work, and Plumb's footer. ES2 only; empty everywhere else.
+  riskQTitle: string                    // block title above "Your answer" on the risk step
+  riskQPii: string
+  riskQDecision: string
+  riskQReview: string
+  riskQSourcing: string
+  riskQYes: string
+  riskQNo: string
+  riskQSrcUs: string                    // aiModelSourcing "american_built"
+  riskQSrcOpen: string                  // "open_source_us"
+  riskQSrcForeign: string               // "foreign"
+  riskQSrcUnknown: string               // "unknown"
+  riskQDraftMark: string                // marks an answer Plumb drafted until the reviewer touches it
+  homeNewIdeasOne: string               // "Do this first" headline; {n}
+  homeNewIdeasMany: string              // {n}
+  homeNewIdeasOpen: string              // link to the oldest one's review screen
+  plumbSeeAttention: string             // Plumb's footer when a card on the page is at attention or worse
+  ownIdeaLine: string                   // FIX-23: under Approve/Reject when the reviewer sent the idea; empty = no such rule
+  useCaseNoun: string                   // FIX-37: "use case" by default; ES2 says "idea" on My work, Portfolio and Decision Center
+  useCaseNounPlural: string             // FIX-37: "use cases" by default; ES2 "ideas"
+  pipelineCardSubtitle: string          // FIX-37: line under the In pipeline tile
+  rmfCardSubtitle: string               // FIX-37: line under the risk tile
+  overlapReasonBoth: string             // FIX-37, ES2 only: a reason both ideas of a pair word the same way; {text}
+  plumbInsideGates: string              // Plumb's all-clear tail, after "{nothingNeedsAttention}. "
+  // IB-5: the investment board on /decisions. Read only where `features.investmentBoard` is on (ES2).
+  ibHeadline: string
+  ibSubline: string
+  ibTabsLabel: string
+  ibTabBoard: string
+  ibTabCompare: string
+  ibTabStatus: string
+  ibMeasureWaiting: string
+  ibMeasureRisk: string
+  ibMeasureMedian: string
+  ibMeasureFielded: string
+  ibFilterOffice: string
+  ibFilterRisk: string
+  ibFilterHealth: string
+  ibFilterAll: string
+  ibStrip: string
+  ibDaysInStep: string
+  ibSuggestedBy: string
+  ibShowing: string
+  ibShowAll: string
+  ibSampleInventory: string
+  ibNoMilestone: string
+  ibBoardEmpty: string
+  ibRowHave: string
+  ibRowHaveNone: string
+  ibRowCost: string
+  ibSampleCost: string
+  ibNoneYet: string
+  ibEyebrow: string
+  ibTitle: string
+  ibNoteWaiting: string
+  ibNoteWaitingOne: string
+  ibNoteWaitingNone: string
+  ibNoteRisk: string
+  ibNoteRiskOne: string
+  ibNoteMedian: string
+  ibNoteFielded: string
+  ibNoteFieldedOne: string
+  ibNoteFieldedNone: string
+  ibFilterAllOffices: string
+  ibFilterAny: string
+  ibCompareButton: string
+  ibCardDayOne: string
+  ibCardInUse: string
+  ibPlumbNext: string
+  ibMilestoneDue: string
+  ibMilestoneOverdue: string
+  ibStripHold: string
+  ibStripHoldLine: string
+  ibStripStop: string
+  ibStripStopLine: string
+  ibAdvicePrefix: string
+  ibAdviceMatch: string
+  ibAdviceMatchOne: string
+  ibAdviceWaiting: string
+  ibAdviceWaitingOne: string
+  ibAdviceNoneWaiting: string
+  ibStatusEyebrow: string
+  ibStatusTitle: string
+  ibStatusClearedOne: string
+  ibStatusClearedMany: string
+  ibStatusOwnerOne: string
+  ibStatusOwnerMany: string
+  ibStatusAttnOne: string
+  ibStatusAttnMany: string
+  ibStatusByTrackNote: string
+  ibStatusAttentionNote: string
+  ibCardDay: string
+  ibShowMore: string
+  ibShowFewer: string
+  ibRowAdvice: string
+  ibAdviceAssistant: string
+  ibAdviceRule: string
+  ibAdviceLoading: string
+  ibAdviceNone: string
+  ibChooseNext: string
+  ibCmpEyebrow: string
+  ibCmpTitle: string
+  ibCmpTitleOne: string
+  ibCmpTitleNone: string
+  ibCmpCorner: string
+  ibCmpCleared: string
+  ibCmpRowRisk: string
+  ibCmpRiskUnknown: string
+  ibCmpRiskHighSource: string
+  ibCmpRiskHighSourceUnknown: string
+  ibCmpRiskHighNoReview: string
+  ibCmpRiskMediumDecision: string
+  ibCmpRiskMediumData: string
+  ibCmpRiskLow: string
+  ibCmpRowHighImpact: string
+  ibCmpYes: string
+  ibCmpNo: string
+  ibCmpRowPriority: string
+  ibCmpRowCall: string
+  ibCmpAdviceTitle: string
+  ibCmpAdviceTag: string
+  nsClearedOn: string
+  nsClearedBy: string
+  nsAdviceLead: string
+  nsStepsIn: string
+  nsRulePrefix: string
+  nsKept: string
+  ibStatusByTrack: string
+  ibStatusAttention: string
+  ibStatusAttentionNone: string
+  ibStatusByOffice: string
+  ibStatusDownload: string
+  ibStatusDownloadPdf: string
+  ibStatusOpenBoard: string
+  // IB-6: ways in to the board. Read only where `features.investmentBoard` is on (ES2).
+  homeNextStepOne: string
+  homeNextStepMany: string
+  homeOldestOne: string
+  homeOldestMany: string
+  homeOpenBoard: string
+  // FIX-19: ES2 home words. Empty keeps the shared wording on every other site.
+  pendingGroupsOne: string              // "Do this first" headline for one waiting overlap group; {n}
+  pendingGroupsMany: string             // same for several; {n}
+  inventoryRowTitle: string             // reviewer row title; {n}
+  inventoryRowWhy: string               // that row's "why" column
+  duplicatesFooterHint: string          // overlap-group dialog footer
+  homeDecisionCenterBoard: string       // Decision Center card line with the board on; {cleared} {toDecide}
+  homeDecisionCenterOpen: string        // that card's link
+  rvTitle: string
+  rvSeeBoard: string
+  rvBody: string
+  rpTitle: string
+  rpToDecide: string
+  rpFind: string
+  rpGet: string
+  rpPilot: string
+  rpFielded: string
+  rpAtRisk: string
+  rpDecisionsMeaning: string
+  msWaiting: string
+  msLine: string
+  msLineNoMilestone: string
+  msNoOwner: string
+  ibWaitingTag: string
+  ibBlockedTag: string
+  ibAtRiskTag: string
 }
 
 export type HeroPreviewItem = { label: string; status: "needs_work" | "ready" | "early" }
 
 export type TenantConfig = {
   id: string
+  /** MOCK-5: days to decide the portfolio report draws as the goal. Read only where `features.cockpitLook` is on. Missing means no goal dot. */
+  decisionGoalDays?: number
   shortName: string          // "USPTO" | "DoW"
   // Full organization name used in wizard prose (e.g. "Align with {orgName}
   // Goals"). Bare — no leading article. Callers add "the" inline where the
@@ -405,6 +768,10 @@ export type TenantConfig = {
   // Example address shown as the login email input's placeholder (e.g.
   // "you@uspto.gov"), so no tenant ever shows another tenant's domain.
   loginEmailPlaceholder: string
+
+  // FIX-21: the example in the idea title field (step 5 of the form). Missing
+  // means the shared default, which names a USPTO example; ES2 sets its own.
+  ideaTitlePlaceholder?: string
 
   // Public-inquiry address substituted for individual submitters' emails in
   // the public OMB AI use case inventory CSV (docs/omb-2025-inventory-fields.md's
@@ -544,6 +911,12 @@ export type TenantConfig = {
   // F9-1 (#370): tools already in use, for the "Do we already have this?" check.
   // Read only where `features.alreadyHave` is on. Missing means none.
   toolsInUse?: ToolInUse[]
+
+  // IB-2: sample IT inventory for the investment board. Read only where `features.investmentBoard` is on (ES2). Missing means none.
+  itInventory?: ItInventoryItem[]
+
+  // IB-1: replacement one-line help per next-step track. Read only where `features.investmentBoard` is on (ES2). Missing means the defaults in lib/nextSteps.ts.
+  nextStepHelp?: Partial<Record<import("@/lib/nextSteps").TrackId, string>>
 
   // Per-tenant feature toggles
   features: Record<string, boolean>

@@ -11,10 +11,14 @@ import { useFieldVisibility } from "@/lib/formConfig"
 import { suggestIdeaOverview } from "@/app/actions"
 import { useToast } from "@/components/ui/use-toast"
 import { getTenant } from "@/lib/tenant"
+import { tenantCopy } from "@/lib/tenant/copy"
 import { proposeIsWithheld } from "@/lib/ombAutofill"
 import { useAiPropose } from "@/hooks/use-ai-propose"
 import { AiProposedHint } from "@/components/launchpad/ai-proposed-hint"
+import { BufferedTextarea, BufferedInput } from "./buffered-text"
 import { Field, StepCard } from "./step-frame"
+
+const DEFAULT_TITLE_PLACEHOLDER = "A short, specific name, like AI-Assisted Prior Art Search"
 
 export function Step2UseCaseOverview() {
   const { formData, setFormData } = useForm()
@@ -111,26 +115,26 @@ export function Step2UseCaseOverview() {
       </div>
 
       <Field label="Idea Title" htmlFor="useCaseTitle" required>
-        <Input
+        <BufferedInput
           id="useCaseTitle"
           value={formData.useCaseTitle}
-          onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, useCaseTitle: v })) }}
-          placeholder="A short, specific name, like AI-Assisted Prior Art Search"
+          onValueChange={(v) => setFormData((prev) => ({ ...prev, useCaseTitle: v }))}
+          placeholder={tenant.ideaTitlePlaceholder ?? DEFAULT_TITLE_PLACEHOLDER}
         />
       </Field>
 
       <Field label="Idea Summary" htmlFor="useCaseDescription" required>
-        <Textarea
+        <BufferedTextarea
           id="useCaseDescription"
           value={formData.useCaseDescription}
-          onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, useCaseDescription: v })) }}
+          onValueChange={(v) => setFormData((prev) => ({ ...prev, useCaseDescription: v }))}
           placeholder="A 2-3 sentence summary of what the idea is, who it helps, and the outcome."
           rows={6}
         />
       </Field>
 
       {isVisible("isWithheld") && (
-        <Field label="Should this AI use case be withheld from public reporting?" required>
+        <Field label={tenantCopy(tenant).isWithheldQuestion} required>
           <RadioGroup
             value={formData.isWithheld}
             onValueChange={(value) => setFormData((prev) => ({ ...prev, isWithheld: value as any }))}

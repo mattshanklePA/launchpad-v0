@@ -9,7 +9,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { useParams } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import { RequireAuth } from "@/components/auth/require-auth"
 import { DashboardShell } from "@/components/dashboard/dashboard-shell"
 import { useDataProvider } from "@/components/data-provider"
@@ -17,11 +17,17 @@ import { getSubmissions, type Submission } from "@/lib/submissions"
 import { getSession } from "@/lib/auth"
 import { getDashboardScope } from "@/lib/dashboard/scope"
 import { getTenant } from "@/lib/tenant"
-import { clusterDuplicates, getRationalization } from "@/lib/rationalization"
+import { clusterDuplicates, getRationalization, overlapGroupName } from "@/lib/rationalization"
+import { buildReviewSteps } from "@/lib/reviewSteps"
+import { getBusinessUnit, getOffice, getStatus } from "@/lib/reviewWorkflow"
+import { recordPlaceShortLabel } from "@/components/dashboard/command-center-data"
+import { ReviewStepList } from "@/components/submissions/review-step-list"
+import { tenantCopy } from "@/lib/tenant/copy"
+import { ClusterReasons } from "@/components/clusters/cluster-reasons"
 import { ClusterHeader } from "@/components/clusters/cluster-header"
 import { PlumbClusterRecommendation } from "@/components/clusters/plumb-cluster-recommendation"
 import { ClusterSignals } from "@/components/clusters/cluster-signals"
-import { ClusterMembers } from "@/components/clusters/cluster-members"
+import { ClusterMembers, furthestAlongMemberId } from "@/components/clusters/cluster-members"
 import { ClusterProfiles } from "@/components/clusters/cluster-profiles"
 import { ClusterDecision } from "@/components/clusters/cluster-decision"
 
@@ -49,6 +55,7 @@ function ClusterNotFound({ breadcrumb }: { breadcrumb: string }) {
 
 function ClusterPageInner({ id }: { id: string }) {
   const { loaded, refetchSubmissions } = useDataProvider()
+  const router = useRouter()
   const [submissions, setSubmissions] = useState<Submission[]>([])
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null)
 
@@ -65,17 +72,88 @@ function ClusterPageInner({ id }: { id: string }) {
   const byId = new Map(submissions.map((s) => [s.id, s]))
   const members = cluster.memberIds.map((memberId) => byId.get(memberId)).filter((s): s is Submission => !!s)
   const decision = members.map(getRationalization).find((r) => r?.clusterId === cluster.id)
-  const currentLeadId = decision?.leadSubmissionId || selectedLeadId || cluster.memberIds[0]
+  // FIX-28 (ES2): the idea furthest along is the suggested lead until someone picks another.
+  const currentLeadId = decision?.leadSubmissionId || selectedLeadId || (getTenant().features.cockpitLook ? furthestAlongMemberId(members) : null) || cluster.memberIds[0]
 
-  // The cluster id is a code (the smallest member id); a reader gets the lead idea's title instead.
-  const leadTitle = byId.get(currentLeadId)?.formData.useCaseTitle?.trim()
-  const breadcrumb = leadTitle ? `Duplicate cluster: ${leadTitle}` : "Duplicate cluster"
+  // The cluster id is a code (the smallest member id); a reader gets the group's one name instead (FIX-19).
+  const groupName = members.length > 0 ? overlapGroupName(members, cluster.id) : ""
+  const breadcrumb = groupName ? `Duplicate cluster: ${groupName}` : "Duplicate cluster"
 
-  const cockpit = !!getTenant().features.cockpitLook
+  const tenant = getTenant()
+  const cockpit = !!tenant.features.cockpitLook
 
   const reload = async () => {
     await refetchSubmissions()
     setSubmissions(getSubmissions())
+  }
+
+  if (cockpit) {
+    // MOCK-4: review step 1 for a reviewer; a leader (no office) gets the same layout without the review steps.
+    const session = getSession()
+    const reviewer = !!session?.businessUnit
+    const thisOne = members.find((m) => m.id === cluster.memberIds[0]) ?? members[0]
+    const copy = tenantCopy(tenant)
+    const steps = buildReviewSteps({
+      hasCluster: true,
+      clusterSettled: !!decision,
+      highImpactSettled: !!thisOne.formData.highImpact,
+      rmfEnabled: !!tenant.features.rmf,
+      rmfSettled: false,
+      governanceSettled: false,
+      dispositionSettled: false,
+    })
+    const step = steps.find((x) => x.key === "cluster")
+    const reviewEyebrow =
+      reviewer && step
+        ? `${copy.stepEyebrow} · ${recordPlaceShortLabel(getBusinessUnit(thisOne), getOffice(thisOne))} · ${copy.stepOf.replace("{n}", String(step.index)).replace("{m}", String(steps.length))}`
+        : undefined
+    const choice = (
+      <ClusterDecision cluster={cluster} members={members} decision={decision} leadId={currentLeadId} onDecided={reload}
+        // FIX-27 (ES2): the next group is one click away from the list.
+        onRecorded={() => router.push("/clusters")}
+        onSelectLead={setSelectedLeadId}
+        cockpit
+      />
+    )
+
+    return (
+      <DashboardShell
+        baseScope={getDashboardScope(getSession())}
+        hierarchy={{ bureaus: [] }}
+        selection={null}
+        onSelect={() => {}}
+        breadcrumb={breadcrumb}
+      >
+        <div className="flex flex-wrap items-start gap-6">
+          <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
+            <ClusterHeader cluster={cluster} members={members} decision={decision} cockpit reviewEyebrow={reviewEyebrow} />
+            <PlumbClusterRecommendation members={members} cockpit />
+            <ClusterReasons members={members} />
+            <ClusterProfiles members={members} currentSubmissionId={thisOne.id} hideSample />
+            {choice}
+            <ClusterMembers
+              members={members}
+              currentLeadId={currentLeadId}
+              decided={!!decision}
+              decisionKind={decision?.decision}
+              onSelectLead={setSelectedLeadId}
+              cockpit
+            />
+          </div>
+          <aside className="flex min-w-0 flex-[1_1_380px] flex-col gap-4">
+            <ReviewStepList
+              steps={steps}
+              currentStepKey="cluster"
+              onNavigateStep={() => router.push(`/submissions/${thisOne.id}`)}
+              tenant={tenant}
+              submission={thisOne}
+              status={getStatus(thisOne)}
+              showSteps={reviewer}
+            />
+          </aside>
+        </div>
+      </DashboardShell>
+    )
   }
 
   return (
@@ -104,7 +182,10 @@ function ClusterPageInner({ id }: { id: string }) {
           cockpit={cockpit}
         />
 
-        <ClusterDecision cluster={cluster} members={members} decision={decision} leadId={currentLeadId} onDecided={reload} />
+        <ClusterDecision cluster={cluster} members={members} decision={decision} leadId={currentLeadId} onDecided={reload}
+          // FIX-27 (ES2): the next group is one click away from the list.
+          onRecorded={cockpit ? () => router.push("/clusters") : undefined}
+        />
       </div>
     </DashboardShell>
   )

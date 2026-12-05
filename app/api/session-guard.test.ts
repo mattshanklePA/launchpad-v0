@@ -27,6 +27,9 @@ vi.mock("@/lib/demoResetStamp", () => ({
   stampDemoReset: async () => null,
 }))
 
+import * as nextStep from "@/app/api/next-step/route"
+import * as combine from "@/app/api/combine/route"
+import * as updates from "@/app/api/updates/route"
 import * as users from "@/app/api/users/route"
 import * as userById from "@/app/api/users/[id]/route"
 import * as login from "@/app/api/users/login/route"
@@ -87,6 +90,16 @@ const ROUTES: Array<[string, Handler, string, Rule]> = [
   ["GET /api/submissions", submissions.GET as Handler, "GET", "any"],
   ["POST /api/submissions", submissions.POST as Handler, "POST", "any"],
   ["DELETE /api/submissions", submissions.DELETE as Handler, "DELETE", "admin"],
+  // IB-1: answers 404 on a site with the setting off, so the guard is checked on ES2.
+  ["POST /api/next-step", (async (req: Request) => {
+    const was = process.env.NEXT_PUBLIC_TENANT
+    process.env.NEXT_PUBLIC_TENANT = "es2"
+    try { return await nextStep.POST(req) } finally { if (was === undefined) delete process.env.NEXT_PUBLIC_TENANT; else process.env.NEXT_PUBLIC_TENANT = was }
+  }) as Handler, "POST", "any"],
+  // FIX-28 (ES2): a reviewer or admin decides an overlap; anyone signed in reads and clears their own Updates.
+  ["POST /api/combine", combine.POST as Handler, "POST", "reviewer"],
+  ["GET /api/updates", updates.GET as Handler, "GET", "any"],
+  ["PATCH /api/updates", updates.PATCH as Handler, "PATCH", "any"],
   ["GET /api/form-config", formConfig.GET as Handler, "GET", "any"],
   ["PUT /api/form-config", formConfig.PUT as Handler, "PUT", "admin"],
   ["GET /api/seed", seed.GET as Handler, "GET", "any"],
@@ -137,15 +150,18 @@ describe("every API route enforces the session guard", () => {
     const files = globSync("app/api/**/route.ts").map((f) => f.replace(/\\/g, "/")).sort()
     const covered = [
       "app/api/ai-usage/route.ts",
+      "app/api/combine/route.ts",
       "app/api/demo-reset/route.ts",
       "app/api/export/approval/route.ts",
       "app/api/export/omb/route.ts",
       "app/api/form-config/route.ts",
+      "app/api/next-step/route.ts",
       "app/api/public-summary/route.ts",
       "app/api/report/route.ts",
       "app/api/seed/route.ts",
       "app/api/session/route.ts",
       "app/api/submissions/route.ts",
+      "app/api/updates/route.ts",
       "app/api/users/[id]/route.ts",
       "app/api/users/login/route.ts",
       "app/api/users/route.ts",

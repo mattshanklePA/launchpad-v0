@@ -6,6 +6,8 @@ import type { KpiDrilldown, KpiDrilldownItem, DuplicateClusterDrilldownItem } fr
 import type { GlossaryTermKey } from "@/lib/glossary"
 import { STATUS_BORDER_L_CLASS, type KeystoneStatus } from "@/lib/statusTokens"
 import { clusterHref } from "@/lib/rationalization"
+import { getTenant } from "@/lib/tenant"
+import { DEFAULT_COPY, tenantCopy } from "@/lib/tenant/copy"
 
 export type KpiTrendDirection = "up" | "down" | "flat"
 export type KpiStatus = "neutral" | "good" | "warning" | "critical"
@@ -131,14 +133,28 @@ export function presentCardField(item: KpiDrilldownEntry): CardFieldPresentation
   return { badge: null, descriptor: cardField || null }
 }
 
+/** FIX-35: an overlap group whose decision is recorded (lib/dashboard/drilldown.ts marks it "Decided"). */
+export function isDecidedGroup(item: KpiDrilldownEntry): boolean {
+  return isDuplicateClusterEntry(item) && item.cardField.trim() === "Decided"
+}
+
 /**
  * FIX-14: the drill-down's heading. When every entry is an overlap group, count
  * groups, so a list of groups never reads as a list of use cases.
  */
-export function drilldownHeading(items: KpiDrilldownEntry[]): string {
+export function drilldownHeading(items: KpiDrilldownEntry[], tenant: Parameters<typeof tenantCopy>[0] = getTenant()): string {
   const n = items.length
-  if (n > 0 && items.every(isDuplicateClusterEntry)) return `${n} overlap group${n === 1 ? "" : "s"}`
-  return `${n} use case${n === 1 ? "" : "s"}`
+  if (n > 0 && items.every(isDuplicateClusterEntry)) {
+    // FIX-35: once a group is decided, the heading counts only the groups still waiting.
+    const decided = items.filter(isDecidedGroup).length
+    if (decided > 0) {
+      const waiting = n - decided
+      return `${waiting} overlap group${waiting === 1 ? "" : "s"} waiting`
+    }
+    return `${n} overlap group${n === 1 ? "" : "s"}`
+  }
+  const copy = tenantCopy(tenant)
+  return `${n} ${n === 1 ? copy.useCaseNoun : copy.useCaseNounPlural}`
 }
 
 /** FIX-14: "3 ideas in LOG-FIN / BTS" for an overlap group; null for a single idea. */
@@ -173,7 +189,16 @@ const DRILLDOWN_FOOTER_HINT: Record<string, string> = {
 const DEFAULT_DRILLDOWN_FOOTER_HINT = "Counts refresh as reviewers record decisions."
 
 /** The drill-down dialog's footer hint for a metric id — `DEFAULT_DRILLDOWN_FOOTER_HINT` for any id without its own. */
-export function drilldownFooterHint(id: string): string {
+export function drilldownFooterHint(id: string, tenant?: Parameters<typeof tenantCopy>[0]): string {
+  // FIX-19: a tenant that sets its own overlap-group words (ES2) gets its own footer.
+  if (id === "signoff" && tenant) {
+    const noun = tenantCopy(tenant).useCaseNounPlural
+    return `Approved ${noun} appear here until their office confirms.`
+  }
+  if (id === "duplicates" && tenant) {
+    const own = tenantCopy(tenant).duplicatesFooterHint
+    if (own) return own
+  }
   return DRILLDOWN_FOOTER_HINT[id] ?? DEFAULT_DRILLDOWN_FOOTER_HINT
 }
 
@@ -183,22 +208,24 @@ export function drilldownFooterHint(id: string): string {
  * card fields only; `enterprise` is the enterprise-wide figure at office or
  * program scope.
  */
-export function kpiMeaningLine(card: KpiCardData, enterprise?: string | number): string {
+export function kpiMeaningLine(card: KpiCardData, enterprise?: string | number, tenant?: Parameters<typeof tenantCopy>[0]): string {
   const n = Number(card.value)
   const plural = n !== 1
+  // FIX-20: each word comes from the tenant's copy; the defaults are the words this line always had.
+  const copy = tenant ? tenantCopy(tenant) : DEFAULT_COPY
   let line: string
   switch (card.id) {
     case "pipeline":
-      line = plural ? "use cases in the pipeline" : "use case in the pipeline"
+      line = plural ? copy.kpiPipelineMany : copy.kpiPipelineOne
       break
     case "duplicates":
-      line = `${plural ? "groups" : "group"} of look-alike use cases${card.delta ? `, ${card.delta.value}` : ""}`
+      line = `${plural ? "groups" : "group"} of ${copy.kpiDuplicatesNoun}${card.delta ? `, ${card.delta.value}` : ""}`
       break
     case "high-impact":
-      line = plural ? "use cases recommended as high-impact" : "use case recommended as high-impact"
+      line = plural ? copy.kpiHighImpactMany : copy.kpiHighImpactOne
       break
     case "rmf":
-      line = plural ? "use cases need attention on the risk framework" : "use case needs attention on the risk framework"
+      line = plural ? copy.kpiRmfMany : copy.kpiRmfOne
       break
     case "time-to-decision":
       line = "from submission to decision, middle value"

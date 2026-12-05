@@ -1,5 +1,12 @@
 "use client"
 
+import { optionLabel } from "@/lib/optionLabel"
+import { NextStepSection } from "@/components/submissions/next-step-panel"
+import { getCachedUsers } from "@/lib/dataCache"
+import { deciderOfficeId } from "@/lib/bureauSignoff"
+import { decidedRiskFact } from "@/lib/portfolioReport"
+import { buildDecidedFacts, buildRiskFacts } from "@/components/submissions/record-facts"
+import { personFromUser, trackOf } from "@/lib/nextSteps"
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { useRouter, usePathname } from "next/navigation"
@@ -22,7 +29,7 @@ import {
   businessUnitLabel,
   visibleSubmissions,
   getLifecycleStage,
-  STATUS_LABEL,
+  statusLabel,
 } from "@/lib/reviewWorkflow"
 import { findSimilar } from "@/lib/similarity"
 import { determineReportability, type ReportabilityStatus } from "@/lib/ombReportability"
@@ -48,6 +55,7 @@ import { getPlumbRead, draftGovernanceFields } from "@/app/actions"
 import { pushApprovedSubmission } from "@/app/systemConnector-actions"
 import { getTenant, type TenantConfig } from "@/lib/tenant"
 import { tenantCopy } from "@/lib/tenant/copy"
+import { decisionReasonComment, decisionReasonText, saveDecisionReason } from "@/lib/decisionReason"
 import {
   rmfBadgeClass,
   rmfFunctionStatusBadgeClass,
@@ -90,9 +98,11 @@ import { ReviewStepList } from "@/components/submissions/review-step-list"
 import { reviewerDecidesEnabled } from "@/lib/reviewerDecision"
 import { ReviewProcessRail } from "@/components/submissions/review-process-rail"
 import { ReviewProcessLoading } from "@/components/submissions/review-process-loading"
-import { buildReviewSteps, defaultReviewStep, type ReviewStepKey } from "@/lib/reviewSteps"
+import { fieldsStepSettled, riskStepSettled } from "@/lib/riskQuestions"
+import { buildReviewSteps, defaultReviewStep, isOwnIdea, missingBeforeApproval, type ReviewStepKey } from "@/lib/reviewSteps"
 import { PlumbMark } from "@/components/branding/plumb-mark"
 import { SectionTitle } from "@/components/cockpit"
+import { CombinedIdeaPanels, LinkedIdeasPanel, MemberCombinedRecord } from "@/components/submissions/combined-panels"
 import { DecisionBlock, KeyFacts, RecordBandContent, type KeyFact } from "@/components/submissions/record-cockpit"
 import { cn } from "@/lib/utils"
 import { STATUS_BADGE_CLASS } from "@/lib/statusTokens"
@@ -155,28 +165,6 @@ function RiskRow({ ok, label }: { ok: boolean; label: string }) {
       {label}
     </Badge>
   )
-}
-
-/**
- * The reviewer's own words for why a decided record landed where it did: the
- * most recent reviewer/admin comment at or after the decision. Falls back to
- * "No reason was recorded." — there is no separate department-approval or
- * sign-off "note" field in the data model (`lib/bureauSignoff.ts`'s
- * `BureauSignoff`/`DepartmentApproval` carry a decision + who/when, not a
- * reason), so that middle fallback the issue describes never has a source to
- * read from today.
- */
-function decisionReasonComment(sub: Submission, decidedAt: string | undefined): SubmissionComment | undefined {
-  const reviewerComments = getComments(sub).filter((c) => {
-    if (c.authorRole !== "reviewer" && c.authorRole !== "admin") return false
-    if (!decidedAt) return true
-    return new Date(c.createdAt).getTime() >= new Date(decidedAt).getTime()
-  })
-  return reviewerComments[reviewerComments.length - 1]
-}
-
-function decisionReasonText(sub: Submission, decidedAt: string | undefined): string {
-  return decisionReasonComment(sub, decidedAt)?.body || "No reason was recorded."
 }
 
 export function SubmissionDetail({ id }: { id: string }) {
@@ -427,8 +415,9 @@ export function SubmissionDetail({ id }: { id: string }) {
     clusterSettled: !blockReason,
     highImpactSettled: !!fd.highImpact,
     rmfEnabled,
-    rmfSettled: !!resolvedRmf?.review,
-    governanceSettled: governanceComplete,
+    // FIX-22 (ES2): the risk step also needs the four questions answered; the fields step counts once saved, empty fields or not.
+    rmfSettled: tenant.features.cockpitLook ? riskStepSettled(!!resolvedRmf?.review, fd) : !!resolvedRmf?.review,
+    governanceSettled: tenant.features.cockpitLook ? fieldsStepSettled({ complete: governanceComplete, saved: !!governanceReview }) : governanceComplete,
     dispositionSettled: status === "needs_info",
   })
   // NL-12 (#313), ES2 only: the first step is picked once and kept. Elsewhere
@@ -473,11 +462,27 @@ export function SubmissionDetail({ id }: { id: string }) {
     setBusy(false)
   }
 
+  // FIX-23 (ES2): a reviewer does not decide the idea they sent. An admin can.
+  const ownIdea = tenant.features.cockpitLook === true && isOwnIdea(sub, { role, email: session?.email })
+
   const setStatus = async (next: Parameters<typeof setSubmissionStatus>[1]) => {
+    if (ownIdea && (next === "approved" || next === "rejected")) return
     // Defense-in-depth: the Approve button is already disabled while blocked,
     // but re-check here so no other caller of setStatus can bypass the gate.
     if (next === "approved" && blockReason) return
+    // FIX-20 (ES2): nor before the risk review is answered.
+    if (next === "approved" && tenant.features.cockpitLook && missingBeforeApproval(reviewSteps)) return
     setBusy(true)
+    // FIX-17: text typed in the feedback box before Approve or Reject is kept as the reason.
+    if ((next === "approved" || next === "rejected") && (role === "reviewer" || role === "admin")) {
+      const saved = await saveDecisionReason(
+        comment,
+        (c) => addSubmissionComment(sub.id, c),
+        { name: session?.name || "You", role },
+        newCommentId,
+      )
+      if (saved) setComment("")
+    }
     if ((next === "approved" || next === "rejected") && tenantHasBureauTier()) {
       // Record the bureau sign-off in the same patch as the status flip (see
       // lib/bureauSignoff.ts) — "each bureau signs its own" now leaves a record
@@ -536,17 +541,19 @@ export function SubmissionDetail({ id }: { id: string }) {
     }
   }
 
-  const saveRmfAnswer = async (level: RmfRiskLevel, reason?: string): Promise<boolean> => {
+  // FIX-22: `level` is null when only the four risk questions changed; `risk` is saved with the answer.
+  const saveRmfAnswer = async (level: RmfRiskLevel | null, reason?: string, risk?: Record<string, string>): Promise<boolean> => {
     if (!resolvedRmf) return false
     setBusy(true)
     try {
       const who = { byName: session?.name || session?.email || "Reviewer", byEmail: session?.email || "", at: new Date().toISOString() }
-      const ok = await patchSubmissionFormData(
-        sub.id,
-        level === resolvedRmf.profile.overall
-          ? buildRmfProfileReviewPatch("confirmed", resolvedRmf.profile, who)
-          : buildRmfProfileReviewPatch("overridden", resolvedRmf.profile, { ...who, overriddenOverall: level, notes: reason }),
-      )
+      const answerPatch =
+        level === null
+          ? {}
+          : level === resolvedRmf.profile.overall
+            ? buildRmfProfileReviewPatch("confirmed", resolvedRmf.profile, { ...who, notes: reason })
+            : buildRmfProfileReviewPatch("overridden", resolvedRmf.profile, { ...who, overriddenOverall: level, notes: reason })
+      const ok = await patchSubmissionFormData(sub.id, { ...answerPatch, ...(risk ?? {}) })
       await reload()
       return ok
     } finally {
@@ -615,7 +622,8 @@ export function SubmissionDetail({ id }: { id: string }) {
   const signedOff = showBureauTier ? bureauSignoff : undefined
   const decidedAt = signedOff?.signedOffAt
   const decidedByName = signedOff?.signedOffByName
-  const decidedByUnitShort = signedOff ? shortBusinessUnitLabel(signedOff.bureau) : undefined
+  const deciderOffice = deciderOfficeId(signedOff, getCachedUsers())
+  const decidedByUnitShort = deciderOffice ? shortBusinessUnitLabel(deciderOffice) : undefined
   const reasonText = decided ? decisionReasonText(sub, decidedAt) : ""
   // NL-13 (#314), ES2: on a decided record the reason shows once, in the decision
   // card, so the conversation lists the other messages only.
@@ -634,31 +642,34 @@ export function SubmissionDetail({ id }: { id: string }) {
   // NL-6 (#287): ES2 only. The same values the page already shows, regrouped.
   const cockpit = !!tenant.features.cockpitLook
   const keyFacts: KeyFact[] = [
-    ...(resolvedRmf
-      ? [{
-          label: "Risk level",
-          value: RMF_OVERALL_LABELS[resolvedRmf.effectiveOverall],
-          reason: resolvedRmf.profile.rationale,
-          tag: true,
-          tone: (resolvedRmf.effectiveOverall === "on_track" ? "healthy"
-            : resolvedRmf.effectiveOverall === "attention" ? "attention"
-            : resolvedRmf.effectiveOverall === "at_risk" ? "alert" : "neutral") as KeyFact["tone"],
-        }]
-      : []),
-    { label: "Status", value: STATUS_LABEL[status], tag: true, tone: status === "in_review" ? "attention" : status === "needs_info" ? "alert" : "neutral" },
+    ...buildRiskFacts(sub, tenant, resolvedRmf),
+    { label: "Status", value: statusLabel(status), tag: true, tone: status === "in_review" ? "attention" : status === "needs_info" ? "alert" : "neutral" },
     { label: "Office", value: businessUnitLabel(getBusinessUnit(sub)) },
     { label: "Owner", value: getAssigneeName(sub) || fd.submitterName || "Anonymous" },
     { label: "Submitted", value: formatKeystoneDate(sub.submittedAt) },
   ]
+  // MOCK-3 (#440): a reviewer in the ES2 step screen reads "REVIEW · place · STEP n OF m" in the band, with the step's question as the title.
+  const stepScreen = cockpit && isReviewer && !decided && reviewerDecidesEnabled(tenant)
+  const stepCopy = tenantCopy(tenant)
+  const stepQuestions: Record<ReviewStepKey, string> = {
+    cluster: stepCopy.stepTitleCluster,
+    high_impact: stepCopy.stepTitleHighImpact,
+    rmf: stepCopy.stepTitleRmf,
+    governance: stepCopy.stepTitleFields,
+    disposition: stepCopy.stepTitleDecide,
+  }
+  const currentStep = reviewSteps.find((st) => st.key === currentReviewStepKey) ?? reviewSteps[0]
+  const riskOnlyFacts = keyFacts.filter((f) => f.label === stepCopy.recordFactRiskLevel || f.label === stepCopy.recordFactRiskReview)
   const cockpitBand = cockpit ? (
     <>
       <RecordBandContent
         placeLabel={recordPlaceShortLabel(getBusinessUnit(sub), getOffice(sub))}
         status={status}
-        title={fd.useCaseTitle || "Untitled idea"}
+        title={stepScreen && currentStep ? stepQuestions[currentStep.key] : fd.useCaseTitle || "Untitled idea"}
         justSubmitted={isJustSubmitted(sub.submittedAt)}
+        step={stepScreen && currentStep ? { label: stepCopy.stepEyebrow, of: stepCopy.stepOf.replace("{n}", String(currentStep.index)).replace("{m}", String(reviewSteps.length)) } : undefined}
       />
-      <KeyFacts facts={keyFacts} />
+      <KeyFacts facts={stepScreen ? riskOnlyFacts : keyFacts} />
     </>
   ) : null
 
@@ -666,21 +677,30 @@ export function SubmissionDetail({ id }: { id: string }) {
   // the locked line show today; a fact the record does not have is left out.
   const copy = tenantCopy(tenant)
   const daysToDecision = timeToDecision(sub)
+  const decidedRisk = decidedRiskFact(sub, tenant)
   const decidedFacts: KeyFact[] = decision
-    ? [
-        { label: copy.decisionFactDecision, value: decision === "approved" ? "Approved" : "Rejected", tag: true, tone: decision === "approved" ? "healthy" : "alert" },
-        ...(decidedByName
-          ? [{ label: copy.decisionFactBy, value: `${decidedByName}${decidedByUnitShort ? ` · ${decidedByUnitShort}` : ""}` }]
-          : []),
-        ...(decidedAt ? [{ label: copy.decisionFactDate, value: formatKeystoneDate(decidedAt) }] : []),
-        ...(decidedAt && daysToDecision !== undefined && tenant.features.timeToDecision
-          ? [{ label: copy.decisionFactDays, value: formatDays(daysToDecision) }]
-          : []),
-        locked
-          ? { label: copy.decisionFactLock, value: copy.decisionLockedTag, tag: true, tone: "neutral" as const, reason: reversibilityText }
-          : { label: copy.decisionFactLock, value: reversibilityText },
-      ]
+    ? buildDecidedFacts({
+        copy,
+        decision,
+        decidedByName,
+        decidedByUnitShort,
+        // FIX-19: the report's own level and reason for this idea (ES2 only).
+        risk: decidedRisk,
+        decidedAtText: decidedAt ? formatKeystoneDate(decidedAt) : undefined,
+        daysText: decidedAt && daysToDecision !== undefined && tenant.features.timeToDecision ? formatDays(daysToDecision) : undefined,
+        locked,
+        reversibilityText,
+      })
     : []
+  // FIX-31 (ES2): on a cleared idea that has a next step, the Next step panel sits right under the header and the decision panel follows it.
+  const nextStepNode = (
+    <NextStepSection
+      submission={sub}
+      viewer={{ role, email: session?.email, name: session?.name }}
+      people={getCachedUsers().map((u) => personFromUser(u, tenant))}
+    />
+  )
+  const nextStepFirst = cockpit && decided && tenant.features.investmentBoard === true && trackOf(sub) !== null && trackOf(sub) !== "to_decide"
   const decidedBand = cockpit && decided ? (
     <>
       <RecordBandContent
@@ -689,7 +709,8 @@ export function SubmissionDetail({ id }: { id: string }) {
         statusLabel={copy.decisionEyebrow}
         title={fd.useCaseTitle || "Untitled idea"}
       />
-      <DecisionBlock title={copy.decisionBlockTitle} facts={decidedFacts} />
+      {nextStepFirst ? nextStepNode : null}
+      <DecisionBlock title={copy.decisionBlockTitle} decision={decision!} facts={decidedFacts} />
     </>
   ) : null
 
@@ -724,13 +745,39 @@ export function SubmissionDetail({ id }: { id: string }) {
         }]),
   ]
 
+  // FIX-28 (ES2): an idea combined into another is read only: the call, the link and the idea as sent. No review.
+  const fdAny = fd as unknown as Record<string, any>
+  const reloadSub = async () => {
+    await refetchSubmissions()
+    setSub(getSubmissions().find((s) => s.id === id) || null)
+  }
+  if (cockpit && status === "combined" && fdAny.combinedInto) {
+    return (
+      <div className="flex min-w-0 flex-col gap-[18px]">
+        <Link href="/home" className="text-sm text-uspto-blue-primary hover:underline"><ArrowLeft className="w-4 h-4 inline mr-1" />Back</Link>
+        <RecordBandContent placeLabel={recordPlaceShortLabel(getBusinessUnit(sub), getOffice(sub))} status={status} title={fd.useCaseTitle || "Untitled idea"} />
+        <MemberCombinedRecord sub={sub} />
+        <div className="flex flex-col gap-2 border border-[var(--ks-limestone-dark)] bg-white p-5 text-[14px]">
+          <p className="m-0 font-semibold">{String(fd.useCaseDescription || "")}</p>
+          {[fd.coreProblem, fd.targetUserSummary, fd.trainingDataDescription, fd.userValueSummary].filter(Boolean).map((t) => <p key={String(t)} className="m-0">{String(t)}</p>)}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="flex flex-col items-stretch gap-[18px] lg:flex-row lg:items-start">
-      <div className={cn(PRIMARY_COLUMN_CLASS, "min-w-0 flex-1 space-y-[18px]")}>
+      <div className={cn(stepScreen ? "" : PRIMARY_COLUMN_CLASS, "min-w-0 flex-1 space-y-[18px]")}>
         <Link href="/home" className="text-sm text-uspto-blue-primary hover:underline"><ArrowLeft className="w-4 h-4 inline mr-1" />Back</Link>
 
         {cockpit && !decided ? cockpitBand : null}
         {decidedBand}
+        {/* FIX-28 (ES2): what an overlap decision adds to a record. */}
+        {cockpit && fdAny.combinedFrom ? <CombinedIdeaPanels sub={sub} onChanged={reloadSub} memberStatus={() => ""} /> : null}
+        {cockpit && fdAny.linkedIdeas ? <LinkedIdeasPanel sub={sub} /> : null}
+
+        {/* IB-4: renders only where features.investmentBoard is on (ES2) and the idea is approved. */}
+        {nextStepFirst ? null : nextStepNode}
 
         {isReviewer && !decided ? (
           awaitingPlumb && !cockpit ? (
@@ -785,6 +832,7 @@ export function SubmissionDetail({ id }: { id: string }) {
               onGovernanceSaved={reload}
               governanceDraft={governanceDraft}
               blockReason={blockReason}
+              ownIdea={ownIdea}
               onApprove={() => setStatus("approved")}
               onRequestInfo={() => document.getElementById("comment-box")?.focus()}
               onReject={() => setStatus("rejected")}
@@ -849,9 +897,9 @@ export function SubmissionDetail({ id }: { id: string }) {
         <Tabs value={tab} onValueChange={changeTab}>
           <TabsList className={cockpit && !decided ? COCKPIT_TABS_LIST_CLASS : TABS_LIST_CLASS}>
             <TabsTrigger value="decision" className={cockpit && !decided ? COCKPIT_TAB_TRIGGER_CLASS : TAB_TRIGGER_CLASS}>{decided ? "The decision" : "Review"}</TabsTrigger>
-            <TabsTrigger value="governance" className={cockpit && !decided ? COCKPIT_TAB_TRIGGER_CLASS : TAB_TRIGGER_CLASS}>Governance record</TabsTrigger>
+            <TabsTrigger value="governance" className={cockpit && !decided ? COCKPIT_TAB_TRIGGER_CLASS : TAB_TRIGGER_CLASS}>{cockpit && decided ? copy.tabRecordDecided : "Governance record"}</TabsTrigger>
             <TabsTrigger value="conversation" className={cockpit && !decided ? COCKPIT_TAB_TRIGGER_CLASS : TAB_TRIGGER_CLASS}>
-              Conversation <span className="ml-1 font-mono text-[11px] text-muted-foreground">({conversationComments.length})</span>
+              {cockpit && decided ? "Conversation" : <>Conversation <span className="ml-1 font-mono text-[11px] text-muted-foreground">({conversationComments.length})</span></>}
             </TabsTrigger>
           </TabsList>
 
@@ -872,9 +920,10 @@ export function SubmissionDetail({ id }: { id: string }) {
                 assist={assist}
                 assistSavedAt={assistSavedAt}
                 onProduceRead={produceRead}
-                comments={comments}
+                comments={cockpit ? conversationComments : comments}
                 submitterFirstName={(fd.submitterName || "the submitter").split(" ")[0]}
                 onSeeAllConversation={() => changeTab("conversation")}
+                cockpit={cockpit}
               />
             ) : (
               // Undecided ("in review") records keep today's whole page —
@@ -892,7 +941,7 @@ export function SubmissionDetail({ id }: { id: string }) {
                     [
                       `Affected ${tenant.tierLabels.unitPlural}`,
                       (fd.affectedBusinessUnits || [])
-                        .map((v) => tenant.affectedSystems.find((o) => o.value === v)?.label || v)
+                        .map((v) => optionLabel(tenant, v, ["affectedSystems"]))
                         .join(", "),
                     ],
                     [
@@ -938,6 +987,7 @@ export function SubmissionDetail({ id }: { id: string }) {
                       placeholder={isReviewer ? "Write feedback to the submitter…" : "Reply to the reviewer…"}
                       rows={2}
                     />
+                    {isReviewer && tenantCopy(tenant).rvReasonHint && <p className="text-xs text-muted-foreground">{tenantCopy(tenant).rvReasonHint}</p>}
                     <div className="flex items-center gap-2">
                       {isReviewer ? (
                         <>
@@ -1366,6 +1416,7 @@ export function SubmissionDetail({ id }: { id: string }) {
                   placeholder={isReviewer ? "Write feedback to the submitter…" : "Reply to the reviewer…"}
                   rows={2}
                 />
+                {isReviewer && tenantCopy(tenant).rvReasonHint && <p className="text-xs text-muted-foreground">{tenantCopy(tenant).rvReasonHint}</p>}
                 <div className="flex items-center gap-2">
                   {isReviewer ? (
                     <>
@@ -1395,7 +1446,7 @@ export function SubmissionDetail({ id }: { id: string }) {
         )}
       </div>
 
-      <div className="w-full shrink-0 lg:w-[300px]">
+      <div className={cn("w-full shrink-0", stepScreen ? "lg:w-[380px]" : "lg:w-[300px]")}>
         {isReviewer && !decided && reviewerDecidesEnabled(tenant) ? (
           <ReviewStepList
             steps={reviewSteps}
@@ -1422,6 +1473,7 @@ export function SubmissionDetail({ id }: { id: string }) {
             draftedByPlumb={draftedByPlumb}
             assistantName={tenant.assistantName}
             busy={busy}
+            ownIdea={ownIdea}
             onReject={() => setStatus("rejected")}
             comment={comment}
             onCommentChange={setComment}

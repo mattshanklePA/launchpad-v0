@@ -11,7 +11,7 @@ import type { TenantConfig } from "@/lib/tenant"
 import { tenantCopy } from "@/lib/tenant/copy"
 import type { DuplicateClusterDrilldownItem } from "@/lib/dashboard/drilldown"
 import type { Submission } from "@/lib/submissions"
-import { getStatus, STATUS_LABEL, businessUnitLabel, officeLabel, type SubmissionStatus } from "@/lib/reviewWorkflow"
+import { getStatus, statusLabel, businessUnitLabel, officeLabel, type SubmissionStatus } from "@/lib/reviewWorkflow"
 import { clusterHref } from "@/lib/rationalization"
 import { DISPLAY_TIME_ZONE, formatKeystoneDate } from "@/lib/dateFormat"
 import { kpiDrilldownEntryHref } from "./kpi-card-data"
@@ -135,7 +135,7 @@ export function buildHeroCluster(
     // Mock copy (docs/design/Home - Command Center.dc.html, 01 Dashboard -
     // Action Center.dc.html): the mock's fixed "three" made general for any
     // member count.
-    hint: `Opens the ${spellCount(memberCount).toLowerCase()} use cases side by side. Nothing is merged until you choose.`,
+    hint: `Opens the ${spellCount(memberCount).toLowerCase()} ${copy.useCaseNounPlural} side by side. Nothing is merged until you choose.`,
   }
 }
 
@@ -160,6 +160,7 @@ const SUBMISSION_STATUS_KEYSTONE: Record<SubmissionStatus, KeystoneStatus> = {
   needs_info: "alert",
   approved: "healthy",
   rejected: "alert",
+  combined: "neutral",
 }
 
 export function submissionStatusKeystone(status: SubmissionStatus): KeystoneStatus {
@@ -186,7 +187,7 @@ export type ScopedSubmissionRow = {
  * of its own submission — the cluster, not the submission, is what's
  * blocking it.
  */
-export function scopedSubmissionRow(s: Submission, pendingClusterId: string | undefined): ScopedSubmissionRow {
+export function scopedSubmissionRow(s: Submission, pendingClusterId: string | undefined, tenant?: Parameters<typeof statusLabel>[1]): ScopedSubmissionRow {
   const pendingClusterMember = !!pendingClusterId
   const submitterName = String((s.formData as Record<string, unknown>)?.submitterName || "").trim() || "Unknown submitter"
   const meta = pendingClusterMember
@@ -197,7 +198,7 @@ export function scopedSubmissionRow(s: Submission, pendingClusterId: string | un
     id: s.id,
     title: String((s.formData as Record<string, unknown>)?.useCaseTitle || "Untitled idea"),
     meta,
-    statusLabel: pendingClusterMember ? "Blocked" : STATUS_LABEL[status],
+    statusLabel: pendingClusterMember ? "Blocked" : statusLabel(status, tenant),
     statusKeystone: pendingClusterMember ? "alert" : submissionStatusKeystone(status),
     href: pendingClusterId ? clusterHref(pendingClusterId) : `/submissions/${s.id}`,
   }

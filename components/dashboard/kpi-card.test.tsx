@@ -94,7 +94,7 @@ describe("DrilldownDialogContent (NL-4)", () => {
       expect(d.className).toContain("shadow-none")
       const hrefs = Array.from(d.querySelectorAll("a")).map((a) => a.getAttribute("href"))
       expect(hrefs).toEqual(items.map((i) => `/submissions/${i.id}`))
-      expect(d.textContent).toContain("2 use cases")
+      expect(d.textContent).toContain("2 ideas")
     })
   })
 

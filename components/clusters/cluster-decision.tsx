@@ -15,6 +15,8 @@ import type { Submission } from "@/lib/submissions"
 import { getSession } from "@/lib/auth"
 import type { RationalizationCluster, RationalizationDecision, Rationalization } from "@/lib/rationalization"
 import { applyRationalizationDecision, undoRationalizationDecision } from "@/lib/rationalizationActions"
+import { CompareFullTextDialog } from "@/components/clusters/cluster-signals"
+import { OverlapChoice } from "@/components/clusters/overlap-choice"
 import { spellCount } from "@/components/dashboard/command-center-data"
 
 export function ClusterDecision({
@@ -23,13 +25,22 @@ export function ClusterDecision({
   decision,
   leadId,
   onDecided,
+  onRecorded,
+  cockpit = false,
+  onSelectLead,
 }: {
+  /** FIX-28 (ES2): picks the lead from the choice panel; shared with the ideas table. */
+  onSelectLead?: (id: string) => void
   cluster: RationalizationCluster
   members: Submission[]
   decision: Rationalization | undefined
   /** The tentative (pre-decision) or recorded (post-decision) lead's submission id. */
   leadId: string
   onDecided: () => void | Promise<void>
+  /** FIX-27 (ES2): runs after a keep-separate or consolidate is recorded (not after an undo). */
+  onRecorded?: () => void
+  /** MOCK-4 (ES2): "Your choice" panel with Keep separate and link, Make one the lead, Compare the full text. */
+  cockpit?: boolean
 }) {
   const { toast } = useToast()
   const [busy, setBusy] = useState(false)
@@ -53,6 +64,7 @@ export function ClusterDecision({
         title: nextDecision === "consolidated" ? "Consolidated into lead" : "Kept separate and linked",
         description: tenantCopy(getTenant()).decisionClearsHold.replace("{count}", String(count)),
       })
+      onRecorded?.()
     } catch (error) {
       toast({
         variant: "destructive",
@@ -81,6 +93,10 @@ export function ClusterDecision({
     }
   }
 
+  if (cockpit) {
+    // FIX-28 (ES2): the call does something (combine or link), tells people, and can be undone the same day.
+    return <OverlapChoice cluster={cluster} members={members} decision={decision} leadId={leadId} onSelectLead={onSelectLead ?? (() => {})} onDecided={onDecided} onRecorded={onRecorded} />
+  }
   return (
     <div className="flex flex-col items-start gap-4 rounded-md border border-border-subtle bg-card p-5 shadow-sm sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1">

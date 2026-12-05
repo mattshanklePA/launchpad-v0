@@ -13,6 +13,17 @@
 // source of truth, and nothing here is persisted — step state is derived
 // from the record on every render, per the issue's "persist nothing new."
 
+import type { Submission } from "@/lib/submissions"
+import { getOwnerEmail } from "@/lib/reviewWorkflow"
+
+/**
+ * FIX-23 (ES2): a reviewer who sent the idea does not decide it. An admin still can. No email, no match.
+ */
+export function isOwnIdea(sub: Submission, viewer: { role?: string; email?: string }): boolean {
+  const email = (viewer.email ?? "").trim().toLowerCase()
+  return viewer.role === "reviewer" && !!email && getOwnerEmail(sub) === email
+}
+
 export type ReviewStepKey = "cluster" | "high_impact" | "rmf" | "governance" | "disposition"
 
 export type ReviewStep = {
@@ -62,6 +73,16 @@ export function buildReviewSteps(input: ReviewStepsInput): ReviewStep[] {
 /** How many steps apply to this submission — the "M" in "Step N of M". */
 export function totalReviewSteps(steps: ReviewStep[]): number {
   return steps.length
+}
+
+/**
+ * FIX-20 (ES2, `features.cockpitLook`): the first of high impact, risk framework and
+ * inventory fields that still has no answer, or null when all that apply are answered.
+ * Approve waits on this; the rail may still be used to look at any step.
+ */
+export function missingBeforeApproval(steps: ReviewStep[]): "high_impact" | "rmf" | "governance" | null {
+  const gated = ["high_impact", "rmf", "governance"] as const
+  return gated.find((k) => steps.some((s) => s.key === k && !s.settled)) ?? null
 }
 
 /** The step a reviewer should land on: the first unsettled step, or the last (always disposition) once everything else is settled. */

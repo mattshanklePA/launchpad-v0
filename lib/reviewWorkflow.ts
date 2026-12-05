@@ -19,6 +19,8 @@ export type SubmissionStatus =
   | "needs_info"
   | "approved"
   | "rejected"
+  // FIX-28 (ES2): an idea closed into a combined idea. Set only by a combine.
+  | "combined"
 
 export type SubmissionComment = {
   id: string
@@ -44,6 +46,16 @@ export const STATUS_LABEL: Record<SubmissionStatus, string> = {
   needs_info: "Needs info",
   approved: "Approved",
   rejected: "Rejected",
+  combined: "Combined",
+}
+
+/**
+ * IB-6: the word shown for a status. Where the investment board is on (ES2),
+ * "approved" reads "Cleared". The stored status stays `approved`. A missing
+ * setting means off, so every other site keeps "Approved".
+ */
+export function statusLabel(status: SubmissionStatus, tenant: { features?: { investmentBoard?: boolean } } = getTenant()): string {
+  return status === "approved" && tenant.features?.investmentBoard === true ? "Cleared" : STATUS_LABEL[status]
 }
 
 // Keystone status-badge classes (lib/statusTokens.ts) — mapped onto the DS's
@@ -58,6 +70,8 @@ export function statusBadgeClasses(status: SubmissionStatus): string {
     case "needs_info":
     case "rejected":
       return STATUS_BADGE_CLASS.alert
+    case "combined":
+      return STATUS_BADGE_CLASS.neutral
     case "approved":
       return STATUS_BADGE_CLASS.healthy
     case "submitted":

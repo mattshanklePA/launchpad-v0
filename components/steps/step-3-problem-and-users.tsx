@@ -26,6 +26,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { useFieldVisibility } from "@/lib/formConfig"
 import { getTenant } from "@/lib/tenant"
 import { ChevronDown, ChevronRight } from "lucide-react"
+import { BufferedTextarea, BufferedTextareaAutosize } from "./buffered-text"
 import { Field, StepCard, pillToggleClass, segmentClass } from "./step-frame"
 
 const problemTypeOptions = [
@@ -76,10 +77,10 @@ export function Step3ProblemAndUsers() {
       <StepCard>
         {isVisible("coreProblem") && (
           <Field label="Core Problem" htmlFor="coreProblem" required>
-            <Textarea
+            <BufferedTextarea
               id="coreProblem"
               value={formData.coreProblem}
-              onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, coreProblem: v })) }}
+              onValueChange={(v) => setFormData((prev) => ({ ...prev, coreProblem: v }))}
               placeholder="Summarize the main issue in a sentence or two."
               rows={4}
               className="text-[15px]"
@@ -151,10 +152,10 @@ export function Step3ProblemAndUsers() {
 
         {isVisible("targetUserContext") && (
           <Field label="User Profile / Context" htmlFor="targetUserContext" required>
-            <TextareaAutosize
+            <BufferedTextareaAutosize
               id="targetUserContext"
               value={formData.targetUserContext}
-              onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, targetUserContext: v })) }}
+              onValueChange={(v) => setFormData((prev) => ({ ...prev, targetUserContext: v }))}
               placeholder="Anything else about the users: workflow context, environment, edge cases."
               minRows={3}
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-[14.5px]"
@@ -178,10 +179,10 @@ export function Step3ProblemAndUsers() {
               <div className="mt-4 flex flex-col gap-5">
                 {isVisible("problemImpact") && (
                   <Field label="Why does this problem matter?" htmlFor="problemImpact">
-                    <Textarea
+                    <BufferedTextarea
                       id="problemImpact"
                       value={formData.problemImpact}
-                      onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, problemImpact: v })) }}
+                      onValueChange={(v) => setFormData((prev) => ({ ...prev, problemImpact: v }))}
                       placeholder="Describe the impact on users, the agency, or the mission."
                       rows={3}
                     />
@@ -207,10 +208,10 @@ export function Step3ProblemAndUsers() {
 
                 {isVisible("painPoints") && (
                   <Field label="Key pain points" htmlFor="painPoints">
-                    <TextareaAutosize
+                    <BufferedTextareaAutosize
                       id="painPoints"
                       value={formData.painPoints}
-                      onChange={(e) => { const v = e.target.value; setFormData((prev) => ({ ...prev, painPoints: v })) }}
+                      onValueChange={(v) => setFormData((prev) => ({ ...prev, painPoints: v }))}
                       placeholder="What are users dealing with today that this would fix?"
                       minRows={3}
                       className="w-full rounded-md border border-input bg-background px-3 py-2 text-[14.5px]"
