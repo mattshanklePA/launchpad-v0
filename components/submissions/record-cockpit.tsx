@@ -134,13 +134,18 @@ export function DecisionBlock({ title, decision, facts }: { title: string; decis
               <dt className="mb-1 font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--ks-ink-700)]">{f.label}</dt>
               <dd className="m-0 flex flex-wrap items-center gap-1.5 text-[15px] leading-[1.45] text-[var(--ks-ink-900)]">
                 {isRecord ? (
-                  <>
-                    <LockIcon />
+                  // FIX-48: the lock icon stays on the same line as its words.
+                  <span data-cockpit="record-locked">
+                    <LockIcon inline />
                     {`${lock.value} · `}
+                    {f.value}
+                  </span>
+                ) : (
+                  <>
+                    {f.tag ? <SquareTag tone={f.tone}>{f.value}</SquareTag> : f.value}
+                    {f.reason ? <span>{f.reason}</span> : null}
                   </>
-                ) : null}
-                {f.tag ? <SquareTag tone={f.tone}>{f.value}</SquareTag> : f.value}
-                {f.reason ? <span>{f.reason}</span> : null}
+                )}
               </dd>
             </div>
           )
@@ -156,8 +161,8 @@ const CrossIcon = ({ size = 10 }: { size?: number }) => (
 const CheckIcon = () => (
   <svg width="18" height="18" viewBox="0 0 10 10" aria-hidden="true" className="shrink-0"><path d="M1.5 5.5l2.5 2.5 4.5-5.5" stroke="var(--ks-on-track)" strokeWidth="1.6" fill="none" /></svg>
 )
-const LockIcon = () => (
-  <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true" className="shrink-0">
+const LockIcon = ({ inline = false }: { inline?: boolean }) => (
+  <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true" className={inline ? "mr-1.5 inline-block align-[-1px]" : "shrink-0"}>
     <rect x="2" y="5" width="8" height="6" fill="var(--ks-ink-900)" />
     <path d="M4 5V3.5a2 2 0 0 1 4 0V5" fill="none" stroke="var(--ks-ink-900)" strokeWidth="1.4" />
   </svg>

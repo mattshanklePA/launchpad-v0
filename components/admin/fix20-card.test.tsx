@@ -43,11 +43,11 @@ describe("FIX-20: compact board cards", () => {
     expect(c.textContent).not.toContain("Acquisition, Training and Readiness")
   })
 
-  it("limits the title to two lines (MOCK-1) and keeps the full title on hover", () => {
+  it("limits the title to three lines (FIX-50; MOCK-1 had two) and keeps the full title on hover", () => {
     const p = card("to_decide").querySelector('[data-card="title"]') as HTMLElement
     expect(p.textContent).toBe(LONG)
     expect(p.getAttribute("title")).toBe(LONG)
-    expect(p.className).toContain("line-clamp-2")
+    expect(p.className).toContain("line-clamp-3")
   })
 
   it("MOCK-1: office and risk on one line; health tag and days in step on the next; the next thing last", () => {

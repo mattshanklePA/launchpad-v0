@@ -11,6 +11,8 @@ import { SectionTitle } from "@/components/cockpit"
 import { combineCopy as C, fill } from "@/lib/combineCopy"
 import { fetchUpdates, markUpdateRead } from "@/lib/combineClient"
 import type { AppUpdate } from "@/lib/updates"
+import { getSubmissions } from "@/lib/submissions"
+import { updateLinkFor } from "@/lib/visibleLink"
 
 export function UpdatesBlock() {
   const [updates, setUpdates] = useState<AppUpdate[]>([])
@@ -32,21 +34,26 @@ export function UpdatesBlock() {
   // An opened update clears: only the new ones stay in the block.
   if (unread.length === 0) return null
 
+  // FIX-44: a link is offered only to an idea this person can open.
+  const visible = getSubmissions()
   return (
     <section aria-label={C.updatesTitle} data-updates="" className="flex flex-col gap-3">
       <SectionTitle title={C.updatesTitle} context={fill(C.updatesNew, { n: unread.length })} />
-      {unread.map((u) => (
+      {unread.map((u) => {
+        const { link, linkLabel } = updateLinkFor(u, visible)
+        return (
         <article key={u.id} className="flex flex-col gap-1 border border-[var(--ks-limestone-dark)] bg-white p-4">
           <p className="m-0 font-heading text-[15px] font-bold text-[var(--ks-ink-900)]">{u.title}</p>
           <p className="m-0 text-[14px] text-[var(--ks-ink-900)]">{u.body}</p>
           <p className="m-0 text-[13px] text-[var(--ks-ink-700)]">{u.why}</p>
-          {u.link && (
-            <Link href={u.link} onClick={() => open(u)} className="text-sm font-semibold text-[var(--ks-active-blue-dark)] underline-offset-2 hover:underline">
-              {u.linkLabel}
+          {link && (
+            <Link href={link} onClick={() => open(u)} className="text-sm font-semibold text-[var(--ks-active-blue-dark)] underline-offset-2 hover:underline">
+              {linkLabel}
             </Link>
           )}
         </article>
-      ))}
+        )
+      })}
     </section>
   )
 }

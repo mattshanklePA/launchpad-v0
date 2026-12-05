@@ -13,6 +13,7 @@ import { isDecisionLocked, lockedWritableKeys } from "@/lib/decisionLock"
 import { departmentFinalApprovalEnabled, hasDepartmentTransparency } from "@/lib/bureauSignoff"
 import { tenantHasBureauTier } from "@/lib/rationalization"
 import { getTenant } from "@/lib/tenant"
+import { RISK_QUESTION_KEYS } from "@/lib/riskQuestions"
 import type { ToolInUse } from "@/lib/tenant/types"
 import { buildReuseCheck, sentMeansStored } from "@/lib/reuseCheck"
 import { OPEN_STATUSES } from "@/lib/alreadyHave"
@@ -122,7 +123,10 @@ function stampReviewerAnswers(incoming: Json, prev: Json, source: Json, session:
   const rr = incoming.rmfProfileReview
   if (rr !== undefined && !same(rr, prev.rmfProfileReview)) {
     const sent = obj(rr)
-    const proposed = readReviewerStep("rmf", source).suggestion
+    // FIX-42 (ES2): the four risk answers can arrive in this same save (step 2 of the review). Plumb's
+    // suggestion is read with them, as the review screen shows it; it is still worked out here, never taken from the browser.
+    const riskInSave = Object.fromEntries(RISK_QUESTION_KEYS.filter((k) => incoming[k] !== undefined).map((k) => [k, incoming[k]]))
+    const proposed = readReviewerStep("rmf", { ...source, ...riskInSave }).suggestion
     const overridden = sent.decision === "overridden" && typeof sent.overriddenOverall === "string" && sent.overriddenOverall !== proposed
     const notes = typeof sent.notes === "string" ? sent.notes.trim() : undefined
     if (overridden && !hasEnoughWords(notes)) return needReason()

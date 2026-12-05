@@ -14,6 +14,9 @@ import { compareProfiles, type ProfileColumn, type ProfileRowKey } from "@/lib/p
 
 const TH =
   "border-b border-[var(--ks-limestone-dark)] bg-white px-3 py-2.5 text-left align-bottom font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--ks-ink-700)]"
+// FIX-49: row labels sit level with the first line of their values.
+const ROW_TH =
+  "border-b border-[var(--ks-limestone)] bg-white px-3 py-3 text-left align-top whitespace-nowrap font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--ks-ink-700)]"
 const TD = "border-b border-[var(--ks-limestone)] px-3 py-3 align-top text-[14px] text-[var(--ks-ink-900)]"
 
 /** "Business Technology Solutions (BTS)" reads "BTS"; a label with no short form stays whole. */
@@ -71,7 +74,7 @@ export function ClusterProfiles({
         tabIndex={0}
         className="max-w-full overflow-x-auto border border-[var(--ks-limestone-dark)] bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ks-active-blue)]"
       >
-        <table className="w-full min-w-[820px] border-collapse">
+        <table className="w-full min-w-[600px] border-collapse">
           <thead>
             <tr>
               <td className={TH} />
@@ -85,7 +88,7 @@ export function ClusterProfiles({
           <tbody>
             {rows.map((row, r) => (
               <tr key={row.key}>
-                <th scope="row" className={`${TH} align-top whitespace-nowrap`}>
+                <th scope="row" className={ROW_TH}>
                   {labels[row.key]}
                 </th>
                 {columns.map((c, i) => {

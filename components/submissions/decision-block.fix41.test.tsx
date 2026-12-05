@@ -39,6 +39,8 @@ describe("FIX-41 decision panel, option B", () => {
     const record = Array.from(grid.querySelectorAll("dd")).pop() as HTMLElement
     expect(record.textContent).toBe("Locked · Signed off 4 Nov 2026; contact the office to reopen.")
     expect(record.querySelector("svg")).not.toBeNull()
+    // FIX-48: icon and words are one piece, so they cannot wrap apart.
+    expect(record.querySelector('[data-cockpit="record-locked"] svg')).not.toBeNull()
     expect(el.querySelectorAll('[data-cockpit="square-tag"]').length).toBe(1)
   })
 

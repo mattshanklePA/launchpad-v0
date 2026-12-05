@@ -38,7 +38,7 @@ export function ClusterDecision({
   leadId: string
   onDecided: () => void | Promise<void>
   /** FIX-27 (ES2): runs after a keep-separate or consolidate is recorded (not after an undo). */
-  onRecorded?: () => void
+  onRecorded?: (combinedId?: string) => void
   /** MOCK-4 (ES2): "Your choice" panel with Keep separate and link, Make one the lead, Compare the full text. */
   cockpit?: boolean
 }) {

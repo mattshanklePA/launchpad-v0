@@ -565,7 +565,7 @@ Use the submitter's own words. Never invent facts, figures, program names, or do
     riskQDraftMark: "Plumb's draft",
     homeNewIdeasOne: "{n} new idea to review",
     homeNewIdeasMany: "{n} new ideas to review",
-    homeNewIdeasOpen: "Open the oldest",
+    homeNewIdeasOpen: "Open the newest",
     plumbSeeAttention: "See the items marked Attention above.",
     ownIdeaLine: "You sent this idea, so another reviewer in your office decides it.",
     useCaseNoun: "idea",

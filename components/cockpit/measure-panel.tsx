@@ -60,7 +60,7 @@ export function MeasurePanel({
       </div>
       <p className="m-0 text-sm text-[var(--ks-ink-700)]">{question}</p>
       <div className="flex items-end gap-3.5">
-        <span className="ks-big-number text-[var(--ks-ink-900)]" style={{ fontSize: 52 }}>
+        <span className="ks-big-number shrink-0 whitespace-nowrap text-[var(--ks-ink-900)]" style={{ fontSize: 52 }}>
           {bigNumber}
         </span>
         <span className="pb-1 text-sm leading-[1.4] text-[var(--ks-ink-900)]">{meaning}</span>

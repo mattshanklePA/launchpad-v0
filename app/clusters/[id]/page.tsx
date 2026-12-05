@@ -17,6 +17,7 @@ import { getSubmissions, type Submission } from "@/lib/submissions"
 import { getSession } from "@/lib/auth"
 import { getDashboardScope } from "@/lib/dashboard/scope"
 import { getTenant } from "@/lib/tenant"
+import { afterOverlapDecisionPath } from "@/lib/afterOverlapDecision"
 import { clusterDuplicates, getRationalization, overlapGroupName } from "@/lib/rationalization"
 import { buildReviewSteps } from "@/lib/reviewSteps"
 import { getBusinessUnit, getOffice, getStatus } from "@/lib/reviewWorkflow"
@@ -109,8 +110,8 @@ function ClusterPageInner({ id }: { id: string }) {
         : undefined
     const choice = (
       <ClusterDecision cluster={cluster} members={members} decision={decision} leadId={currentLeadId} onDecided={reload}
-        // FIX-27 (ES2): the next group is one click away from the list.
-        onRecorded={() => router.push("/clusters")}
+        // FIX-27 (ES2): the next group is one click away from the list. FIX-43: a combine opens the combined idea instead.
+        onRecorded={(combinedId) => router.push(afterOverlapDecisionPath(combinedId))}
         onSelectLead={setSelectedLeadId}
         cockpit
       />
@@ -184,7 +185,7 @@ function ClusterPageInner({ id }: { id: string }) {
 
         <ClusterDecision cluster={cluster} members={members} decision={decision} leadId={currentLeadId} onDecided={reload}
           // FIX-27 (ES2): the next group is one click away from the list.
-          onRecorded={cockpit ? () => router.push("/clusters") : undefined}
+          onRecorded={cockpit ? (combinedId) => router.push(afterOverlapDecisionPath(combinedId)) : undefined}
         />
       </div>
     </DashboardShell>

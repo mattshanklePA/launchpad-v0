@@ -247,10 +247,11 @@ export function buildActionItems(
   const items: ActionItem[] = []
   const tiers = tenant.tierLabels
 
-  // FIX-22 (ES2 only): new ideas to review lead, the oldest first, linked to its review screen.
+  // FIX-22 (ES2 only): new ideas to review lead, linked to one review screen. FIX-45: the newest first,
+  // so the idea just sent is one click away.
   const fresh = dashboardActions
     .filter((a) => a.kind === "new_to_review")
-    .sort((a, b) => (a.submittedAt ?? "").localeCompare(b.submittedAt ?? "") || a.submissionId.localeCompare(b.submissionId))
+    .sort((a, b) => (b.submittedAt ?? "").localeCompare(a.submittedAt ?? "") || a.submissionId.localeCompare(b.submissionId))
   if (tenant.features?.cockpitLook && fresh.length > 0 && tenantCopy(tenant).homeNewIdeasMany) {
     const c = tenantCopy(tenant)
     items.push({

@@ -337,7 +337,7 @@ function Card({ s, clock, copy, plumbTrack }: { s: Submission; clock: string; co
   const name = [title, line2, statusWord, days, next].filter(Boolean).join(". ")
   return (
     <Link href={`/submissions/${s.id}`} data-testid="board-card" aria-label={name} className="block break-words rounded-[5px] border border-[var(--ks-limestone-dark)] bg-white p-2.5 text-xs hover:border-[var(--ks-ink-900)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ks-active-blue)]">
-      <p data-card="title" title={title} className="m-0 line-clamp-2 text-[13px] font-semibold leading-snug">{title}</p>
+      <p data-card="title" title={title} className="m-0 line-clamp-3 text-[13px] font-semibold leading-snug">{title}</p>
       <p data-card="office-risk" className="m-0 mt-0.5 truncate text-[var(--ks-ink-500)]">{line2}</p>
       <p data-card="health-day" className="m-0 mt-2 flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1">
         <SquareTag tone={HEALTH_TONE[h]} className="min-w-0 max-w-full whitespace-normal break-words uppercase">{statusWord}</SquareTag>
@@ -516,7 +516,7 @@ function StatusTab({ ideas, clock, copy, onDownload, onDownloadPdf, onOpenTrack 
     ],
   }
   return (
-    <div className="flex flex-wrap gap-5">
+    <div data-testid="status-wide" className={`flex flex-wrap gap-5 ${WIDE_AREA}`}>
       <section aria-label={copy.ibStatusByTrack} className={`${PANEL} flex-[3_1_640px]`}>
         <h2 className="m-0 mb-3.5 font-heading text-[17px] font-bold">{copy.ibStatusByTrack}</h2>
         <ul data-testid="status-bars" className="m-0 flex list-none flex-col gap-2.5 p-0">
