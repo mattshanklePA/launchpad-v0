@@ -63,6 +63,7 @@ export const combineCopy = {
   memberCombinedLine: "This idea is now part of {title}, led by {office}.",
   memberDecidedBy: "Decided by {by} on {date}: \"{reason}\"",
   memberFollow: "Follow the combined idea from now on. Its owner is {owner} ({office}). This record stays here, read only, and is counted once, inside the combined idea.",
+  memberFollowNoAccess: "The combined idea now belongs to {office}. Its owner is {owner}. This record stays here, read only, and is counted once, inside the combined idea.",
   openCombined: "Open the combined idea",
   statusWord: "Status",
   statusCombined: "Combined",

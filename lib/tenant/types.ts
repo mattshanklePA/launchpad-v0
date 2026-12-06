@@ -578,7 +578,7 @@ export type TenantCopy = {
   riskQSrcOpen: string                  // "open_source_us"
   riskQSrcForeign: string               // "foreign"
   riskQSrcUnknown: string               // "unknown"
-  riskQDraftMark: string                // marks an answer Plumb drafted until the reviewer touches it
+  riskQDraftMark: string                // marks an answer already on the record that the reviewer has not touched
   homeNewIdeasOne: string               // "Do this first" headline; {n}
   homeNewIdeasMany: string              // {n}
   homeNewIdeasOpen: string              // link to the newest one's review screen (FIX-45)

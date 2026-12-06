@@ -66,7 +66,7 @@ describe("FIX-22 #1: the risk questions on the risk step", () => {
     const el = render(<ReviewProcess {...props(es2, "rmf", {}, { ...initialFormData, involvesSensitiveData: "no" })} />)
     expect(byName(el, "risk-involvesSensitiveData", "no").checked).toBe(true)
     expect(el.querySelectorAll('[data-review="plumb-draft"]')).toHaveLength(1)
-    expect(el.querySelector('[data-review="plumb-draft"]')!.textContent).toBe("Plumb's draft")
+    expect(el.querySelector('[data-review="plumb-draft"]')!.textContent).toBe("Not confirmed yet")
     click(byName(el, "risk-involvesSensitiveData", "yes"))
     expect(el.querySelector('[data-review="plumb-draft"]')).toBeNull()
   })

@@ -562,7 +562,7 @@ Use the submitter's own words. Never invent facts, figures, program names, or do
     riskQSrcOpen: "Open source, run in the U.S.",
     riskQSrcForeign: "Built outside the U.S.",
     riskQSrcUnknown: "Not known",
-    riskQDraftMark: "Plumb's draft",
+    riskQDraftMark: "Not confirmed yet",
     homeNewIdeasOne: "{n} new idea to review",
     homeNewIdeasMany: "{n} new ideas to review",
     homeNewIdeasOpen: "Open the newest",
