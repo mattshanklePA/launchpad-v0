@@ -47,7 +47,7 @@ export function MemberCombinedRecord({ sub }: { sub: Submission }) {
         <p className="m-0 text-[14px] text-[var(--ks-ink-900)]">
           {fill(C.memberDecidedBy, { by: into.decidedBy, date: dateOf(into.decidedAt), reason: into.reason })} Your problem, users, data and benefits are in the combined idea, marked {office}.
         </p>
-        <p className="m-0 text-[14px] text-[var(--ks-ink-700)]">{fill(C.memberFollow, { owner: into.ownerName, office: shortOffice(into.leadOfficeId) })}</p>
+        <p className="m-0 text-[14px] text-[var(--ks-ink-700)]">{fill(canOpen ? C.memberFollow : C.memberFollowNoAccess, { owner: into.ownerName, office: shortOffice(into.leadOfficeId) })}</p>
         <div className="flex flex-wrap gap-4 pt-1">
           {canOpen ? <Link href={`/submissions/${into.combinedId}`} className={link}>{C.openCombined}</Link> : null}
           {asked && <a href={`mailto:${asked}`} className={link}>Ask a question about this decision</a>}
