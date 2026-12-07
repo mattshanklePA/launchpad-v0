@@ -1427,6 +1427,9 @@ function withSuccessMeasure(s: Submission): Submission {
 }
 
 function withPlainReason(s: Submission): Submission {
+  // FIX-55: a draft has no reviewed level yet, and Continue carries its form data into the
+  // record. A stored "Not assessed yet" line would outlive the reviewer's answers.
+  if (s.formData.reviewStatus === "draft") return s
   const reason = PLAIN_REASON[s.id] ?? NOT_ASSESSED
   return { ...s, formData: { ...s.formData, riskPlainReason: reason } as unknown as FormData }
 }

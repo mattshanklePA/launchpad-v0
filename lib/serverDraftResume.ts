@@ -35,7 +35,9 @@ export function canContinueDraft(
  */
 export function writeRecordAsDraft(s: Submission, userId: string | null | undefined): void {
   if (typeof window === "undefined") return
-  const form: FormData = { ...initialFormData, ...s.formData, draftId: s.id }
+  // FIX-55: a stored risk sentence is not the owner's to carry into the record.
+  const { riskPlainReason: _riskPlainReason, ...rest } = s.formData as FormData & { riskPlainReason?: unknown }
+  const form: FormData = { ...initialFormData, ...rest, draftId: s.id }
   try {
     localStorage.setItem(scopedDraftKey(DRAFT_FORM_KEY_BASE, userId), JSON.stringify(form))
     localStorage.setItem(scopedDraftKey(DRAFT_STEP_KEY_BASE, userId), String(DRAFT_LAST_STEP))

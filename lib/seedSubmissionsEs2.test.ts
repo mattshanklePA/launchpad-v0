@@ -6,7 +6,7 @@ import { getStatus } from "@/lib/reviewWorkflow"
 import { getSubmissionReadiness } from "@/lib/submissionReadiness"
 import { es2 } from "@/lib/tenant/es2"
 import { tenantCopy } from "@/lib/tenant/copy"
-import { buildPortfolioReport } from "@/lib/portfolioReport"
+import { buildPortfolioReport, decidedRiskFact } from "@/lib/portfolioReport"
 import { similarity } from "@/lib/similarity"
 import { isCrossBureauDuplicatePair, ROLLUP_DUPLICATE_THRESHOLD } from "@/lib/crossBureauDuplicates"
 import { clusterDuplicates } from "@/lib/rationalization"
@@ -643,8 +643,8 @@ describe("CPE-wide ES2 demo data (F4-3)", () => {
     expect(high.filter((s) => s.formData.reviewStatus === "rejected").length).toBeGreaterThanOrEqual(2)
   })
 
-  it("6. every record has a one-line plain reason for its risk level", () => {
-    for (const s of S) {
+  it("6. every record but the draft has a one-line plain reason for its risk level", () => {
+    for (const s of S.filter((x) => x.formData.reviewStatus !== "draft")) {
       const reason = (s.formData as unknown as Record<string, unknown>).riskPlainReason
       expect(typeof reason, `${s.id} riskPlainReason`).toBe("string")
       const text = String(reason)
@@ -1047,5 +1047,46 @@ describe("FIX-54: Dana's finished draft in the sample ideas", () => {
   it("is not in an overlap group and not on the Decision Center", () => {
     for (const c of clusterDuplicates(S, es2)) expect(c.memberIds).not.toContain(DRAFT_ID)
     expect(decisionCenterCandidates(S, { role: "admin" }).map((s) => s.id)).not.toContain(DRAFT_ID)
+  })
+})
+
+// FIX-55: the sample draft carries no stored risk sentence, so the decided record
+// shows the line for its level once a reviewer has answered the risk questions.
+describe("FIX-55: Dana's draft carries no stored risk reason", () => {
+  const DRAFT_ID = "es2-atr-guidance-briefs-draft"
+  const NOT_ASSESSED_LINE = "Not assessed yet; a reviewer has not answered the risk questions."
+  const reasonOf = (s: Submission) => (s.formData as unknown as Record<string, unknown>).riskPlainReason
+  const draft = S.find((s) => s.id === DRAFT_ID) as Submission
+
+  it("the one draft has no riskPlainReason", () => {
+    const drafts = S.filter((s) => s.formData.reviewStatus === "draft")
+    expect(drafts).toHaveLength(1)
+    expect("riskPlainReason" in (drafts[0].formData as object)).toBe(false)
+  })
+
+  it("every other record keeps its reason: 17 carried the Not assessed line, now 16 without the draft", () => {
+    const others = S.filter((s) => s.id !== DRAFT_ID)
+    expect(others.filter((s) => reasonOf(s) === NOT_ASSESSED_LINE)).toHaveLength(16)
+    expect(S.filter((s) => reasonOf(s) === NOT_ASSESSED_LINE)).toHaveLength(16)
+    for (const s of others) expect(typeof reasonOf(s), s.id).toBe("string")
+  })
+
+  it("once its four risk answers are the low answers and it is approved, the decided record says Low with the standard Low line", () => {
+    const approved = {
+      ...draft,
+      formData: { ...draft.formData, reviewStatus: "approved", involvesSensitiveData: "no", aiDecisionalImpact: "no", aiHumanReview: "yes", aiModelSourcing: "american_built" },
+    } as unknown as Submission
+    const fact = decidedRiskFact(approved, es2)!
+    expect(fact.value).toBe("Low")
+    expect(fact.reason).toBe(tenantCopy(es2).portfolioReasonLow)
+    expect(fact.reason).not.toMatch(/Not assessed yet/)
+  })
+
+  it("the portfolio is unchanged: 42 ideas, 5 of 5 offices, 3 overlap groups, and the draft still counts as not assessed", () => {
+    const r = buildPortfolioReport(S, es2, Date.now())
+    expect(r.summary.risk.total).toBe(42)
+    expect(r.summary.overlap.groups).toBe(3)
+    expect(r.summary.risk.unassessed).toBe(17)
+    expect(r.summary.overlap.offices).toBe(5)
   })
 })
