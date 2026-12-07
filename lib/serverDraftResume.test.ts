@@ -56,6 +56,16 @@ describe("writeRecordAsDraft", () => {
     expect(localStorage.getItem(scopedDraftKey(DRAFT_STEP_KEY_BASE, "user-dana"))).toBe("6")
   })
 
+  it("leaves riskPlainReason out of the form data, and changes no other field", () => {
+    const withReason = { ...draft, formData: { ...draft.formData, riskPlainReason: "Not assessed yet; a reviewer has not answered the risk questions." } } as unknown as Submission
+    writeRecordAsDraft(withReason, "user-dana")
+    const form = JSON.parse(localStorage.getItem(scopedDraftKey(DRAFT_FORM_KEY_BASE, "user-dana"))!)
+    expect("riskPlainReason" in form).toBe(false)
+    expect(form.useCaseTitle).toBe("AI-Drafted Briefs for New Guidance")
+    expect(form.coreProblem).toBe(draft.formData.coreProblem)
+    expect(form.draftId).toBe(DRAFT_ID)
+  })
+
   it("replaces whatever draft the browser held for that user, and leaves another user's alone", () => {
     localStorage.setItem(scopedDraftKey(DRAFT_FORM_KEY_BASE, "user-dana"), JSON.stringify({ useCaseTitle: "A new idea I started", draftId: "other" }))
     localStorage.setItem(scopedDraftKey(DRAFT_STEP_KEY_BASE, "user-dana"), "3")
