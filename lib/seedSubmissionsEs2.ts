@@ -1231,33 +1231,56 @@ const BASE_SEED: Submission[] = [
     } as Partial<FormData>),
   },
 
-  // 15) AT&R, no program — DRAFT, so "resume your draft" has content on the
-  // submitter's own dashboard. Intake fields only, and deliberately unfinished.
+  // 15) AT&R / ACWS: Dana's finished DRAFT (FIX-54). Every intake field the form
+  // asks for is filled, so the presenter can open it from My work (Continue),
+  // press Assess, and send it. Governance and review fields stay empty, as for
+  // any draft. Replaces the earlier unfinished sample draft (Victor Hale's).
   {
-    id: "es2-atr-schedule-risk-draft",
-    submittedAt: hoursAgo(5),
+    id: "es2-atr-guidance-briefs-draft",
+    submittedAt: hoursAgo(20),
     formData: mk({
-      submitterName: "Victor Hale",
-      submitterEmail: "victor.hale@es2.demo",
-      submitterRole: "product_owner",
+      submitterName: "Dana Whitfield",
+      submitterEmail: "dana.whitfield@es2.demo",
+      submitterRole: "contract_specialist",
       submitterOffice: "atr",
-      submitterSubOffice: "digitalmarket",
+      submitterSubOffice: "acws",
       reviewStatus: "draft",
-      useCaseTitle: "Schedule Risk Prediction From The Integrated Master Schedule",
+      useCaseTitle: "AI-Drafted Briefs for New Guidance",
       useCaseDescription:
-        "Flags the schedule branches most likely to slip next quarter, using the integrated master schedule and how similar branches behaved before.",
-      isWithheld: "",
-      targetAudience: "program_manager",
-      impactedUsersCount: "10_50",
-      painPoints: "Slips are reported after they happen, so the first warning arrives when the date has already moved.",
-      targetUserContext: "Program managers reviewing the integrated master schedule each cycle.",
-      coreProblem: "There is no forward signal on which schedule branches are about to slip.",
-      problemImpact: "Recovery starts after the slip instead of before it.",
-      affectedBusinessUnits: ["cross_functional"],
-      problemType: ["productivity"],
-      severity: "medium",
+        "One-page briefs on new contracting guidance, drafted by the assistant and read by a contract specialist before they are shared. Specialists can tell in minutes whether guidance applies to their action, instead of waiting weeks.",
+      isWithheld: "no",
+      coreProblem:
+        "New guidance runs 30 to 60 pages. Staff read each one on their own, and the same questions come back for weeks.",
+      targetAudience: "contract_specialist",
+      impactedUsersCount: "50_500",
+      affectedBusinessUnits: ["contract_writing"],
+      painPoints:
+        "Staff read each new guidance document on their own, and the same questions come back for weeks.",
+      targetUserContext:
+        "Contract specialists who write and manage contract actions. When new guidance lands, they need to know quickly whether it applies to the action in front of them.",
+      problemImpact:
+        "Getting a settled answer on whether new guidance applies to a contract action takes about three weeks. Actions wait, and the same questions go to the same few experts.",
+      problemType: ["process_inefficiency"],
+      problemDefinition:
+        "New guidance is long, each person reads it alone, and a settled answer on whether it applies takes about three weeks.",
+      targetUserSummary: "Contract specialists who need to know quickly whether new guidance applies to their contract action.",
       proposedSolution:
-        "Compare the current integrated master schedule against how similar branches behaved historically and surface the branches trending toward a slip.",
+        "When new guidance is published, the assistant drafts a one-page brief: what changed, who it applies to, and the questions it answers. A contract specialist reads every brief before it is shared. It uses published guidance only.",
+      keyFunctionality: ["summarization", "question_answering"],
+      solutionSummary:
+        "The assistant drafts a one-page brief on each new guidance document, and a contract specialist reads it before it is shared.",
+      deliveryAudience: "internal",
+      userValue:
+        "Specialists read one page instead of 60, and can tell in minutes whether new guidance applies to their action.",
+      otherUserImprovements: ["faster_processing"],
+      userValueSummary: "Specialists read one page instead of 60 and know in minutes whether guidance applies.",
+      businessValue:
+        "Time to a settled answer on new guidance drops from about three weeks to under one week, with fewer repeat questions to the same experts.",
+      strategicBenefit: ["reduce_backlog"],
+      businessValueSummary:
+        "A settled answer in under one week instead of about three, with fewer repeat questions to the same experts.",
+      dependencies:
+        "Published guidance only. No personal data and no contract data. A contract specialist reads every brief before anyone uses it.",
       routeTo: ["draft"],
     } as Partial<FormData>),
   },
@@ -1369,7 +1392,7 @@ const SUCCESS_MEASURE: Record<string, string> = {
   "es2-bts-supplier-risk-scoring": "Supplier risk reviews finished per month; reviews that change a buying decision.",
   "es2-hrfm-meeting-transcription": "Minutes of staff time per meeting write-up; share of notes accepted with few edits.",
   "es2-logfin-meeting-transcription": "Minutes of staff time per meeting write-up; share of notes accepted with few edits.",
-  "es2-atr-schedule-risk-draft": "Days to produce the first schedule risk draft; share of draft risks the program manager keeps.",
+  "es2-atr-guidance-briefs-draft": "Days to a settled answer on new guidance; repeat questions sent to the same experts.",
   "es2-atis-instructor-feedback-themes": "Days from end of course to a revised lesson; share of recurring comments addressed each quarter.",
   "es2-hrfm-personnel-action-completeness": "Share of packets returned for a missing form or signature; days from filing to action.",
   "es2-hrfm-reenlistment-eligibility": "Counselor hours spent on routine eligibility checks; end-of-year backlog size.",
