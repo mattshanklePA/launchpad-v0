@@ -29,6 +29,7 @@ import { getDashboardScope, getHierarchy } from "@/lib/dashboard/scope"
 import { scopedSubmissions } from "@/lib/dashboard/metrics"
 import { getStatus, getComments, statusLabel } from "@/lib/reviewWorkflow"
 import { myWorkLine } from "@/lib/investmentBoard"
+import { CONTINUE_DRAFT_HREF, canContinueDraft, writeRecordAsDraft } from "@/lib/serverDraftResume"
 import { tenantCopy } from "@/lib/tenant/copy"
 import { submissionStatusPillStatus } from "@/lib/submissionStatusPill"
 import { DashboardShell } from "@/components/dashboard/dashboard-shell"
@@ -196,6 +197,18 @@ export function PersonalDashboard() {
                         >
                           {s.formData.useCaseTitle || "Untitled idea"}
                         </Link>
+                        {canContinueDraft(s, session?.email, tenant) ? (
+                          <div className="mt-2">
+                            <Link
+                              href={CONTINUE_DRAFT_HREF}
+                              data-testid="continue-draft"
+                              className={ACTION_LINK}
+                              onClick={() => writeRecordAsDraft(s, session?.userId)}
+                            >
+                              Continue
+                            </Link>
+                          </div>
+                        ) : null}
                         {tenant.features.investmentBoard === true && myWorkLine(s, tenantCopy(tenant)) ? (
                           <p data-testid="my-work-line" className="m-0 mt-2 rounded-[5px] bg-[var(--surface-canvas,var(--ks-chalk))] px-3 py-2.5 text-sm font-normal text-[var(--ks-ink-900)]">{myWorkLine(s, tenantCopy(tenant))}</p>
                         ) : null}

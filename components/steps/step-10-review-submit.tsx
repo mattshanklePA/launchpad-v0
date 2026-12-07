@@ -133,7 +133,9 @@ export function Step10ReviewSubmit() {
       if (!formData.draftId) setFormData((prev) => ({ ...prev, draftId }))
       // Where one send choice is shown (no "Route to"), pressing this button is the route.
       const routeTo = tenant.features.oneSendChoice ? ["governance"] : formData.routeTo
-      const saved = await saveSubmission({ ...formData, routeTo, intakeMode: "form", draftId })
+      // FIX-54: a draft loaded from a saved record is sent as that record, now "submitted".
+      const status = tenant.features.serverDraftResume && formData.reviewStatus === "draft" ? { reviewStatus: "submitted" as const } : {}
+      const saved = await saveSubmission({ ...formData, ...status, routeTo, intakeMode: "form", draftId })
       toast({
         title: "Submitted for vetting",
         description: "Your idea has been saved and routed for review.",

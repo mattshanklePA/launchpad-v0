@@ -3,6 +3,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { es2SeedSubmissions } from "@/lib/seedSubmissionsEs2"
 import { getStatus } from "@/lib/reviewWorkflow"
+import { getSubmissionReadiness } from "@/lib/submissionReadiness"
 import { es2 } from "@/lib/tenant/es2"
 import { tenantCopy } from "@/lib/tenant/copy"
 import { buildPortfolioReport } from "@/lib/portfolioReport"
@@ -973,5 +974,78 @@ describe("IB-2: ES2 sample IT inventory", () => {
 
   it("leaves toolsInUse as it was", () => {
     expect(es2.toolsInUse).toHaveLength(8)
+  })
+})
+
+// FIX-54: the one sample draft is Dana's finished idea, not Victor's unfinished one.
+// Reset Demo Data re-inserts this array, so a reset puts the draft back.
+describe("FIX-54: Dana's finished draft in the sample ideas", () => {
+  const DRAFT_ID = "es2-atr-guidance-briefs-draft"
+  const drafts = S.filter((s) => s.formData.reviewStatus === "draft")
+
+  it("holds exactly one draft, with that id, owned by Dana", () => {
+    expect(drafts).toHaveLength(1)
+    expect(drafts[0].id).toBe(DRAFT_ID)
+    const fd = drafts[0].formData
+    expect(fd.submitterEmail).toBe("dana.whitfield@es2.demo")
+    expect(fd.submitterName).toBe("Dana Whitfield")
+    expect(fd.submitterRole).toBe("contract_specialist")
+    expect(fd.submitterOffice).toBe("atr")
+    expect(fd.submitterSubOffice).toBe("acws")
+    expect(fd.useCaseTitle).toBe("AI-Drafted Briefs for New Guidance")
+  })
+
+  it("no longer carries Victor's draft", () => {
+    expect(S.some((s) => s.id === "es2-atr-schedule-risk-draft")).toBe(false)
+  })
+
+  it("was started about 20 hours ago", () => {
+    const hours = (Date.now() - new Date(drafts[0].submittedAt).getTime()) / 3_600_000
+    expect(hours).toBeGreaterThan(19.9)
+    expect(hours).toBeLessThan(21)
+  })
+
+  it("passes the readiness check used by Assess: only the Assess run itself is left", () => {
+    const r = getSubmissionReadiness(drafts[0].formData, es2)
+    expect(r.missing.map((m) => `${m.field}:${m.reason}`)).toEqual(["readinessScore:not_assessed"])
+    const fd = drafts[0].formData as unknown as Record<string, unknown>
+    for (const k of ["problemDefinition", "solutionSummary", "targetUserSummary", "userValueSummary", "businessValueSummary"]) {
+      expect(String(fd[k] ?? "").trim().length, k).toBeGreaterThan(10)
+    }
+    expect(fd.readinessScore).toBe("")
+  })
+
+  it("uses only keys the form offers", () => {
+    const fd = drafts[0].formData
+    expect(fd.problemType).toEqual(["process_inefficiency"])
+    expect(fd.keyFunctionality.length).toBeLessThanOrEqual(3)
+    expect(fd.keyFunctionality).toEqual(expect.arrayContaining(["summarization", "question_answering"]))
+    expect(fd.otherUserImprovements).toEqual(["faster_processing"])
+    expect(fd.strategicBenefit).toEqual(["reduce_backlog"])
+    expect(fd.affectedBusinessUnits).toEqual(["contract_writing"])
+    expect(fd.targetAudience).toBe("contract_specialist")
+    expect(fd.impactedUsersCount).toBe("50_500")
+    expect(fd.deliveryAudience).toBe("internal")
+    expect(fd.isWithheld).toBe("no")
+  })
+
+  it("leaves governance and review fields empty", () => {
+    const fd = drafts[0].formData as unknown as Record<string, unknown>
+    for (const f of ["stageOfDevelopment", "highImpact", "hasATO", "systemSource"]) expect(fd[f], f).toBe("")
+    expect(fd.assignedReviewerEmail).toBeUndefined()
+    expect(fd.bureauSignoff).toBeUndefined()
+  })
+
+  it("leaves the portfolio as it was: 42 ideas, 5 of 5 offices, 3 overlap groups", () => {
+    const report = buildPortfolioReport(S, es2, Date.now())
+    expect(S).toHaveLength(42)
+    expect(report.ideas).toHaveLength(42)
+    expect(new Set(S.map((s) => getBusinessUnit(s)).filter((u) => unitValues.has(u))).size).toBe(5)
+    expect(clusterDuplicates(S, es2)).toHaveLength(3)
+  })
+
+  it("is not in an overlap group and not on the Decision Center", () => {
+    for (const c of clusterDuplicates(S, es2)) expect(c.memberIds).not.toContain(DRAFT_ID)
+    expect(decisionCenterCandidates(S, { role: "admin" }).map((s) => s.id)).not.toContain(DRAFT_ID)
   })
 })
