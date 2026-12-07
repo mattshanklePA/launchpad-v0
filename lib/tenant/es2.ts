@@ -776,6 +776,9 @@ Use the submitter's own words. Never invent facts, figures, program names, or do
     investmentBoard: true,
     // FIX-21: the send area has no "Route to" choice; Save as draft and Submit for Vetting are the choice. ES2 only.
     oneSendChoice: true,
+    // FIX-54: My work shows Continue on the owner's own draft record; it loads the saved draft
+    // into this browser and opens the form at the last step. ES2 only; a missing setting means off.
+    serverDraftResume: true,
   },
   nextStepHelp: {
     buy: "Common paths for software: the Tradewinds marketplace, a Commercial Solutions Opening, or a vehicle you already have.",

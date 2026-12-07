@@ -12,6 +12,9 @@ export const DRAFT_FORM_KEY_BASE = "aid-form-data"
 export const DRAFT_STEP_KEY_BASE = "aid-current-step"
 export const DRAFT_SESSION_KEY_BASE = "aid-session-active"
 
+// The form's last step: Review, with Assess and Submit for Vetting.
+export const DRAFT_LAST_STEP = 6
+
 // Legacy, pre-scoping keys. Only used for one-time migration below.
 const LEGACY_DRAFT_KEYS = [DRAFT_FORM_KEY_BASE, DRAFT_STEP_KEY_BASE]
 
