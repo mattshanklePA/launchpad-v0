@@ -9,6 +9,7 @@ import type { TenantConfig } from "@/lib/tenant"
 import { tenantCopy } from "@/lib/tenant/copy"
 import type { TenantCopy } from "@/lib/tenant/types"
 import type { Submission } from "@/lib/submissions"
+import { withConfirmedRiskOverall } from "@/lib/riskQuestions"
 import type { RiskLevel } from "@/lib/riskProfile"
 
 type Tone = KeyFact["tone"]
@@ -58,7 +59,8 @@ export function buildRiskFacts(
       tag: true,
       tone: RISK_TONE[risk.level],
     },
-    ...(rmf ? [rmfFact(copy.recordFactRiskReview, rmf, savedAnswerLine(rmf, copy))] : []),
+    // FIX-56: a confirmed answer with all four risk questions answered shows the level those answers give.
+    ...(rmf ? [rmfFact(copy.recordFactRiskReview, withConfirmedRiskOverall(rmf, sub.formData), savedAnswerLine(rmf, copy))] : []),
   ]
 }
 

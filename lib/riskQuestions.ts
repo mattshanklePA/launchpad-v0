@@ -8,6 +8,7 @@ import type { TenantCopy } from "@/lib/tenant/types"
 import type { GovernanceFieldDraft } from "@/lib/governanceCapture"
 import { computeRiskProfile } from "@/lib/riskProfile"
 import type { RmfProfile, RmfRiskLevel } from "@/lib/nistRmf"
+import type { ResolvedRmfProfile } from "@/lib/rmfProfileReview"
 
 export const RISK_QUESTION_KEYS = ["involvesSensitiveData", "aiDecisionalImpact", "aiHumanReview", "aiModelSourcing"] as const
 export type RiskQuestionKey = (typeof RISK_QUESTION_KEYS)[number]
@@ -95,4 +96,22 @@ export function rmfProfileFromRiskAnswers(profile: RmfProfile, fd: Partial<FormD
   const risk = computeRiskProfile(fd)
   if (risk.level === "unknown") return profile
   return { ...profile, overall: RMF_FROM_RISK[risk.level], rationale: risk.rationale }
+}
+
+/**
+ * FIX-56 (ES2): the framework read to show for a record whose reviewer answer is saved as confirmed
+ * and whose four risk questions are all answered. A confirmed answer otherwise shows the read stored
+ * when the idea was sent, which could not know the four answers. Returns the level from the four
+ * answers, or null when the stored read should stand (no answer, an override, a question unanswered).
+ */
+export function confirmedRiskOverall(resolved: ResolvedRmfProfile | null | undefined, fd: Partial<FormData>): RmfRiskLevel | null {
+  if (!resolved || resolved.review?.decision !== "confirmed" || !riskAnswersComplete(fd)) return null
+  const overall = rmfProfileFromRiskAnswers(resolved.profile, fd).overall
+  return overall === "unknown" ? null : overall
+}
+
+/** The same record with its level taken from the four answers where `confirmedRiskOverall` gives one. */
+export function withConfirmedRiskOverall(resolved: ResolvedRmfProfile, fd: Partial<FormData>): ResolvedRmfProfile {
+  const overall = confirmedRiskOverall(resolved, fd)
+  return overall ? { ...resolved, effectiveOverall: overall } : resolved
 }
