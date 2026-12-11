@@ -2,9 +2,12 @@ import { describe, it, expect } from "vitest"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import ts from "typescript"
+import { createHash } from "node:crypto"
 
 import { demo } from "@/lib/tenant/demo"
 import { doc } from "@/lib/tenant/doc"
+import { es2 } from "@/lib/tenant/es2"
+import { findAlreadyHave } from "@/lib/alreadyHave"
 import { tenantCopy } from "@/lib/tenant/copy"
 import { DEFAULT_INVENTORY_COLUMN_LABELS, inventoryColumns } from "@/lib/ombExport"
 import type { TenantConfig } from "@/lib/tenant/types"
@@ -259,40 +262,6 @@ const SWITCHED_OFF: Record<string, string[]> = {
     "reportError",
     "reportRetry",
   ],
-  programProfiles: [
-    "profileTitle",
-    "profileContext",
-    "profileRowRuns",
-    "profileRowBuilt",
-    "profileRowData",
-    "profileRowOwner",
-    "profileSame",
-    "profileDifferent",
-    "profileNone",
-    "profileThisOne",
-    "profileSample",
-    "profileAdd",
-  ],
-  alreadyHave: [
-    "alreadyHaveTitle",
-    "alreadyHaveSample",
-    "alreadyHaveOwnedBy",
-    "alreadyHaveWhatItDoes",
-    "alreadyHaveQuestion",
-    "alreadyHaveUseThat",
-    "alreadyHaveDifferent",
-    "alreadyHaveNotSure",
-    "alreadyHaveHow",
-    "alreadyHaveRow",
-    "alreadyHaveNone",
-    "alreadyHaveCouldNot",
-    "alreadyHaveSectionTitle",
-    "alreadyHaveChose",
-    "alreadyHaveChoseUseThat",
-    "alreadyHaveChoseDifferent",
-    "alreadyHaveChoseNotSure",
-    "alreadyHaveNotChecked",
-  ],
   investmentBoard: [
     "nsPanelTitle",
     "nsOwner",
@@ -507,6 +476,12 @@ const SWITCHED_OFF: Record<string, string[]> = {
   ],
 }
 
+// U3-3: the keys the demo site now sets for the two switches it turns on. ES2 sets the same keys.
+const SWITCHED_ON_KEYS = {
+  programProfiles: ["profileTitle", "profileContext", "profileRowRuns", "profileRowBuilt", "profileRowData", "profileRowOwner", "profileSame", "profileDifferent", "profileNone", "profileThisOne", "profileSample", "profileAdd"],
+  alreadyHave: ["alreadyHaveTitle", "alreadyHaveSample", "alreadyHaveOwnedBy", "alreadyHaveWhatItDoes", "alreadyHaveQuestion", "alreadyHaveUseThat", "alreadyHaveDifferent", "alreadyHaveNotSure", "alreadyHaveHow", "alreadyHaveRow", "alreadyHaveNone", "alreadyHaveCouldNot", "alreadyHaveSectionTitle", "alreadyHaveChose", "alreadyHaveChoseUseThat", "alreadyHaveChoseDifferent", "alreadyHaveChoseNotSure", "alreadyHaveNotChecked"],
+}
+
 // Words that are empty on purpose with no switch: empty keeps the shared
 // wording (see the comments on these keys in copy.ts).
 const EMPTY_KEEPS_SHARED_WORDING = ["inventoryCheckLabel", "duplicatesLabel", "similarWordingHint", "rvReasonHint"]
@@ -581,6 +556,15 @@ describe("demo site words (U2-2)", () => {
       for (const k of keys) expect(real.has(k), `${sw}: ${k}`).toBe(true)
     }
     for (const k of EMPTY_KEEPS_SHARED_WORDING) expect(real.has(k), k).toBe(true)
+  })
+
+  it("the two switches U3-3 turns on are on, and the ones it keeps off are off", () => {
+    expect(demo.features.programProfiles).toBe(true)
+    expect(demo.features.alreadyHave).toBe(true)
+    for (const sw of ["portfolioReport", "investmentBoard", "formFirst", "oneSendChoice", "serverDraftResume", "aiHubExport", "departmentFinalApproval"]) {
+      expect(demo.features[sw], sw).not.toBe(true)
+    }
+    expect(demo.itInventory).toBeUndefined()
   })
 
   it("reads the bureau names from doc.ts", () => {
@@ -693,5 +677,87 @@ describe("demo site words (U2-2)", () => {
       )
       expect(seedProblems(copy), bad).not.toEqual([])
     }
+  })
+
+  // U3-3 (#495): the demo site's sample profiles and tools list.
+  const toolWords = (t: TenantConfig) => [
+    ...(t.programProfiles ?? []).flatMap((p, i) => Object.entries(p).map(([k, v]) => ({ where: `programProfiles[${i}].${k}`, text: String(v) }))),
+    ...(t.toolsInUse ?? []).flatMap((x, i) => [
+      { where: `toolsInUse[${i}].id`, text: x.id },
+      { where: `toolsInUse[${i}].name`, text: x.name },
+      { where: `toolsInUse[${i}].whatItDoes`, text: x.whatItDoes },
+      ...x.matchWords.map((w, j) => ({ where: `toolsInUse[${i}].matchWords[${j}]`, text: w })),
+    ]),
+  ]
+  const toolProblems = (t: TenantConfig) =>
+    toolWords(t).flatMap((w) => {
+      const bad = [...problems(w.text), ...SEED_EXTRA_BANNED.filter((b) => b.re.test(w.text)).map((b) => b.name)]
+      return bad.map((p) => `${w.where}: ${p} in "${w.text}"`)
+    })
+
+  it("the demo profiles and tools list carry no banned word, no real agency and no real product or AI maker name", () => {
+    expect(toolWords(demo).length).toBeGreaterThan(40)
+    expect(toolProblems(demo)).toEqual([])
+  })
+
+  it("the profiles and tools guard fails on a banned word placed in a copy of a profile or a tool", () => {
+    for (const bad of ["Army", "ES2", "Commerce", "USPTO", "war", "Treasury", "Salesforce", "Claude", "OpenAI", "SharePoint", "name@acme.com", "a — b"]) {
+      const profiles = (demo.programProfiles ?? []).map((p, i) => (i === 0 ? { ...p, builtOn: `Built on ${bad}` } : p))
+      expect(toolProblems({ ...demo, programProfiles: profiles }), `profile ${bad}`).not.toEqual([])
+      const tools = (demo.toolsInUse ?? []).map((x, i) => (i === 0 ? { ...x, whatItDoes: `Runs on ${bad}.` } : x))
+      expect(toolProblems({ ...demo, toolsInUse: tools }), `tool ${bad}`).not.toEqual([])
+      const names = (demo.toolsInUse ?? []).map((x, i) => (i === 0 ? { ...x, name: bad } : x))
+      expect(toolProblems({ ...demo, toolsInUse: names }), `tool name ${bad}`).not.toEqual([])
+    }
+  })
+
+  it("the demo profiles: five of the six components, one left without, all real components", () => {
+    const units = demo.unit.options.filter((o) => o.value !== "other").map((o) => o.value)
+    expect(units.length).toBe(6)
+    const profiles = demo.programProfiles ?? []
+    const have = profiles.map((p) => p.office)
+    expect(new Set(have).size).toBe(5)
+    for (const o of have) expect(units, o).toContain(o)
+    for (const p of profiles) for (const v of [p.runsOn, p.builtOn, p.mainData, p.owner]) expect(v.trim()).not.toBe("")
+  })
+
+  it("the demo tools list: eight to ten tools, each owned by a real component, ids unique", () => {
+    const units = demo.unit.options.map((o) => o.value)
+    const tools = demo.toolsInUse ?? []
+    expect(tools.length).toBeGreaterThanOrEqual(8)
+    expect(tools.length).toBeLessThanOrEqual(10)
+    expect(new Set(tools.map((t) => t.id)).size).toBe(tools.length)
+    for (const t of tools) {
+      expect(units, t.id).toContain(t.office)
+      expect(t.since, t.id).toMatch(/^\d{4}-\d{2}$/)
+      expect(t.matchWords.length, t.id).toBeGreaterThanOrEqual(4)
+    }
+  })
+
+  it("at least two demo sample ideas match a demo tool, by the app's own function", () => {
+    const hit = demoSeedSubmissions.filter((s) =>
+      findAlreadyHave({ id: s.id, formData: s.formData as Record<string, unknown> }, demo, []).some((m) => m.kind === "tool"),
+    )
+    expect(hit.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it("the demo site sets every profile and alreadyHave key itself, in its own words", () => {
+    const own = demo.copy as Record<string, string>
+    for (const k of [...SWITCHED_ON_KEYS.programProfiles, ...SWITCHED_ON_KEYS.alreadyHave]) {
+      expect(own[k]?.trim(), k).toBeTruthy()
+    }
+    expect(own.profileContext).toBe("from each component profile")
+    expect(own.profileSample).toMatch(/sample/i)
+    expect(own.alreadyHaveSample).toMatch(/sample/i)
+  })
+
+  // ES2's own words, profiles and tools list did not change. A hash of each, taken before U3-3.
+  it("ES2's profile words, alreadyHave words, profiles and tools list are unchanged", () => {
+    const es2Copy = es2.copy as Record<string, string>
+    const keys = [...SWITCHED_ON_KEYS.programProfiles, ...SWITCHED_ON_KEYS.alreadyHave]
+    const hash = (v: unknown) => createHash("sha256").update(JSON.stringify(v)).digest("hex")
+    expect(hash(keys.map((k) => [k, es2Copy[k]]))).toBe("d1c1bed6fedf1ddd001b9610b960c64056a26d8eb7fa0d39f046ae717649857b")
+    expect(hash(es2.programProfiles)).toBe("bc227d9977cb6739af804933a6541923ee1699f93847e5b9193c943f6c463bd8")
+    expect(hash(es2.toolsInUse)).toBe("5eb58353f9bed6a78815161ba4267e810c13b09223cdcb5e2a8f8882afbbfa86")
   })
 })

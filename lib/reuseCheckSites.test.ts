@@ -1,5 +1,5 @@
 // FIX-10 item 1: the setting is read from each site's real setup file.
-// Off for USPTO, Commerce (doc), DoW and the demo site; on for ES2. The default (no argument)
+// Off for USPTO, Commerce (doc) and DoW; on for ES2 and, since U3-3, the demo site. The default (no argument)
 // is the active site, chosen here through NEXT_PUBLIC_TENANT.
 
 import { describe, it, expect, afterEach } from "vitest"
@@ -25,7 +25,7 @@ afterEach(() => {
 })
 
 describe("FIX-10: reuseCheck on each site's own setting", () => {
-  for (const site of ["uspto", "doc", "dow", "demo"]) {
+  for (const site of ["uspto", "doc", "dow"]) {
     it(`${site}: off, so the answer is dropped and no other idea's title is stored`, () => {
       process.env.NEXT_PUBLIC_TENANT = site
       const r = save()
@@ -36,12 +36,15 @@ describe("FIX-10: reuseCheck on each site's own setting", () => {
       }
     })
   }
-  it("es2: on, so the answer is stored with the server's title", () => {
-    process.env.NEXT_PUBLIC_TENANT = "es2"
-    const r = save()
-    expect(r.ok).toBe(true)
-    if (r.ok) expect((r.formData.reuseCheck as any).matches).toEqual([{ id: "i1", title: "Another Office Idea" }])
-  })
+  // U3-3: the demo site moves from off to on. Same rule as ES2: only the title is stored.
+  for (const site of ["es2", "demo"]) {
+    it(`${site}: on, so the answer is stored with the server's title`, () => {
+      process.env.NEXT_PUBLIC_TENANT = site
+      const r = save()
+      expect(r.ok).toBe(true)
+      if (r.ok) expect((r.formData.reuseCheck as any).matches).toEqual([{ id: "i1", title: "Another Office Idea" }])
+    })
+  }
 })
 
 describe("FIX-11: an open idea the route passed in may be named", () => {

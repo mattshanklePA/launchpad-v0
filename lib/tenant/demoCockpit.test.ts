@@ -174,9 +174,9 @@ const ES2_PINNED: Record<string, string> = {
   stepWordDecide: "Decision",
 }
 
-const ON = ["cockpitLook", "sampleDataStrip", "timeToDecision", "readyCheck", "sentPage", "reviewerDecides"]
+const ON = ["cockpitLook", "sampleDataStrip", "timeToDecision", "readyCheck", "sentPage", "reviewerDecides", "programProfiles", "alreadyHave"] // U3-3: the last two moved from off to on
 const OFF = [
-  "investmentBoard", "alreadyHave", "formFirst", "portfolioReport", "programProfiles",
+  "investmentBoard", "formFirst", "portfolioReport",
   "oneSendChoice", "serverDraftResume", "aiHubExport", "departmentFinalApproval",
 ]
 
