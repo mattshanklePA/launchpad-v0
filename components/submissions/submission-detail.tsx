@@ -99,7 +99,7 @@ import { ReviewStepList } from "@/components/submissions/review-step-list"
 import { reviewerDecidesEnabled } from "@/lib/reviewerDecision"
 import { ReviewProcessRail } from "@/components/submissions/review-process-rail"
 import { ReviewProcessLoading } from "@/components/submissions/review-process-loading"
-import { fieldsStepSettled, riskStepSettled } from "@/lib/riskQuestions"
+import { fieldsStepSettled, riskStepSettled, withConfirmedRiskOverall } from "@/lib/riskQuestions"
 import { buildReviewSteps, defaultReviewStep, isOwnIdea, missingBeforeApproval, type ReviewStepKey } from "@/lib/reviewSteps"
 import { PlumbMark } from "@/components/branding/plumb-mark"
 import { SectionTitle } from "@/components/cockpit"
@@ -1035,7 +1035,7 @@ export function SubmissionDetail({ id }: { id: string }) {
                   value: governanceFieldValueLabel(e.field, e.proposedValue),
                   rationale: e.rationale || "",
                 }))}
-                  resolvedRmf={resolvedRmf ?? undefined}
+                  resolvedRmf={resolvedRmf ? (tenant.features.cockpitLook ? withConfirmedRiskOverall(resolvedRmf, fd) : resolvedRmf) : undefined}
                   cockpit={cockpit}
                   notConfirmedLabel={decision === "approved" ? tenantCopy(tenant).rmfNotConfirmedApproved : tenantCopy(tenant).rmfNotConfirmedRejected}
                 />
