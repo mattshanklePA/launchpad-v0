@@ -182,7 +182,7 @@ Reviewer notes: ${fmt(d.reviewerNotes)}
 }
 
 export async function compareSubmissions(submissions: Submission[]): Promise<CompareBriefing> {
-  requireActionSession({ role: REVIEWER_UP })
+  await requireActionSession({ role: REVIEWER_UP })
   if (!Array.isArray(submissions) || submissions.length < 2) {
     throw new Error("Need at least 2 submissions to compare.")
   }

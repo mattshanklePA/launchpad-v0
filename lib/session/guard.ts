@@ -4,7 +4,7 @@
 //
 //   Route handler:   const g = requireSession(req, { role: "admin" })
 //                    if (!g.ok) return g.response
-//   Server action:   const session = requireActionSession({ role: REVIEWER_UP })
+//   Server action:   const session = await requireActionSession({ role: REVIEWER_UP })
 
 import { cookies } from "next/headers"
 import { NextResponse } from "next/server"
@@ -60,8 +60,8 @@ export function requireSession(req: Request, opts: GuardOptions = {}): GuardResu
 }
 
 /** For server actions (no Request in hand): reads the cookie via next/headers; throws SessionError. */
-export function requireActionSession(opts: GuardOptions = {}): SessionClaims {
-  const session = verifySession(cookies().get(SESSION_COOKIE_NAME)?.value)
+export async function requireActionSession(opts: GuardOptions = {}): Promise<SessionClaims> {
+  const session = verifySession((await cookies()).get(SESSION_COOKIE_NAME)?.value)
   const failure = check(session, opts)
   if (failure) throw new SessionError(failure)
   return session as SessionClaims

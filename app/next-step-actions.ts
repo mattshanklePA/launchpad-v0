@@ -37,7 +37,7 @@ Rules for the why: two or three short sentences, plain words, no jargon. Name by
 The suggested step from our rule is a starting point. Change it only when the idea clearly calls for something else.`
 
 export async function getNextStepAdvice(submissionId: string): Promise<NextStepAdviceResult> {
-  const session = requireActionSession({ role: REVIEWER_UP })
+  const session = await requireActionSession({ role: REVIEWER_UP })
   if (!investmentBoardEnabled()) return REFUSED
   if (typeof submissionId !== "string" || !submissionId) return REFUSED
 

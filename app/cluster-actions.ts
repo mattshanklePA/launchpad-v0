@@ -50,7 +50,7 @@ async function loadScopedMembers(ids: unknown, session: Parameters<typeof visibl
 }
 
 export async function assessCluster(memberIds: string[]): Promise<ClusterAssessment> {
-  const session = requireActionSession({ role: REVIEWER_UP }) // before the cache: a cached result must not leak
+  const session = await requireActionSession({ role: REVIEWER_UP }) // before the cache: a cached result must not leak
   const members = await loadScopedMembers(memberIds, session)
   if (!members) return clusterFallback()
 

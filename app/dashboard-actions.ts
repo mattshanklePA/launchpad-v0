@@ -19,7 +19,7 @@ import { buildNotificationBatch, type DashboardAction } from "@/lib/dashboard/ac
 export async function sendDashboardActionNotification(
   actions: DashboardAction[],
 ): Promise<{ sent: boolean; count: number }> {
-  requireActionSession({ role: REVIEWER_UP })
+  await requireActionSession({ role: REVIEWER_UP })
   const batch = buildNotificationBatch(actions)
   if (!batch) return { sent: false, count: 0 }
   await getNotifier().send(batch.message)

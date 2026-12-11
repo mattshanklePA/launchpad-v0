@@ -14,6 +14,6 @@ import type { Submission } from "@/lib/submissions"
 export async function pushApprovedSubmission(
   submission: Submission,
 ): Promise<{ ok: boolean; url?: string }> {
-  requireActionSession({ role: REVIEWER_UP })
+  await requireActionSession({ role: REVIEWER_UP })
   return getSystemConnector().pushSubmission(submission)
 }
