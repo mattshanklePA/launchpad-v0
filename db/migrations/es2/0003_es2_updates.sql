@@ -23,3 +23,5 @@ create table if not exists updates (
 );
 
 create index if not exists updates_email_idx on updates (lower(email), created_at desc);
+
+alter table public.updates enable row level security;
