@@ -6,6 +6,7 @@ import ts from "typescript"
 import { demo } from "@/lib/tenant/demo"
 import { doc } from "@/lib/tenant/doc"
 import { tenantCopy } from "@/lib/tenant/copy"
+import { DEFAULT_INVENTORY_COLUMN_LABELS, inventoryColumns } from "@/lib/ombExport"
 import type { TenantConfig } from "@/lib/tenant/types"
 
 // U2-2 (#490): the lock on the universal demo site's words. No Army word, no
@@ -619,5 +620,29 @@ describe("demo site words (U2-2)", () => {
     expect(problems("write to ai-inventory@agency.example")).toEqual([])
     expect(problems("write to ai@commerce.example")).not.toEqual([])
     expect(problems("write to someone@acme.com")).not.toEqual([])
+  })
+
+  // U2-4 (#492): the file the demo site hands out names no customer.
+  const exportWords = (t: TenantConfig) => [
+    { what: "inventoryFileName", text: t.inventoryFileName },
+    { what: "inventoryLabel", text: t.inventoryLabel },
+    { what: "inventoryShortLabel", text: t.inventoryShortLabel },
+    ...inventoryColumns({ columnLabels: t.inventoryColumnLabels ?? DEFAULT_INVENTORY_COLUMN_LABELS } as any).map((text, i) => ({
+      what: `column ${i + 1}`,
+      text,
+    })),
+  ]
+  const exportProblems = (t: TenantConfig) => exportWords(t).flatMap((w) => problems(w.text).map((p) => `${w.what}: ${p} in "${w.text}"`))
+
+  it("the demo inventory file name, labels and column labels carry no customer name", () => {
+    expect(exportWords(demo).length).toBeGreaterThan(30)
+    expect(exportProblems(demo)).toEqual([])
+  })
+
+  it("fails when the file name, a label or a column label names a customer", () => {
+    expect(exportProblems({ ...demo, inventoryFileName: "es2-ai-use-case-inventory.csv" })).not.toEqual([])
+    expect(exportProblems({ ...demo, inventoryLabel: "Army AI inventory" })).not.toEqual([])
+    expect(exportProblems({ ...demo, inventoryShortLabel: "USPTO" })).not.toEqual([])
+    expect(exportProblems({ ...demo, inventoryColumnLabels: { agency: "Commerce", agencyBureau: "NIST" } })).not.toEqual([])
   })
 })
