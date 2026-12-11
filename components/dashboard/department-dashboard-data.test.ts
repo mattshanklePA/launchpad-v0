@@ -341,8 +341,9 @@ describe("buildKpiCards", () => {
     uspto: ["pipeline", "readiness", "high-impact", "omb-reportable"],
     dow: ["pipeline", "readiness", "high-impact", "omb-reportable"],
     doc: ["pipeline", "readiness", "high-impact", "omb-reportable", "signoff", "duplicates", "rmf"],
-    // demo is a copy of Commerce's structure, so it renders Commerce's strip.
-    demo: ["pipeline", "readiness", "high-impact", "omb-reportable", "signoff", "duplicates", "rmf"],
+    // demo is a copy of Commerce's structure, so it renders Commerce's strip. U2-3 turned
+    // timeToDecision on for the demo site, so it also gets the median time to decision card.
+    demo: ["pipeline", "readiness", "high-impact", "omb-reportable", "signoff", "duplicates", "rmf", "time-to-decision"],
   }
 
   it("leaves every tenant without dashboardKpiCardIds rendering its pre-ES2-15 strip", () => {
@@ -634,8 +635,14 @@ describe("time-to-decision tile (#270)", () => {
   })
 
   it("adds no card for uspto, doc or dow", () => {
-    for (const t of ALL_TENANTS.filter((t) => t.id !== "es2")) {
+    // The demo site turns timeToDecision on (U2-3), so it has the card; see the next test.
+    for (const t of ALL_TENANTS.filter((t) => t.id !== "es2" && t.id !== "demo")) {
       expect(Object.keys(byId(t, withTtd(3, 7))), t.id).not.toContain("time-to-decision")
     }
+  })
+
+  it("adds the card for the demo site (U2-3)", () => {
+    const demoT = ALL_TENANTS.find((t) => t.id === "demo")!
+    expect(Object.keys(byId(demoT, withTtd(3, 7)))).toContain("time-to-decision")
   })
 })
