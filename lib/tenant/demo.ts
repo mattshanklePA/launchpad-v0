@@ -15,7 +15,7 @@ export const demo: TenantConfig = {
   assistantName: "Plumb",
   logoSubtitle: "Agency AI Use Case Platform",
   sidebarTagline: "AI use case governance",
-  heroHeadline: "Turn scattered AI ideas into a reportable inventory — without the annual scramble.",
+  heroHeadline: "Turn scattered AI ideas into a reportable inventory, without the annual scramble.",
   heroSubtitle:
     "Keystone is where every component submits AI use cases, catches duplicates before they're funded, and produces the inventory report in the format reviewers require. Governance built in, not bolted on.",
   primaryAdminEmail: "admin@agency.example",
@@ -220,6 +220,16 @@ A serious AI idea names the priority and the Agency mission it advances, states 
     "Federal AI use case inventory reporting expects AI-ready data and a clear maturity story before funding follows.",
   modelSourcingGuidance:
     "Document where each model comes from and where it runs. Unknown sourcing requires additional review.",
+
+  // Words the shared defaults would show that name a time, use a long dash or
+  // name another framework body. The demo site sets its own; copy.ts is untouched (U2-2).
+  copy: {
+    heroCta: "See how it works",
+    intakeStepDescription: "{assistant} walks a submitter through a short intake, asking the follow-up questions a reviewer would.",
+    isWithheldDefaultRationale: "No FOIA-protected interest, legal restriction, or security classification identified yet. Defaults to OMB's \"No.\"",
+    rmfPartialRationale: "One or more RMF functions are only partially covered. Review the flags for what's missing.",
+    rmfCardSubtitle: "Federal AI risk framework gap needs attention",
+  },
 
   theme: { primary: "#2A333C", primaryForeground: "#ffffff" },
   // Commerce-only switches off. Everything else is unset, which means off.
