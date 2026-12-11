@@ -8,6 +8,8 @@ import { doc } from "@/lib/tenant/doc"
 import { tenantCopy } from "@/lib/tenant/copy"
 import { DEFAULT_INVENTORY_COLUMN_LABELS, inventoryColumns } from "@/lib/ombExport"
 import type { TenantConfig } from "@/lib/tenant/types"
+import { demoSeedSubmissions } from "@/lib/seedSubmissionsDemo"
+import type { Submission } from "@/lib/submissions"
 
 // U2-2 (#490): the lock on the universal demo site's words. No Army word, no
 // office name, no sample data and no other buyer's words may show on the demo
@@ -644,5 +646,52 @@ describe("demo site words (U2-2)", () => {
     expect(exportProblems({ ...demo, inventoryLabel: "Army AI inventory" })).not.toEqual([])
     expect(exportProblems({ ...demo, inventoryShortLabel: "USPTO" })).not.toEqual([])
     expect(exportProblems({ ...demo, inventoryColumnLabels: { agency: "Commerce", agencyBureau: "NIST" } })).not.toEqual([])
+  })
+
+  // U3-1 (#493): the demo site's sample ideas pass the same banned list, plus
+  // any real agency name and any real system, product or AI model name.
+  const SEED_EXTRA_BANNED: { name: string; re: RegExp }[] = [
+    ...[
+      "IRS", "SSA", "VA", "HHS", "CMS", "CDC", "FDA", "NIH", "NASA", "EPA", "DOE", "DOJ", "FBI", "CIA", "NSA", "DHS", "TSA", "CBP",
+      "ICE", "USCIS", "FEMA", "GSA", "OPM", "OMB", "SBA", "USDA", "DOT", "FAA", "NOAA", "DOD", "Navy", "Air Force", "Marine Corps",
+      "Treasury", "Census", "Medicare", "Medicaid", "Social Security", "Veterans Affairs", "Peace Corps", "Smithsonian",
+      "Department of Defense", "Department of Education", "Department of Energy", "Department of Labor", "Department of State",
+      "Department of Justice", "Department of Transportation", "Department of Agriculture", "Department of the Interior",
+      "Homeland Security", "Health and Human Services", "Internal Revenue Service", "FOIA",
+    ].map((t) => ({ name: `real agency name "${t}"`, re: word(t) })),
+    ...[
+      "Microsoft", "Google", "Amazon", "AWS", "Azure", "Salesforce", "ServiceNow", "Workday", "SharePoint", "Oracle", "SAP", "Adobe",
+      "Zoom", "Slack", "Jira", "Splunk", "Tableau", "Power BI", "Outlook", "Gmail", "Excel", "USAJOBS", "SAM.gov", "Grants.gov",
+      "Login.gov", "OpenAI", "Anthropic", "Claude", "GPT", "ChatGPT", "Gemini", "Llama", "Mistral", "Copilot", "Bard",
+    ].map((t) => ({ name: `real system or product name "${t}"`, re: word(t) })),
+  ]
+
+  /** Every string in the sample set (ids, words, emails), and what is wrong with each. */
+  function seedProblems(set: Submission[]): string[] {
+    const found: string[] = []
+    const walk = (v: unknown, where: string) => {
+      if (typeof v === "string") {
+        const bad = [...problems(v), ...SEED_EXTRA_BANNED.filter((b) => b.re.test(v)).map((b) => b.name)]
+        for (const p of bad) found.push(`${where}: ${p} in "${v}"`)
+      } else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${where}[${i}]`))
+      else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, `${where}.${k}`)
+    }
+    for (const s of set) walk({ id: s.id, formData: s.formData }, s.id)
+    return found
+  }
+
+  it("the demo sample ideas carry no banned word, no real agency and no real system or product name", () => {
+    expect(demoSeedSubmissions.length).toBe(40)
+    expect(seedProblems(demoSeedSubmissions)).toEqual([])
+  })
+
+  it("the sample ideas guard fails on a banned word placed in a copy of one idea, and passes without it", () => {
+    expect(seedProblems(demoSeedSubmissions)).toEqual([])
+    for (const bad of ["Army", "ES2", "Commerce", "USPTO", "war", "Treasury", "Salesforce", "Claude", "SharePoint", "name@acme.com", "a — b"]) {
+      const copy = demoSeedSubmissions.map((s, i) =>
+        i === 0 ? ({ ...s, formData: { ...s.formData, proposedSolution: `Send it to ${bad} first.` } } as Submission) : s,
+      )
+      expect(seedProblems(copy), bad).not.toEqual([])
+    }
   })
 })
