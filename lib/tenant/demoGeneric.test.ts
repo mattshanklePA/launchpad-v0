@@ -54,6 +54,7 @@ const BANNED: { name: string; re: RegExp }[] = [
   { name: "Commerce", re: /(?<![A-Za-z0-9])commerce/i },
   ...bureauTerms().map((t) => ({ name: `doc.ts bureau term "${t}"`, re: word(t) })),
   { name: "USPTO", re: word("USPTO") },
+  { name: "Tradewinds", re: word("Tradewinds") },
   { name: "DoW", re: word("DoW") },
   { name: "Department of War", re: /Department of War/i },
   { name: "war.gov", re: /war\.gov/i },
@@ -262,7 +263,10 @@ const SWITCHED_OFF: Record<string, string[]> = {
     "reportError",
     "reportRetry",
   ],
-  investmentBoard: [
+}
+
+// U3-5 (#497): the board's words. The switch is on now, so the guard reads every one of them.
+const BOARD_KEYS = [
     "nsPanelTitle",
     "nsOwner",
     "nsNoOwner",
@@ -473,11 +477,11 @@ const SWITCHED_OFF: Record<string, string[]> = {
     "ibWaitingTag",
     "ibBlockedTag",
     "ibAtRiskTag",
-  ],
-}
+]
 
 // U3-3: the keys the demo site now sets for the two switches it turns on. ES2 sets the same keys.
 const SWITCHED_ON_KEYS = {
+  investmentBoard: ["plumbInsideGates"],
   programProfiles: ["profileTitle", "profileContext", "profileRowRuns", "profileRowBuilt", "profileRowData", "profileRowOwner", "profileSame", "profileDifferent", "profileNone", "profileThisOne", "profileSample", "profileAdd"],
   alreadyHave: ["alreadyHaveTitle", "alreadyHaveSample", "alreadyHaveOwnedBy", "alreadyHaveWhatItDoes", "alreadyHaveQuestion", "alreadyHaveUseThat", "alreadyHaveDifferent", "alreadyHaveNotSure", "alreadyHaveHow", "alreadyHaveRow", "alreadyHaveNone", "alreadyHaveCouldNot", "alreadyHaveSectionTitle", "alreadyHaveChose", "alreadyHaveChoseUseThat", "alreadyHaveChoseDifferent", "alreadyHaveChoseNotSure", "alreadyHaveNotChecked"],
 }
@@ -556,15 +560,61 @@ describe("demo site words (U2-2)", () => {
       for (const k of keys) expect(real.has(k), `${sw}: ${k}`).toBe(true)
     }
     for (const k of EMPTY_KEEPS_SHARED_WORDING) expect(real.has(k), k).toBe(true)
+    for (const k of BOARD_KEYS) expect(real.has(k), `board: ${k}`).toBe(true)
   })
 
-  it("the two switches U3-3 turns on are on, and the ones it keeps off are off", () => {
+  it("U3-5: the board is on and has its own tools list; the six other switches stay off", () => {
     expect(demo.features.programProfiles).toBe(true)
     expect(demo.features.alreadyHave).toBe(true)
-    for (const sw of ["portfolioReport", "investmentBoard", "formFirst", "oneSendChoice", "serverDraftResume", "aiHubExport", "departmentFinalApproval"]) {
+    expect(demo.features.investmentBoard).toBe(true)
+    for (const sw of ["portfolioReport", "formFirst", "oneSendChoice", "serverDraftResume", "aiHubExport", "departmentFinalApproval"]) {
       expect(demo.features[sw], sw).not.toBe(true)
     }
-    expect(demo.itInventory).toBeUndefined()
+    expect((demo.itInventory ?? []).length).toBeGreaterThan(0)
+  })
+
+  it("the guard reads every board word: none is exempt now", () => {
+    const skip = exempt()
+    for (const k of BOARD_KEYS) expect(skip.has(k), k).toBe(false)
+    const read = new Set(shownWords(demo).filter((w) => w.key).map((w) => w.key))
+    for (const k of BOARD_KEYS) expect(read.has(k), k).toBe(true)
+  })
+
+  it("fails on Tradewinds or an Army word placed in a copy of the board's words, and passes without", () => {
+    expect(findProblems(demo)).toEqual([])
+    for (const bad of ["Tradewinds", "TRADEWINDS", "Army", "ES2", "soldier"]) {
+      for (const key of ["nsPanelTitle", "ibHeadline", "plumbInsideGates", "rvBody"]) {
+        const copy = { ...demo, copy: { ...demo.copy, [key]: `Board: ${bad}` } }
+        expect(findProblems(copy), `${key} ${bad}`).not.toEqual([])
+      }
+      const help = { ...demo, nextStepHelp: { ...demo.nextStepHelp, buy: `Try the ${bad} marketplace.` } }
+      expect(findProblems(help), `nextStepHelp ${bad}`).not.toEqual([])
+      const inv = (demo.itInventory ?? []).map((x, i) => (i === 0 ? { ...x, whatItCovers: `Runs on ${bad}.` } : x))
+      expect(findProblems({ ...demo, itInventory: inv }), `itInventory ${bad}`).not.toEqual([])
+    }
+    expect(findProblems({ ...demo, copy: { ...demo.copy, nsPanelTitle: "" } })).not.toEqual([])
+  })
+
+  it("the demo's Buy help names no marketplace and no contract vehicle", () => {
+    const buy = demo.nextStepHelp?.buy ?? ""
+    expect(buy).toMatch(/contract vehicle you already have/)
+    expect(buy).toMatch(/acquisition office/)
+    expect(buy).not.toMatch(/Tradewinds|marketplace|Commercial Solutions Opening/i)
+  })
+
+  it("the demo's inventory: owned by the six components, generic, no real name or AI maker", () => {
+    const units = demo.unit.options.filter((o) => o.value !== "other").map((o) => o.value)
+    const inv = demo.itInventory ?? []
+    expect(new Set(inv.map((i) => i.id)).size).toBe(inv.length)
+    expect(inv.length).toBeGreaterThanOrEqual(8)
+    for (const i of inv) expect(units, `${i.id} owner`).toContain(i.office)
+    for (const u of units) expect(inv.some((i) => i.office === u), `no item owned by ${u}`).toBe(true)
+    for (const i of inv) {
+      for (const text of [i.name, i.whatItCovers, i.detail, ...i.matchWords]) {
+        const bad = [...problems(text), ...SEED_EXTRA_BANNED.filter((b) => b.re.test(text)).map((b) => b.name)]
+        expect(bad, `${i.id}: ${text}`).toEqual([])
+      }
+    }
   })
 
   it("reads the bureau names from doc.ts", () => {
@@ -599,7 +649,7 @@ describe("demo site words (U2-2)", () => {
   it("fails on an empty word while its switch is on, and not while it is off", () => {
     expect(findProblems({ ...demo, copy: { ...demo.copy, heroCta: "" } })).not.toEqual([])
     expect(findProblems({ ...demo, copy: { ...demo.copy, sampleDataTag: "" } })).not.toEqual([])
-    expect(findProblems({ ...demo, copy: { ...demo.copy, nsPanelTitle: "" } })).toEqual([])
+    expect(findProblems({ ...demo, copy: { ...demo.copy, reportTitle: "" } })).toEqual([])
   })
 
   it("allows an email at a reserved domain and fails one at a real domain", () => {
@@ -749,6 +799,7 @@ describe("demo site words (U2-2)", () => {
     expect(own.profileContext).toBe("from each component profile")
     expect(own.profileSample).toMatch(/sample/i)
     expect(own.alreadyHaveSample).toMatch(/sample/i)
+    for (const k of SWITCHED_ON_KEYS.investmentBoard) expect(own[k]?.trim(), k).toBeTruthy()
   })
 
   // ES2's own words, profiles and tools list did not change. A hash of each, taken before U3-3.
