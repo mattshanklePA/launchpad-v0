@@ -65,8 +65,8 @@ const DEFAULT_ACCENT: AccentClasses = {
   text: "text-uspto-blue-primary",
   border: "border-l-uspto-blue-primary",
 }
-function getAccentClasses(tenant: TenantConfig): AccentClasses {
-  return tenant.id === "doc" ? KEYSTONE_ACCENT : DEFAULT_ACCENT
+export function getAccentClasses(tenant: TenantConfig): AccentClasses {
+  return tenant.id === "doc" || tenant.id === "demo" ? KEYSTONE_ACCENT : DEFAULT_ACCENT
 }
 
 function ObjectiveList({ items, accent }: { items: { title: string; description: string }[]; accent: AccentClasses }) {

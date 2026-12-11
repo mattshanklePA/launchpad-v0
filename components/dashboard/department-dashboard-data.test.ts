@@ -341,11 +341,13 @@ describe("buildKpiCards", () => {
     uspto: ["pipeline", "readiness", "high-impact", "omb-reportable"],
     dow: ["pipeline", "readiness", "high-impact", "omb-reportable"],
     doc: ["pipeline", "readiness", "high-impact", "omb-reportable", "signoff", "duplicates", "rmf"],
+    // demo is a copy of Commerce's structure, so it renders Commerce's strip.
+    demo: ["pipeline", "readiness", "high-impact", "omb-reportable", "signoff", "duplicates", "rmf"],
   }
 
   it("leaves every tenant without dashboardKpiCardIds rendering its pre-ES2-15 strip", () => {
     const unset = ALL_TENANTS.filter((t) => !t.dashboardKpiCardIds)
-    expect(unset.map((t) => t.id).sort()).toEqual(["doc", "dow", "uspto"])
+    expect(unset.map((t) => t.id).sort()).toEqual(["demo", "doc", "dow", "uspto"])
     for (const tenant of unset) {
       // The same three arguments both dashboard call sites pass.
       const cards = buildKpiCards(baseMetrics(), tenantHasBureauTier(tenant), !!tenant.features.rmf, tenant)

@@ -93,8 +93,8 @@ describe("no rendered surface names a model vendor, lab, or model family (#223)"
     }
   })
 
-  it("covers all four tenants — not just es2", () => {
-    expect(ALL_TENANTS.map((t) => t.id).sort()).toEqual(["doc", "dow", "es2", "uspto"])
+  it("covers all five tenants — not just es2", () => {
+    expect(ALL_TENANTS.map((t) => t.id).sort()).toEqual(["demo", "doc", "dow", "es2", "uspto"])
   })
 
   // The DoW-naming-test technique: walk every string value in the tenant

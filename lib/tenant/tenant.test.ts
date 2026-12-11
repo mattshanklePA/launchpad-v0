@@ -318,8 +318,15 @@ describe("getTenant", () => {
     expect(getTenant().id).toBe("uspto")
   })
 
-  it("registers exactly the four tenants", () => {
-    expect(ALL_TENANTS.map((t) => t.id).sort()).toEqual(["doc", "dow", "es2", "uspto"])
+  it("resolves NEXT_PUBLIC_TENANT=demo to the demo config, without moving the default", () => {
+    process.env.NEXT_PUBLIC_TENANT = "demo"
+    expect(getTenant().id).toBe("demo")
+    delete process.env.NEXT_PUBLIC_TENANT
+    expect(getTenant().id).toBe("uspto")
+  })
+
+  it("registers exactly the five tenants", () => {
+    expect(ALL_TENANTS.map((t) => t.id).sort()).toEqual(["demo", "doc", "dow", "es2", "uspto"])
   })
 })
 
