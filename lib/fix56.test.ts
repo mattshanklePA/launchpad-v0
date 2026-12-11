@@ -47,7 +47,7 @@ describe("FIX-56: the Risk review fact follows the four answers", () => {
 
   it("no reviewer answer: still Risk not assessed yet", () => {
     const f = reviewFact(sent({}, ANSWERS))
-    expect(f?.value).toBe("RMF unassessed")
+    expect(f?.value).toBe(RMF_OVERALL_LABELS.unknown)
   })
 
   it("an overridden answer keeps the reviewer's pick", () => {
@@ -58,7 +58,7 @@ describe("FIX-56: the Risk review fact follows the four answers", () => {
 
   it("one risk question unanswered: unchanged", () => {
     const f = reviewFact(sent({}, { ...ANSWERS, aiModelSourcing: "" }, "confirmed"))
-    expect(f?.value).toBe("RMF unassessed")
+    expect(f?.value).toBe(RMF_OVERALL_LABELS.unknown)
   })
 
   it("a higher level shows with its tone", () => {
