@@ -1,5 +1,5 @@
 // FIX-10 item 1: the setting is read from each site's real setup file.
-// Off for USPTO, Commerce (doc) and DoW; on for ES2. The default (no argument)
+// Off for USPTO, Commerce (doc), DoW and the demo site; on for ES2. The default (no argument)
 // is the active site, chosen here through NEXT_PUBLIC_TENANT.
 
 import { describe, it, expect, afterEach } from "vitest"
@@ -25,7 +25,7 @@ afterEach(() => {
 })
 
 describe("FIX-10: reuseCheck on each site's own setting", () => {
-  for (const site of ["uspto", "doc", "dow"]) {
+  for (const site of ["uspto", "doc", "dow", "demo"]) {
     it(`${site}: off, so the answer is dropped and no other idea's title is stored`, () => {
       process.env.NEXT_PUBLIC_TENANT = site
       const r = save()
