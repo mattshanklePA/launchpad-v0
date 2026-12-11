@@ -10,8 +10,10 @@ these numbers to know the site is clean:
 | Overlap groups | 3 |
 | Ideas marked high impact | 6 |
 | Ideas already decided (approved or rejected) | 17 |
+| Cleared ideas with a next step, an owner and a date | 8 |
+| Cleared ideas still waiting for a next step | 3 |
 
-If all five match, the site is ready.
+If all seven match, the site is ready.
 
 ## If it does not match
 

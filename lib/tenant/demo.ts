@@ -181,7 +181,7 @@ A serious AI idea names the priority and the Agency mission it advances, states 
 
   // U3-3: sample tools already in use, for "Do we already have this?". Generic words,
   // sample data only: no real product, vendor, system or AI maker. Read only where
-  // `features.alreadyHave` is on. No `itInventory` here; that list is for the investment board (U3-5).
+  // `features.alreadyHave` is on. The board's own list is `itInventory`, below (U3-5).
   toolsInUse: [
     { id: "tool-invoice-coder", name: "Invoice line coding helper", office: "ocfo", since: "2026-02",
       whatItDoes: "Suggests an accounting code for each invoice line from how similar lines were coded before.",
@@ -213,6 +213,60 @@ A serious AI idea names the priority and the Agency mission it advances, states 
     { id: "tool-grant-intake", name: "Grant application intake portal", office: "mission", since: "2025-11",
       whatItDoes: "Takes grant applications online and lists the ones with missing pages.",
       matchWords: ["grant", "application", "applications", "missing", "eligibility"] },
+  ],
+
+  // U3-5: SAMPLE DATA. What the agency already runs that a cleared idea could build on, each
+  // owned by one of the six components. Generic words only: no real product, vendor or
+  // system, and no AI maker or model. Read only where `features.investmentBoard` is on.
+  itInventory: [
+    { id: "inv-drafting-assistant", kind: "license", name: "Document drafting assistant", office: "hc",
+      whatItCovers: "Helps staff draft, rewrite and check the tone of documents, memos and routine letters.",
+      detail: "100 seats free through Sep 2027",
+      matchWords: ["draft", "drafting", "memo", "letter", "document", "summary", "summaries", "rewrite", "posting", "clarity"] },
+    { id: "inv-search-summarize", kind: "license", name: "Search and summarize assistant", office: "ocio",
+      whatItCovers: "Searches shared files and policies and writes a short summary with links to the source.",
+      detail: "150 seats free through Mar 2028",
+      matchWords: ["search", "summarize", "summary", "policy", "files", "notes", "inventory", "code", "scan"] },
+    { id: "inv-workflow-platform", kind: "license", name: "Low-code workflow platform", office: "ocio",
+      whatItCovers: "Builds forms, approvals and simple routing without writing code.",
+      detail: "50 builder seats free through Dec 2027",
+      matchWords: ["workflow", "form", "approval", "routing", "checklist", "reminders", "intake", "onboarding"] },
+    { id: "inv-dashboard-tool", kind: "license", name: "Data dashboard tool", office: "ocfo",
+      whatItCovers: "Turns tables of records into charts and lists that update on their own.",
+      detail: "70 viewer seats free through Jun 2027",
+      matchWords: ["dashboard", "report", "chart", "spending", "variance", "trend", "trends", "monthly", "reasons"] },
+    { id: "inv-chat-assistant", kind: "ai_service", name: "Enterprise chat assistant, approved for sensitive data", office: "ocio",
+      whatItCovers: "A chat assistant staff may use with sensitive internal information.",
+      detail: "Approved agency-wide; no extra cost per office",
+      matchWords: ["chat", "assistant", "question", "answer", "draft", "explain", "explanation", "notes", "alerts"] },
+    { id: "inv-document-reader", kind: "ai_service", name: "Document reading service", office: "mission",
+      whatItCovers: "Reads long files and returns a short summary and a list of open items.",
+      detail: "Approved for internal use; connects to shared drives",
+      matchWords: ["summarize", "summary", "letters", "applications", "attachments", "missing", "items", "grant", "documents"] },
+    { id: "inv-software-vehicle", kind: "contract", name: "Existing software purchase vehicle", office: "acq",
+      whatItCovers: "Can buy ready-made commercial software and subscriptions in weeks, not months.",
+      detail: "Open to all components; software and subscriptions up to the vehicle ceiling",
+      matchWords: ["license", "licenses", "seat", "seats", "software", "subscription", "renewal", "commercial"] },
+    { id: "inv-services-task-order", kind: "contract", name: "Existing IT services task order", office: "acq",
+      whatItCovers: "Can add data cleanup, migration and integration work to a contractor already on the task order.",
+      detail: "Room to add work through Sep 2027",
+      matchWords: ["data", "cleanup", "migration", "merge", "records", "duplicate", "consolidation", "conversion", "inventory"] },
+    { id: "inv-ocio-automation-team", kind: "team", name: "Workflow automation team", office: "ocio",
+      whatItCovers: "Builds workflow automation and data pipelines for other components.",
+      detail: "Workflow and data skills; 2 developers free from January",
+      matchWords: ["workflow", "automation", "automate", "completeness", "routing", "form", "pipeline", "data", "grouping", "alerts"] },
+    { id: "inv-ocfo-analytics-team", kind: "team", name: "Finance analytics team", office: "ocfo",
+      whatItCovers: "Builds reports, forecasts and dashboards from finance data.",
+      detail: "Reporting and forecasting skills; waiting list of about 6 weeks",
+      matchWords: ["analytics", "forecast", "report", "dashboard", "variance", "invoice", "coding", "trend", "statistics"] },
+    { id: "inv-cx-form-builder", kind: "tool", name: "Shared online form builder", office: "cx",
+      whatItCovers: "Collects answers from the public in a form and sends them to a shared list.",
+      detail: "Open to every component; no extra seats needed",
+      matchWords: ["form", "collect", "survey", "intake", "request", "feedback", "calls", "reasons", "pictures"] },
+    { id: "inv-mission-grant-index", kind: "tool", name: "Shared file search index", office: "mission",
+      whatItCovers: "Lets staff search across approved shared drives from one box.",
+      detail: "Covers all components; new drives added on request",
+      matchWords: ["search", "find", "locate", "files", "drive", "index", "lookup", "market", "research", "clause", "clauses"] },
   ],
 
   // U3-3: sample profiles for "Could they share one solution?". Generic words, sample
@@ -488,6 +542,8 @@ A serious AI idea names the priority and the Agency mission it advances, states 
     alreadyHaveChoseDifferent: "Mine is different",
     alreadyHaveChoseNotSure: "Not sure, let the reviewer decide",
     alreadyHaveNotChecked: "No similar work was flagged at intake",
+    // U3-5: the investment board (features.investmentBoard). The board's other words are the shared ones, which are generic. Same key ES2 sets, generic words.
+    plumbInsideGates: "Every idea has a next step or is waiting for one.",
   },
 
   // U2.3: glossary entries in generic words. The high-impact entry is a rule line and keeps the shared wording.
@@ -509,6 +565,12 @@ A serious AI idea names the priority and the Agency mission it advances, states 
     },
   },
 
+  // U3-5: one-line help per next-step track, in generic words. No marketplace and no contract vehicle is named.
+  nextStepHelp: {
+    buy: "Common paths for software: a contract vehicle you already have, or a new purchase through your acquisition office.",
+    build_in_house: "Commercial first: if a product could meet this need, attach the market research summary.",
+  },
+
   theme: { primary: "#2A333C", primaryForeground: "#ffffff" },
   // U2.3: the new look is on. The Commerce-only switches and the ES2-only extras stay off; an unset switch is off.
   features: {
@@ -522,7 +584,7 @@ A serious AI idea names the priority and the Agency mission it advances, states 
     readyCheck: true,
     sentPage: true,
     reviewerDecides: true,
-    investmentBoard: false,
+    investmentBoard: true,
     alreadyHave: true,
     formFirst: false,
     portfolioReport: false,

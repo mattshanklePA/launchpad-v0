@@ -19,6 +19,7 @@
 import type { FormData } from "@/lib/steps"
 import { initialFormData } from "@/lib/steps"
 import { type Submission } from "@/lib/submissions"
+import { applyNextStepChange, type NextStep, type NextStepChange, type Person as NextStepPerson, type TrackId } from "@/lib/nextSteps"
 import { demo } from "@/lib/tenant/demo"
 import { tenantCopy } from "@/lib/tenant/copy"
 
@@ -554,4 +555,77 @@ const IDEAS: Idea[] = [
   },
 ]
 
-export const demoSeedSubmissions: Submission[] = IDEAS.map(build)
+// U3-5 (#497): sample next steps for the investment board. Built the way the ES2
+// set builds them: each idea's moves are replayed through applyNextStepChange
+// (lib/nextSteps.ts), the same rules the server route uses, so a seeded record is
+// one the route would accept. Every date is worked out from "now". Avery Lang (the
+// admin) chooses each next step; owners are the demo site's own users at
+// agency.example, and nobody owns an idea they sent. Eleven ideas are cleared:
+// eight have a next step, an owner and a date; three still wait for one, so the
+// "still waiting" state shows. Those three are left out of the plan on purpose.
+const AVERY: NextStepPerson = { name: P.avery.name, email: P.avery.email }
+const OWNER = {
+  alan: { name: P.alan.name, email: P.alan.email },
+  jordan: { name: P.jordan.name, email: P.jordan.email },
+} satisfies Record<string, NextStepPerson>
+
+type SeedMove =
+  | { daysAgo: number; track: TrackId; owner: NextStepPerson; reason: string; milestone: { text: string; dueInDays: number } }
+  | { daysAgo: number; note: string; stepsDone?: string[]; blockedReason?: string }
+
+const NEXT_STEP_PLAN: Record<string, SeedMove[]> = {
+  "demo-ocfo-invoice-coding": [
+    { daysAgo: 18, track: "use_what_we_have", owner: OWNER.alan, reason: "An approved assistant already covers most of this.", milestone: { text: "Seats set up for the finance office", dueInDays: 10 } },
+    { daysAgo: 4, note: "Tool confirmed to fit.", stepsDone: ["fits"] },
+  ],
+  "demo-hc-job-posting-clarity": [
+    { daysAgo: 16, track: "market_research", owner: OWNER.jordan, reason: "Check what the market offers first.", milestone: { text: "Market research summary written", dueInDays: 14 } },
+    { daysAgo: 3, note: "Need written in plain words.", stepsDone: ["need"] },
+  ],
+  "demo-acq-market-research-scan": [
+    { daysAgo: 20, track: "build_in_house", owner: OWNER.jordan, reason: "Our own team can build this.", milestone: { text: "First version to the sourcing office", dueInDays: -5 } },
+    { daysAgo: 9, note: "Team named and funding confirmed.", stepsDone: ["team"] },
+  ],
+  "demo-ocio-legacy-code-inventory": [
+    { daysAgo: 19, track: "pilot", owner: OWNER.jordan, reason: "A small pilot on one system is the safest start.", milestone: { text: "Pilot group finishes the first month", dueInDays: 21 } },
+    { daysAgo: 2, note: "Measures set. Waiting on repository access.", stepsDone: ["measures"], blockedReason: "Waiting on access to the code repositories." },
+  ],
+  "demo-ocio-alert-grouping": [
+    { daysAgo: 17, track: "buy", owner: OWNER.jordan, reason: "A ready-made product fits the need.", milestone: { text: "Purchase package to the acquisition office", dueInDays: 30 } },
+    { daysAgo: 5, note: "Buying path picked.", stepsDone: ["path"] },
+  ],
+  "demo-cx-call-reason-trends": [
+    { daysAgo: 24, track: "fielded", owner: OWNER.alan, reason: "The pilot measures were met.", milestone: { text: "First quarterly report sent", dueInDays: 45 } },
+    { daysAgo: 6, note: "Authorized, listed in the inventory, first report sent.", stepsDone: ["authorized", "inventory", "measures_reported"] },
+  ],
+  "demo-mission-letter-summaries": [
+    { daysAgo: 15, track: "pilot", owner: OWNER.alan, reason: "Start with one program office.", milestone: { text: "Pilot office starts using it", dueInDays: 12 } },
+    { daysAgo: 4, note: "Measures set.", stepsDone: ["measures"] },
+  ],
+  "demo-mission-grant-application-checks": [
+    { daysAgo: 14, track: "vendor_demos", owner: OWNER.alan, reason: "Two products could fit; see them side by side.", milestone: { text: "Demos scored on the same questions", dueInDays: 9 } },
+  ],
+}
+
+function withNextStep(s: Submission): Submission {
+  const moves = NEXT_STEP_PLAN[s.id]
+  if (!moves) return s
+  const at = (days: number) => daysAgo(days)
+  const dueOn = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)
+  let cur: NextStep | null = null
+  const apply = (change: NextStepChange, actor: NextStepPerson, days: number) => {
+    const r = applyNextStepChange(cur, change, actor, at(days))
+    if (!r.ok) throw new Error(`Seed next step for ${s.id}: ${r.error}`)
+    cur = r.nextStep
+  }
+  for (const m of moves) {
+    if ("track" in m) {
+      apply({ type: "set_track", track: m.track, owner: m.owner, reason: m.reason, milestone: { text: m.milestone.text, due: dueOn(m.milestone.dueInDays) } }, AVERY, m.daysAgo)
+    } else {
+      apply({ type: "update", note: m.note, ...(m.stepsDone ? { stepsDone: m.stepsDone } : {}), ...(m.blockedReason ? { blocked: { reason: m.blockedReason } } : {}) }, cur!.owner ?? AVERY, m.daysAgo)
+    }
+  }
+  return { ...s, formData: { ...s.formData, nextStep: cur } as unknown as FormData }
+}
+
+export const demoSeedSubmissions: Submission[] = IDEAS.map(build).map(withNextStep)
