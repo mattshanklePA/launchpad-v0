@@ -44,7 +44,7 @@ import * as report from "@/app/api/report/route"
 import * as sessionRoute from "@/app/api/session/route"
 
 type Who = "none" | "tampered" | "expired" | "submitter" | "reviewer" | "admin"
-type Handler = (req: Request, ctx: { params: { id: string } }) => Promise<Response>
+type Handler = (req: Request, ctx: { params: Promise<{ id: string }> }) => Promise<Response>
 
 const base = { userId: "u1", email: "u@x.gov", name: "U", jobRole: "", businessUnit: "patents", office: "" }
 
@@ -137,7 +137,7 @@ describe("every API route enforces the session guard", () => {
   }
 
   it.each(cases)("%s as %s", async (_label, handler, method, who, expected) => {
-    const res = await handler(request(method, who), { params: { id: "user-x" } })
+    const res = await handler(request(method, who), { params: Promise.resolve({ id: "user-x" }) })
     if (expected === "pass") {
       expect([401, 403]).not.toContain(res.status)
     } else {

@@ -17,7 +17,7 @@ import { getSupabaseAdmin } from "@/lib/supabaseClient"
 import { getTenant } from "@/lib/tenant"
 
 export async function writePortfolioNote(office?: string): Promise<PortfolioNoteResult> {
-  const session = requireActionSession({ role: REVIEWER_UP })
+  const session = await requireActionSession({ role: REVIEWER_UP })
   const tenant = getTenant()
   if (!tenant.features.portfolioReport) return { status: "unavailable" }
   try {
