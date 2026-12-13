@@ -97,4 +97,22 @@ describe("db/migrations/demo/0001_demo_users_seed.sql", () => {
     expect(role("jordan.pierce@agency.example")).toBe("reviewer")
     expect(role("avery.lang@agency.example")).toBe("admin")
   })
+
+  it("shares no name or email name-part with the ES2 users script, except the four story people", () => {
+    const es2 = fs.readFileSync(path.join(process.cwd(), "db/migrations/es2/0001_es2_users_seed.sql"), "utf8")
+    const story = new Set(["Dana Whitfield", "Alan Brooks", "Jordan Pierce", "Avery Lang"])
+    const rows = (text: string) =>
+      [...text.matchAll(/select '[^']+', '([a-z.]+)@[^']+', '([^']+)'/g)].map((m) => ({ part: m[1], name: m[2] }))
+    const demoRows = rows(sql)
+    const es2Rows = rows(es2)
+    expect(demoRows).toHaveLength(13)
+    expect(es2Rows.length).toBeGreaterThan(0)
+    const es2Names = new Set(es2Rows.map((r) => r.name))
+    const es2Parts = new Set(es2Rows.map((r) => r.part))
+    for (const r of demoRows) {
+      if (story.has(r.name)) continue
+      expect(es2Names.has(r.name), `${r.name} is also in the ES2 script`).toBe(false)
+      expect(es2Parts.has(r.part), `${r.part} is also in the ES2 script`).toBe(false)
+    }
+  })
 })
