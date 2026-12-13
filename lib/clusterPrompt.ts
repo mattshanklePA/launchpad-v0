@@ -1,6 +1,7 @@
 // The text the overlap-group advice reads about one idea. Pure (no I/O) so it
 // can be tested on the built input; app/cluster-actions.ts is "use server".
 
+import { tenantCopy } from "@/lib/tenant/copy"
 import type { Submission } from "@/lib/submissions"
 import { businessUnitLabel } from "@/lib/reviewWorkflow"
 import { impactedUsersLabel } from "@/lib/impactedUsersLabel"
@@ -14,7 +15,7 @@ export function clusterMemberSummary(s: Submission, idx: number): string {
   const d = s.formData
   return `
 === USE CASE ${idx + 1}: ${d.useCaseTitle || "Untitled"} (id: ${s.id}) ===
-Program office: ${fmt(d.submitterOffice ? businessUnitLabel(d.submitterOffice) : undefined)}
+${tenantCopy().overlapOfficeLabel}: ${fmt(d.submitterOffice ? businessUnitLabel(d.submitterOffice) : undefined)}
 Problem: ${fmt(d.problemDefinition || d.coreProblem)}
 Solution: ${fmt(d.solutionSummary || d.proposedSolution)}
 Target audience: ${fmt(d.targetAudience)}
