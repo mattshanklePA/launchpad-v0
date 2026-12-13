@@ -9,7 +9,8 @@ import type { TenantConfig } from "@/lib/tenant"
 import { tenantCopy } from "@/lib/tenant/copy"
 import type { TenantCopy } from "@/lib/tenant/types"
 import type { Submission } from "@/lib/submissions"
-import { withConfirmedRiskOverall } from "@/lib/riskQuestions"
+import type { FormData } from "@/lib/steps"
+import { confirmedRiskOverall, rmfProfileFromRiskAnswers, withConfirmedRiskOverall } from "@/lib/riskQuestions"
 import type { RiskLevel } from "@/lib/riskProfile"
 
 type Tone = KeyFact["tone"]
@@ -19,10 +20,12 @@ const RISK_TONE: Record<RiskLevel, Tone> = { high: "alert", medium: "attention",
  * ES2's "Risk review" line. Once a reviewer has saved an answer: their reason (first line), else the standard
  * line for that answer. Until then: the profile's own line.
  */
-function savedAnswerLine(rmf: ResolvedRmfProfile, copy: TenantCopy): string {
+function savedAnswerLine(rmf: ResolvedRmfProfile, copy: TenantCopy, fd: Partial<FormData>): string {
   if (!rmf.review) return rmf.profile.rationale
   const reason = (rmf.review.notes ?? "").trim().split(/\r?\n/)[0].trim()
   if (reason) return reason
+  // FIX-57: when the level comes from the four answers, the line is that rule's own sentence.
+  if (confirmedRiskOverall(rmf, fd)) return rmfProfileFromRiskAnswers(rmf.profile, fd).rationale
   const o = rmf.effectiveOverall
   return o === "on_track" ? copy.rmfOnTrackRationale : o === "attention" ? copy.rmfPartialRationale : o === "at_risk" ? copy.rmfAtRiskRationale : rmf.profile.rationale
 }
@@ -60,7 +63,7 @@ export function buildRiskFacts(
       tone: RISK_TONE[risk.level],
     },
     // FIX-56: a confirmed answer with all four risk questions answered shows the level those answers give.
-    ...(rmf ? [rmfFact(copy.recordFactRiskReview, withConfirmedRiskOverall(rmf, sub.formData), savedAnswerLine(rmf, copy))] : []),
+    ...(rmf ? [rmfFact(copy.recordFactRiskReview, withConfirmedRiskOverall(rmf, sub.formData), savedAnswerLine(rmf, copy, sub.formData))] : []),
   ]
 }
 
