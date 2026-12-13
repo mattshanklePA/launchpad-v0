@@ -421,6 +421,7 @@ export type TenantCopy = {
   stepOf: string
   decisionReadLabel: string
   decisionReadLabelNoDate: string
+  decisionAgreementLead: string
   decisionMessages: string
   decisionMessagesOne: string
   stepRecordSaysLabel: string

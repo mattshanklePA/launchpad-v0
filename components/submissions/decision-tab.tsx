@@ -29,11 +29,11 @@ const DISPOSITION_GERUND: Record<Assist["suggestedDisposition"], string> = {
 }
 
 /** "Plumb recommended {x}; the reviewer's decision agrees." / "...; the reviewer decided otherwise." — null while there's no assist read to compare against. Deterministic: driven only by whether `suggestedDisposition` matches the recorded `decision`. */
-export function plumbAgreementSentence(assist: Assist | null, decision: "approved" | "rejected"): string | null {
+export function plumbAgreementSentence(assist: Assist | null, decision: "approved" | "rejected", lead?: string): string | null {
   if (!assist) return null
   const agrees = (decision === "approved" && assist.suggestedDisposition === "approve")
     || (decision === "rejected" && assist.suggestedDisposition === "reject")
-  return `Plumb recommended ${DISPOSITION_GERUND[assist.suggestedDisposition]}; ${agrees ? "the reviewer's decision agrees" : "the reviewer decided otherwise"}.`
+  return `${lead ?? "Plumb recommended"} ${DISPOSITION_GERUND[assist.suggestedDisposition]}; ${agrees ? "the reviewer's decision agrees" : "the reviewer decided otherwise"}.`
 }
 
 export function DecisionTab({
@@ -87,6 +87,7 @@ export function DecisionTab({
     const copy = tenantCopy(getTenant())
     const word = copy.decisionRejectedWord.toLowerCase()
     const said = (t: string) => t.replace("{assistant}", assistantName)
+    const cockpitAgreement = plumbAgreementSentence(assist, decision, said(copy.decisionAgreementLead))
     const readLabel = assistSavedAt ? said(copy.decisionReadLabel).replace("{date}", formatKeystoneDate(assistSavedAt)) : said(copy.decisionReadLabelNoDate)
     const count = comments.length === 1 ? copy.decisionMessagesOne : copy.decisionMessages.replace("{n}", String(comments.length))
     const BOX = "border border-[var(--ks-limestone-dark)] bg-white p-5"
@@ -111,7 +112,7 @@ export function DecisionTab({
             {assisting ? (
               <p className="m-0 text-[15px] text-[var(--ks-ink-700)]">{assistantName} is reading this submission…</p>
             ) : assist ? (
-              <p className="m-0 max-w-[880px] text-[15px] leading-[1.6] text-[var(--ks-ink-900)]">{assist.verdict} {agreement}</p>
+              <p className="m-0 max-w-[880px] text-[15px] leading-[1.6] text-[var(--ks-ink-900)]">{assist.verdict} {cockpitAgreement}</p>
             ) : onProduceRead ? (
               <p className="m-0 flex flex-wrap items-center gap-3 text-[15px] text-[var(--ks-ink-700)]">
                 No saved read
