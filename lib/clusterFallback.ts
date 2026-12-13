@@ -3,6 +3,8 @@
 // "use server" and outside the vitest include globs — same precedent as
 // lib/readinessFallback.ts.
 
+import { tenantCopy } from "@/lib/tenant/copy"
+
 export type ClusterAssessment = {
   recommendation: "keep_separate" | "consolidate"
   headline: string
@@ -19,6 +21,6 @@ export function clusterFallback(): ClusterAssessment {
       "A shared match score does not by itself confirm the same users, workflow, or approval chain.",
       "Linking the submissions keeps the overlap visible to reviewers without merging their governance records.",
     ],
-    tradeoff: "Consolidating would lose each program office's own approval record, which is hard to restore later.",
+    tradeoff: `Consolidating would lose each ${tenantCopy().overlapOfficeNoun}'s own approval record, which is hard to restore later.`,
   }
 }

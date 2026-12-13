@@ -66,6 +66,7 @@ function MemberCard({
   onSelectLead: (id: string) => void
 }) {
   const submitterName = String(member.formData.submitterName || "").trim() || "Unknown submitter"
+  const copy = tenantCopy()
 
   return (
     <div className="flex flex-col rounded-md border border-border-subtle bg-card shadow-sm">
@@ -89,7 +90,7 @@ function MemberCard({
 
         <div className="flex flex-col gap-2.5 text-[13px]">
           <div>
-            <p className="ks-microlabel mb-0.5">Program office</p>
+            <p className="ks-microlabel mb-0.5">{copy.overlapOfficeLabel}</p>
             <p className="text-foreground">{businessUnitLabel(getBusinessUnit(member))}</p>
           </div>
           <div>
@@ -197,7 +198,7 @@ function MembersTable({
     <RankedTable
       groups={[{ id: "members", rows: members }]}
       columns={[
-        { key: "office", header: "Program office", render: (m: Submission) => businessUnitLabel(getBusinessUnit(m)) },
+        { key: "office", header: copy.overlapOfficeLabel, render: (m: Submission) => businessUnitLabel(getBusinessUnit(m)) },
         {
           key: "status",
           header: copy.listColStatus,
