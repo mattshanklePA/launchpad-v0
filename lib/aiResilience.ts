@@ -43,7 +43,7 @@ export function unwrapWrappedObjectText(text: string): string | null {
 
 type ResilientArgs<T> = {
   model: LanguageModel
-  schema: z.ZodType<T, z.ZodTypeDef, unknown>
+  schema: z.ZodType<T>
   /** Submission this call is about, when there is one; stored on the usage row only. */
   submissionId?: string | null
 } & Prompt
