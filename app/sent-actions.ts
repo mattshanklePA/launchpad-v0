@@ -18,7 +18,7 @@ export type SentDecisionTime = OfficeDecisionTime | { status: "refused" } | { st
 const REFUSED: SentDecisionTime = { status: "refused" }
 
 export async function getOfficeDecisionTime(submissionId: string): Promise<SentDecisionTime> {
-  const session = requireActionSession()
+  const session = await requireActionSession()
   if (typeof submissionId !== "string" || !submissionId) return REFUSED
 
   try {
