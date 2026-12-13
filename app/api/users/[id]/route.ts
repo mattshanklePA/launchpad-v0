@@ -33,7 +33,8 @@ function fromRow(row: DbUserRow): ApiUser {
   }
 }
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const params = await ctx.params
   const guard = requireSession(req, { role: "admin" })
   if (!guard.ok) return guard.response
   try {
@@ -87,7 +88,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   }
 }
 
-export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const params = await ctx.params
   const guard = requireSession(req, { role: "admin" })
   if (!guard.ok) return guard.response
   try {

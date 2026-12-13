@@ -3,8 +3,9 @@ import { uspto } from "./uspto"
 import { dow } from "./dow"
 import { doc } from "./doc"
 import { es2 } from "./es2"
+import { demo } from "./demo"
 
-const TENANTS: Record<string, TenantConfig> = { uspto, dow, doc, es2 }
+const TENANTS: Record<string, TenantConfig> = { uspto, dow, doc, es2, demo }
 
 // Every registered tenant, for checks that must hold across all of them (e.g.
 // the tier-label convention pinned in tenant.test.ts). Derived from TENANTS so

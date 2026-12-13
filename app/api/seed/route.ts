@@ -4,7 +4,8 @@
 //   GET  → peek at seed status without mutating.
 //
 // Seed data is per-tenant: USPTO uses lib/seedSubmissions.ts, DoC uses
-// lib/seedSubmissionsDoc.ts, ES2 uses lib/seedSubmissionsEs2.ts. Other tenants
+// lib/seedSubmissionsDoc.ts, ES2 uses lib/seedSubmissionsEs2.ts, the demo site uses
+// lib/seedSubmissionsDemo.ts. Other tenants
 // (DoW, ...) are seeded explicitly via SQL, so the route no-ops for them to
 // avoid cross-tenant pollution. ES2's *users* are still SQL
 // (db/migrations/es2/0001_es2_users_seed.sql); only its submissions come from
@@ -30,6 +31,8 @@ async function seedForActiveTenant(): Promise<Submission[] | null> {
       return (await import("@/lib/seedSubmissionsDoc")).docSeedSubmissions
     case "es2":
       return (await import("@/lib/seedSubmissionsEs2")).es2SeedSubmissions
+    case "demo":
+      return (await import("@/lib/seedSubmissionsDemo")).demoSeedSubmissions
     default:
       return null
   }

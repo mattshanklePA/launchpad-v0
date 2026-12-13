@@ -41,7 +41,7 @@ import {
 } from "@/lib/reviewStepScreen"
 import { RMF_OVERALL_LABELS, type RmfRiskLevel } from "@/lib/nistRmf"
 import { computeRiskProfile } from "@/lib/riskProfile"
-import { buildRiskAnswersPatch, prefillRiskAnswers, rmfProfileFromRiskAnswers, riskQuestionList, type RiskAnswers, type RiskQuestionKey } from "@/lib/riskQuestions"
+import { buildRiskAnswersPatch, confirmedRiskOverall, prefillRiskAnswers, rmfProfileFromRiskAnswers, riskQuestionList, type RiskAnswers, type RiskQuestionKey } from "@/lib/riskQuestions"
 import { missingBeforeApproval, nextReviewStep, previousReviewStep, type ReviewStepKey } from "@/lib/reviewSteps"
 import { statusLabel } from "@/lib/reviewWorkflow"
 import { spellCount } from "@/components/dashboard/command-center-data"
@@ -414,7 +414,7 @@ export function ReviewStepScreen(props: ReviewStepScreenProps) {
       ? `On record: ${answerWord(hiRead.answer, HIGH_IMPACT_LABELS)}.`
       : "No high impact answer is on record yet.",
     rmf: resolvedRmf
-      ? `The risk framework reads: ${RMF_OVERALL_LABELS[resolvedRmf.effectiveOverall]}.${rmfRead && rmfRead.answer !== NONE_YET ? " A reviewer has answered." : " No reviewer has answered yet."}`
+      ? `The risk framework reads: ${RMF_OVERALL_LABELS[(tenant.features.cockpitLook ? confirmedRiskOverall(resolvedRmf, props.fd) : null) ?? resolvedRmf.effectiveOverall]}.${rmfRead && rmfRead.answer !== NONE_YET ? " A reviewer has answered." : " No reviewer has answered yet."}`
       : "",
     governance: `${confirmedByReviewer} of ${governanceApplicableCount} inventory fields have an answer a reviewer chose.`,
     disposition: `Status: ${statusLabel(status, tenant)}.`,

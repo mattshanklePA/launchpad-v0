@@ -18,7 +18,7 @@ import { MAX_DRAFT_TEXT, toAlreadyHaveView, type AlreadyHaveView } from "@/lib/r
 import { getTenant } from "@/lib/tenant"
 
 export async function checkAlreadyHave(draftText: string): Promise<AlreadyHaveView[]> {
-  const session = requireActionSession()
+  const session = await requireActionSession()
   if (typeof draftText !== "string") throw new Error("Refused: the draft text must be text")
   if (draftText.length > MAX_DRAFT_TEXT) throw new Error(`Refused: the draft is over ${MAX_DRAFT_TEXT} characters`)
 

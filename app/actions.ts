@@ -255,7 +255,7 @@ export async function assessReadiness(
   // does not score their absence as a gap. Optional for backward compatibility.
   enabledFields?: Record<string, boolean>,
 ): Promise<{ readinessScore: "ready" | "needs_work" | "early_stage"; readinessSummary: string; executiveSummary: string; findings: ReadinessFinding[] }> {
-  requireActionSession()
+  await requireActionSession()
   const on = (k: string) => !enabledFields || enabledFields[k] !== false
 
   const targetUser =formData.targetUserSummary || formData.targetUserContext || "[Not provided]"
@@ -399,7 +399,7 @@ The readinessSummary should be 2-3 sentences naming specific gaps rather than sm
 export async function suggestStrategicAlignment(
   formData: FormData,
 ): Promise<AlignmentSuggestion> {
-  requireActionSession()
+  await requireActionSession()
   // Build context from the prior steps. We only call the AI when the idea
   // has enough body to alignment-match against — title alone isn't enough.
   const haveBody = Boolean(
@@ -522,7 +522,7 @@ export async function validateAndRefineInput(
   conversationHistory: Message[],
   enabledFields?: Record<string, boolean>,
 ): Promise<ScoutResponse> {
-  requireActionSession()
+  await requireActionSession()
   const currentStepInfo = getFormSteps(formData.submitterOffice).find((s) => s.step === step)
   if (!currentStepInfo) throw new Error("Invalid step number")
 
@@ -699,7 +699,7 @@ Remember: Your job is to make the submitter THINK HARDER, not to give them less 
 export async function suggestIdeaOverview(
   formData: FormData,
 ): Promise<{ title: string; description: string; error?: string }> {
-  requireActionSession()
+  await requireActionSession()
   const problem = (formData.problemDefinition || formData.coreProblem || "").trim()
   const solution = (formData.solutionSummary || formData.proposedSolution || "").trim()
   const userValue = (formData.userValueSummary || formData.userValue || "").trim()
@@ -769,7 +769,7 @@ export async function assistReviewer(
   formData: FormData,
 ): Promise<PlumbRead> {
   // Reviewer or admin only (FIX-2, #338): a submitter must not spend AI calls here.
-  requireActionSession({ role: REVIEWER_UP })
+  await requireActionSession({ role: REVIEWER_UP })
   return (await produceAssistRead(formData)).read
 }
 
@@ -787,7 +787,7 @@ export async function getPlumbRead(
   submissionId: string,
   force = false,
 ): Promise<PlumbReadResult> {
-  const session = requireActionSession({ role: REVIEWER_UP })
+  const session = await requireActionSession({ role: REVIEWER_UP })
   if (typeof submissionId !== "string" || !submissionId) return PLUMB_READ_REFUSED
 
   let stored: ReturnType<typeof submissionFromRow> | null = null
@@ -911,7 +911,7 @@ function minPracticeNotStarted(practice: string): { value: "in_progress"; ration
 
 export async function draftGovernanceFields(formData: FormData): Promise<GovernanceFieldDraft> {
   // Reviewer or admin only (FIX-2, #338): its only callers are on the review record.
-  requireActionSession({ role: REVIEWER_UP })
+  await requireActionSession({ role: REVIEWER_UP })
   const draft: GovernanceFieldDraft = {}
 
   // Tier 1 — reuse the existing deterministic determinations.
