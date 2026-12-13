@@ -30,6 +30,7 @@ function mockSeedFiles() {
   vi.doMock("@/lib/seedSubmissions", () => (loaded.push("uspto"), { seedSubmissions: row("u1") }))
   vi.doMock("@/lib/seedSubmissionsDoc", () => (loaded.push("doc"), { docSeedSubmissions: row("d1") }))
   vi.doMock("@/lib/seedSubmissionsEs2", () => (loaded.push("es2"), { es2SeedSubmissions: row("e1") }))
+  vi.doMock("@/lib/seedSubmissionsDemo", () => (loaded.push("demo"), { demoSeedSubmissions: row("m1") }))
 }
 beforeEach(mockSeedFiles)
 afterEach(() => {
@@ -49,6 +50,7 @@ describe("POST /api/seed loads only the active site's demo data", () => {
     ["uspto", ["uspto"]],
     ["doc", ["doc"]],
     ["es2", ["es2"]],
+    ["demo", ["demo"]],
     ["dow", []],
   ])("%s", async (tenant, expected) => {
     const { res } = await reset(tenant)

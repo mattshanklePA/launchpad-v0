@@ -19,6 +19,15 @@ const claims = {
   office: "oce",
 }
 
+// Change the signature so it always decodes to different bytes. The FIRST
+// signature character carries a full 6 bits; the last one carries only 4, so
+// editing it can leave the decoded signature (and the token) unchanged.
+function tamperSignature(token: string): string {
+  const [payload, sig] = token.split(".")
+  const first = sig[0] === "A" ? "B" : "A"
+  return `${payload}.${first}${sig.slice(1)}`
+}
+
 const ENV_KEYS = ["KEYSTONE_SESSION_SECRET", "SUPABASE_SERVICE_ROLE_KEY"] as const
 let saved: Record<string, string | undefined>
 
@@ -56,7 +65,19 @@ describe("session token sign/verify", () => {
 
   it("rejects a tampered signature", () => {
     const token = signSession(claims)
-    expect(verifySession(token.slice(0, -2) + "xx")).toBeNull()
+    const tampered = tamperSignature(token)
+    expect(tampered).not.toBe(token)
+    expect(verifySession(tampered)).toBeNull()
+  })
+
+  it("refuses a tampered signature for 200 tokens with different claims", () => {
+    for (let i = 0; i < 200; i++) {
+      const token = signSession({ ...claims, userId: `user-${i}`, email: `u${i}@b.gov` })
+      expect(verifySession(token)).not.toBeNull()
+      const tampered = tamperSignature(token)
+      expect(tampered).not.toBe(token)
+      expect(verifySession(tampered)).toBeNull()
+    }
   })
 
   it("rejects a token signed with a different secret", () => {

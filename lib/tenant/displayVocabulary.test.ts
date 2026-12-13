@@ -456,7 +456,7 @@ describe("no Rally surface renders on a tenant without the integration (ES2-13)"
 
   it("shows no Rally string on either surface, for every tenant with the flag off", () => {
     const off = ALL_TENANTS.filter((t) => !t.features.rallyExport)
-    expect(off.map((t) => t.id).sort()).toEqual(["doc", "dow", "es2"])
+    expect(off.map((t) => t.id).sort()).toEqual(["demo", "doc", "dow", "es2"])
     for (const tenant of off) {
       expect(rallyText(step11, false), `${tenant.id}: step 11`).toEqual([])
       expect(rallyText(platformCard, false), `${tenant.id}: Platform Configuration`).toEqual([])

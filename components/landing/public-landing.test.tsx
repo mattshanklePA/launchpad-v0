@@ -12,6 +12,7 @@ import {
   proofSignals,
   featureItems,
   howItWorksSteps,
+  getAccentClasses,
 } from "./public-landing"
 import { ALL_TENANTS } from "@/lib/tenant"
 import { doc } from "@/lib/tenant/doc"
@@ -176,5 +177,22 @@ describe("landing copy still respects the tier-vocabulary sweep", () => {
     expect(featureItems(doc, true)[2].title).toBe("Cross-bureau duplicate detection")
     // Tenants without the tier get the neutral wording, unchanged.
     expect(featureItems(uspto, tenantHasBureauTier(uspto))[2].title).toBe("Duplicate detection")
+  })
+})
+
+describe("landing accent by site", () => {
+  const KEYSTONE = "text-keystone-activeBlue"
+  const DEFAULT = "text-uspto-blue-primary"
+
+  it("pins the accent of the four existing sites", () => {
+    expect(getAccentClasses(doc).text).toBe(KEYSTONE)
+    expect(getAccentClasses(es2).text).toBe(DEFAULT)
+    expect(getAccentClasses(uspto).text).toBe(DEFAULT)
+    expect(getAccentClasses(dow).text).toBe(DEFAULT)
+  })
+
+  it("gives demo the same accent as Commerce", () => {
+    const demo = ALL_TENANTS.find((t) => t.id === "demo")!
+    expect(getAccentClasses(demo)).toEqual(getAccentClasses(doc))
   })
 })
