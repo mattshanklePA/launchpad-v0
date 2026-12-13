@@ -62,7 +62,7 @@ describe("db/migrations/demo/0001_demo_users_seed.sql", () => {
   it("says in its header that a person runs it and that it removes nobody", () => {
     const header = sql.split("\n").slice(0, 35).join("\n")
     expect(header).toMatch(/^-- run by a person/im)
-    expect(header).toMatch(/^-- run it after the base tables exist/im)
+    expect(header).toMatch(/^-- run it after 0000_demo_database_setup\.sql/im)
     expect(header).toMatch(/does not remove users/i)
   })
 
