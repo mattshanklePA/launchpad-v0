@@ -6,7 +6,7 @@ select set_config('demo.seed_password', 'CHANGE-ME-BEFORE-RUNNING', false);
 -- Keystone: universal demo site user seed (U3-2, issue 494).
 --
 -- Run by a person, on the demo site's own database.
--- Run it after the base tables exist. Nobody runs it for you: no deploy, test
+-- Run it after 0000_demo_database_setup.sql. Nobody runs it for you: no deploy, test
 -- or build touches it.
 --
 -- It does not remove users already in that database. It only adds the ones
