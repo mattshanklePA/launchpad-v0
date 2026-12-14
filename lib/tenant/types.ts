@@ -333,6 +333,8 @@ export type TenantCopy = {
   submitStepLabels: string              // the six step names on the one step line, "|" between them
   submitSentEyebrow: string             // band eyebrow on the page shown after sending
   clusterAdviceLabel: string            // overlap group card: heading over Plumb's advice
+  overlapOfficeLabel: string            // overlap group screens: the office word, capitalised ("Program office"; demo: "Component")
+  overlapOfficeNoun: string             // the same word inside a sentence
   overlapColLead: string                // overlap group table: heading over the lead / "Make lead" cell
   // F8-2 (#354): "Could they share one solution?" on the overlap group. Read only where `features.programProfiles` is on (ES2); empty elsewhere.
   profileTitle: string
@@ -419,6 +421,7 @@ export type TenantCopy = {
   stepOf: string
   decisionReadLabel: string
   decisionReadLabelNoDate: string
+  decisionAgreementLead: string
   decisionMessages: string
   decisionMessagesOne: string
   stepRecordSaysLabel: string

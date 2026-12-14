@@ -6,7 +6,7 @@ select set_config('demo.seed_password', 'CHANGE-ME-BEFORE-RUNNING', false);
 -- Keystone: universal demo site user seed (U3-2, issue 494).
 --
 -- Run by a person, on the demo site's own database.
--- Run it after the base tables exist. Nobody runs it for you: no deploy, test
+-- Run it after 0000_demo_database_setup.sql. Nobody runs it for you: no deploy, test
 -- or build touches it.
 --
 -- It does not remove users already in that database. It only adds the ones
@@ -55,20 +55,20 @@ select 'user-demo-jordan-pierce', 'jordan.pierce@agency.example', 'Jordan Pierce
 where not exists (select 1 from users where email = 'jordan.pierce@agency.example')
   and current_setting('demo.seed_password') <> 'CHANGE-ME-BEFORE-RUNNING';
 insert into users (id, email, name, role, password, job_role, business_unit, office, created_at)
-select 'user-demo-karen-udall', 'karen.udall@agency.example', 'Karen Udall', 'reviewer', current_setting('demo.seed_password'), 'manager', 'hc', null, now()
-where not exists (select 1 from users where email = 'karen.udall@agency.example')
+select 'user-demo-irene-marsh', 'irene.marsh@agency.example', 'Irene Marsh', 'reviewer', current_setting('demo.seed_password'), 'manager', 'hc', null, now()
+where not exists (select 1 from users where email = 'irene.marsh@agency.example')
   and current_setting('demo.seed_password') <> 'CHANGE-ME-BEFORE-RUNNING';
 insert into users (id, email, name, role, password, job_role, business_unit, office, created_at)
-select 'user-demo-derek-hsu', 'derek.hsu@agency.example', 'Derek Hsu', 'reviewer', current_setting('demo.seed_password'), 'manager', 'ocio', null, now()
-where not exists (select 1 from users where email = 'derek.hsu@agency.example')
+select 'user-demo-oscar-tirrell', 'oscar.tirrell@agency.example', 'Oscar Tirrell', 'reviewer', current_setting('demo.seed_password'), 'manager', 'ocio', null, now()
+where not exists (select 1 from users where email = 'oscar.tirrell@agency.example')
   and current_setting('demo.seed_password') <> 'CHANGE-ME-BEFORE-RUNNING';
 insert into users (id, email, name, role, password, job_role, business_unit, office, created_at)
-select 'user-demo-maria-santos', 'maria.santos@agency.example', 'Maria Santos', 'reviewer', current_setting('demo.seed_password'), 'manager', 'cx', null, now()
-where not exists (select 1 from users where email = 'maria.santos@agency.example')
+select 'user-demo-grace-lindqvist', 'grace.lindqvist@agency.example', 'Grace Lindqvist', 'reviewer', current_setting('demo.seed_password'), 'manager', 'cx', null, now()
+where not exists (select 1 from users where email = 'grace.lindqvist@agency.example')
   and current_setting('demo.seed_password') <> 'CHANGE-ME-BEFORE-RUNNING';
 insert into users (id, email, name, role, password, job_role, business_unit, office, created_at)
-select 'user-demo-nora-quist', 'nora.quist@agency.example', 'Nora Quist', 'reviewer', current_setting('demo.seed_password'), 'manager', 'mission', null, now()
-where not exists (select 1 from users where email = 'nora.quist@agency.example')
+select 'user-demo-peter-vance', 'peter.vance@agency.example', 'Peter Vance', 'reviewer', current_setting('demo.seed_password'), 'manager', 'mission', null, now()
+where not exists (select 1 from users where email = 'peter.vance@agency.example')
   and current_setting('demo.seed_password') <> 'CHANGE-ME-BEFORE-RUNNING';
 
 -- Submitters (one per component)
@@ -77,24 +77,24 @@ select 'user-demo-dana-whitfield', 'dana.whitfield@agency.example', 'Dana Whitfi
 where not exists (select 1 from users where email = 'dana.whitfield@agency.example')
   and current_setting('demo.seed_password') <> 'CHANGE-ME-BEFORE-RUNNING';
 insert into users (id, email, name, role, password, job_role, business_unit, office, created_at)
-select 'user-demo-priya-nair', 'priya.nair@agency.example', 'Priya Nair', 'submitter', current_setting('demo.seed_password'), 'analyst', 'hc', 'talent_acquisition', now()
-where not exists (select 1 from users where email = 'priya.nair@agency.example')
+select 'user-demo-tessa-bloom', 'tessa.bloom@agency.example', 'Tessa Bloom', 'submitter', current_setting('demo.seed_password'), 'analyst', 'hc', 'talent_acquisition', now()
+where not exists (select 1 from users where email = 'tessa.bloom@agency.example')
   and current_setting('demo.seed_password') <> 'CHANGE-ME-BEFORE-RUNNING';
 insert into users (id, email, name, role, password, job_role, business_unit, office, created_at)
-select 'user-demo-sofia-marquez', 'sofia.marquez@agency.example', 'Sofia Marquez', 'submitter', current_setting('demo.seed_password'), 'analyst', 'acq', 'contracting_operations', now()
-where not exists (select 1 from users where email = 'sofia.marquez@agency.example')
+select 'user-demo-colin-ashby', 'colin.ashby@agency.example', 'Colin Ashby', 'submitter', current_setting('demo.seed_password'), 'analyst', 'acq', 'contracting_operations', now()
+where not exists (select 1 from users where email = 'colin.ashby@agency.example')
   and current_setting('demo.seed_password') <> 'CHANGE-ME-BEFORE-RUNNING';
 insert into users (id, email, name, role, password, job_role, business_unit, office, created_at)
-select 'user-demo-andre-duval', 'andre.duval@agency.example', 'Andre Duval', 'submitter', current_setting('demo.seed_password'), 'analyst', 'ocio', 'enterprise_architecture', now()
-where not exists (select 1 from users where email = 'andre.duval@agency.example')
+select 'user-demo-ruth-keller', 'ruth.keller@agency.example', 'Ruth Keller', 'submitter', current_setting('demo.seed_password'), 'analyst', 'ocio', 'enterprise_architecture', now()
+where not exists (select 1 from users where email = 'ruth.keller@agency.example')
   and current_setting('demo.seed_password') <> 'CHANGE-ME-BEFORE-RUNNING';
 insert into users (id, email, name, role, password, job_role, business_unit, office, created_at)
-select 'user-demo-lena-okafor', 'lena.okafor@agency.example', 'Lena Okafor', 'submitter', current_setting('demo.seed_password'), 'analyst', 'cx', 'contact_center_operations', now()
-where not exists (select 1 from users where email = 'lena.okafor@agency.example')
+select 'user-demo-sam-ortega', 'sam.ortega@agency.example', 'Sam Ortega', 'submitter', current_setting('demo.seed_password'), 'analyst', 'cx', 'contact_center_operations', now()
+where not exists (select 1 from users where email = 'sam.ortega@agency.example')
   and current_setting('demo.seed_password') <> 'CHANGE-ME-BEFORE-RUNNING';
 insert into users (id, email, name, role, password, job_role, business_unit, office, created_at)
-select 'user-demo-victor-hale', 'victor.hale@agency.example', 'Victor Hale', 'submitter', current_setting('demo.seed_password'), 'analyst', 'mission', 'program_delivery', now()
-where not exists (select 1 from users where email = 'victor.hale@agency.example')
+select 'user-demo-maya-fenn', 'maya.fenn@agency.example', 'Maya Fenn', 'submitter', current_setting('demo.seed_password'), 'analyst', 'mission', 'program_delivery', now()
+where not exists (select 1 from users where email = 'maya.fenn@agency.example')
   and current_setting('demo.seed_password') <> 'CHANGE-ME-BEFORE-RUNNING';
 
 -- Check: expect at least 13 rows here (1 admin, 6 reviewers, 6 submitters).

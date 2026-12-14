@@ -66,6 +66,8 @@ export const DEFAULT_COPY: TenantCopy = {
   recordColWho: "Who",
   recordColWhen: "When",
   overlapColLead: "Lead",
+  overlapOfficeLabel: "Program office", // U4-1 (#523): demo.ts says "Component"
+  overlapOfficeNoun: "program office",
   clusterAdviceLabel: "Plumb recommends", // WORD-2: overlap group card heading; ES2 overrides
   // F8-2 (#354): read only by the ES2 (programProfiles) overlap screen.
   profileTitle: "",
@@ -358,6 +360,8 @@ export const DEFAULT_COPY: TenantCopy = {
   stepOf: "",
   decisionReadLabel: "",
   decisionReadLabelNoDate: "",
+  // FIX-58: the lead of the decided record's agreement line, read only in the cockpit branch (ES2 and the demo site). Shared default; no site overrides it.
+  decisionAgreementLead: "{assistant}'s earlier read suggested",
   decisionMessages: "",
   decisionMessagesOne: "",
   stepRecordSaysLabel: "",

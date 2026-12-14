@@ -33,7 +33,7 @@ The Agency governs AI across its components under the federal AI framework. Ever
     // U2.3: CEO wording pass (M-25-22)
     `- OMB Memorandum M-25-22 ("Driving Efficient Acquisition of AI in Government") and Executive Order 14179 ("Removing Barriers to American Leadership in AI"): prefer American-built / U.S.-hosted models and document sourcing.`,
     // U2.3: CEO wording pass (the inventory)
-    `- The annual OMB AI use case inventory (companion guidance to M-25-21): every bureau reports its AI use cases in the prescribed fields and formats; high-impact use cases carry additional risk-management reporting.`,
+    `- The annual OMB AI use case inventory (companion guidance to M-25-21): every component reports its AI use cases in the prescribed fields and formats; high-impact use cases carry additional risk-management reporting.`,
     `
 **Agency priorities:**
 - A consistent, accountable AI governance posture across all components ("one Agency").
@@ -374,6 +374,8 @@ A serious AI idea names the priority and the Agency mission it advances, states 
     recordColWho: "Who",
     recordColWhen: "When",
     overlapColLead: "Lead",
+    overlapOfficeLabel: "Component", // U4-1 (#523)
+    overlapOfficeNoun: "component",
     submitEyebrow: "Submit an idea · Step {step} of {count}",
     submitSentEyebrow: "Submit an idea · Sent",
     clusterColIdea: "Idea",

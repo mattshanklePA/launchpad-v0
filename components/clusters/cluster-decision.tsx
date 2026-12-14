@@ -102,7 +102,7 @@ export function ClusterDecision({
       <div className="min-w-0 flex-1">
         <p className="text-[14.5px] font-bold text-foreground">Your call. Either choice clears the block on all {spellCount(count).toLowerCase()}.</p>
         <p className="mt-0.5 text-[13px] text-muted-foreground">
-          Keeping them separate records the overlap and leaves each program office its own approval. Consolidating makes{" "}
+          Keeping them separate records the overlap and leaves each {tenantCopy(getTenant()).overlapOfficeNoun} its own approval. Consolidating makes{" "}
           {leadTitle} the lead and links the other{otherCount === 1 ? "" : "s"} beneath it.
         </p>
       </div>
