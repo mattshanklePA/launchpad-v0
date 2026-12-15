@@ -30,7 +30,7 @@ vi.mock("@/lib/supabaseClient", () => ({
 import { getOfficeDecisionTime } from "@/app/sent-actions"
 
 const DAY = 86_400_000
-const base = { userId: "u1", email: "me@x.gov", name: "Me", jobRole: "", businessUnit: "", office: "" }
+const base = { userId: "u1", email: "me@x-gov.test", name: "Me", jobRole: "", businessUnit: "", office: "" }
 const as = (role: "submitter" | "reviewer" | "admin", extra: Partial<typeof base> = {}) => signSession({ ...base, ...extra, role })
 
 /** A decided idea in `unit`, signed off `ageDays` ago, taking `took` days. */
@@ -40,20 +40,20 @@ function decidedRow(id: string, unit: string, ageDays: number, took: number, tit
     id,
     submitted_at: new Date(at - took * DAY).toISOString(),
     status: "approved",
-    owner_email: "other@x.gov",
+    owner_email: "other@x-gov.test",
     business_unit: unit,
     office: null,
-    form_data: { useCaseTitle: title, reviewStatus: "approved", bureauSignoff: { bureau: unit, decision: "approved", signedOffByName: "A", signedOffByEmail: "a@x.gov", signedOffAt: new Date(at).toISOString() } },
+    form_data: { useCaseTitle: title, reviewStatus: "approved", bureauSignoff: { bureau: unit, decision: "approved", signedOffByName: "A", signedOffByEmail: "a@x-gov.test", signedOffAt: new Date(at).toISOString() } },
   }
 }
 const mine = (id = "mine", unit = "patents"): Row => ({
-  id, submitted_at: new Date().toISOString(), status: null, owner_email: "me@x.gov", business_unit: unit, office: null,
+  id, submitted_at: new Date().toISOString(), status: null, owner_email: "me@x-gov.test", business_unit: unit, office: null,
   form_data: { useCaseTitle: "My idea", reviewStatus: "submitted" },
 })
 
 beforeEach(() => {
   process.env.KEYSTONE_SESSION_SECRET = "actions-secret-actions-secret"
-  jar = as("submitter", { email: "me@x.gov", businessUnit: "patents" })
+  jar = as("submitter", { email: "me@x-gov.test", businessUnit: "patents" })
   rows = [mine()]
   failList = false
 })
@@ -84,11 +84,11 @@ describe("getOfficeDecisionTime", () => {
     const r = await getOfficeDecisionTime("mine")
     expect(Object.keys(r).sort()).toEqual(["days", "status"])
     const text = JSON.stringify(r)
-    for (const needle of ["SECRET", "d1", "d2", "d3", "other@x.gov", "count"]) expect(text).not.toContain(needle)
+    for (const needle of ["SECRET", "d1", "d2", "d3", "other@x-gov.test", "count"]) expect(text).not.toContain(needle)
   })
 
   it("refuses an idea that is not the submitter's, with nothing about it", async () => {
-    rows.push({ ...mine("theirs"), owner_email: "someone@x.gov" })
+    rows.push({ ...mine("theirs"), owner_email: "someone@x-gov.test" })
     expect(await getOfficeDecisionTime("theirs")).toEqual({ status: "refused" })
   })
 

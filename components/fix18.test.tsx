@@ -15,8 +15,8 @@ vi.mock("@/app/admin/compare-actions", () => ({ compareSubmissions: vi.fn() }))
 vi.mock("@/app/next-step-actions", () => ({ getNextStepAdvice: vi.fn(async () => ({ advice: null, source: "none" })) }))
 
 const NOW = "2026-12-02T15:00:00.000Z"
-const ME = { name: "Exec", email: "exec@x.gov" }
-const OWN = { name: "J. Rivera", email: "own@x.gov" }
+const ME = { name: "Exec", email: "exec@x-gov.test" }
+const OWN = { name: "J. Rivera", email: "own@x-gov.test" }
 const prev = process.env.NEXT_PUBLIC_TENANT
 afterEach(() => {
   if (prev === undefined) delete process.env.NEXT_PUBLIC_TENANT
@@ -37,7 +37,7 @@ function idea(ns: Partial<NextStep> | null = {}, id = "i1"): Submission {
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve() })
 const none = async () => ({ advice: null, source: "none" as const })
 const mount = (sub: Submission, extra: Record<string, unknown> = {}) =>
-  render(<NextStepSection submission={sub} viewer={{ role: "admin", email: "a@x.gov" }} tenant={es2} people={[OWN, ME]} now={NOW} fetchAdvice={none} {...extra} />)
+  render(<NextStepSection submission={sub} viewer={{ role: "admin", email: "a@x-gov.test" }} tenant={es2} people={[OWN, ME]} now={NOW} fetchAdvice={none} {...extra} />)
 const click = (text: string) => { const b = Array.from(document.body.querySelectorAll("button")).find((x) => x.textContent?.trim() === text)!; act(() => b.click()) }
 const tile = (label: string) => Array.from(document.body.querySelectorAll("button[aria-pressed]")).find((x) => x.textContent?.startsWith(label)) as HTMLElement
 

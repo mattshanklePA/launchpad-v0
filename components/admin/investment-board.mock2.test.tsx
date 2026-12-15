@@ -23,7 +23,7 @@ function idea(id: string, title: string, office: string, signedOffAt: string): S
     id, submittedAt: "2026-11-01T00:00:00.000Z", status: "approved", statusChangedAt: signedOffAt,
     formData: {
       ...initialFormData, useCaseTitle: title, submitterOffice: office, readinessScore: "ready", reviewStatus: "approved",
-      bureauSignoff: { bureau: office, decision: "approved", signedOffByName: "M. Ortiz", signedOffByEmail: "m@x.gov", signedOffAt },
+      bureauSignoff: { bureau: office, decision: "approved", signedOffByName: "M. Ortiz", signedOffByEmail: "m@x-gov.test", signedOffAt },
       impactedUsersCount: "500+", estimatedCost: "Under $50K", userTimeSavings: "1-5-hours-week", costSavings: "250k-1m", relevantOkrs: "Audit readiness",
     } as unknown as FormData,
   } as Submission

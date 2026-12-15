@@ -17,7 +17,7 @@ function idea(over: { metrics?: string; reason?: string; history?: NextStep["his
   } as unknown as NextStep
   return { id: "i1", submittedAt: "2026-10-01T15:00:00.000Z", formData: { reviewStatus: "approved", successMetrics: over.metrics ?? "", bureauSignoff: { signedOffAt: "2026-11-01T15:00:00.000Z" }, nextStep: ns } as never }
 }
-const mount = (s: Submission, tenant = es2) => render(<NextStepSection submission={s} viewer={{ role: "admin", email: "a@x.gov" }} tenant={tenant} now={NOW} />)
+const mount = (s: Submission, tenant = es2) => render(<NextStepSection submission={s} viewer={{ role: "admin", email: "a@x-gov.test" }} tenant={tenant} now={NOW} />)
 const boxes = (el: HTMLElement) => Array.from(el.querySelectorAll('[data-ns="box"]')).map((b) => b.textContent)
 
 describe("FIX-31 three boxes", () => {

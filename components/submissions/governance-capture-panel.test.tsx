@@ -61,7 +61,7 @@ const panel = (s: Submission, initialDraft?: unknown) => (
     submission={s}
     assistantName="Plumb"
     byName="Dana"
-    byEmail="d@x.gov"
+    byEmail="d@x-gov.test"
     busy={false}
     setBusy={() => {}}
     onSaved={async () => {}}

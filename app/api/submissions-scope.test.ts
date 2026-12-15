@@ -50,12 +50,12 @@ import * as exportApproval from "@/app/api/export/approval/route"
 
 type Who = "alice" | "noaaNws" | "noaa" | "census" | "deptAdmin" | "osAdmin"
 const SESSIONS: Record<Who, any> = {
-  alice: { role: "submitter", email: "alice@x.gov", businessUnit: "noaa", office: "nws" },
-  noaaNws: { role: "reviewer", email: "r1@x.gov", businessUnit: "noaa", office: "nws" },
-  noaa: { role: "reviewer", email: "r2@x.gov", businessUnit: "noaa" },
-  census: { role: "reviewer", email: "r3@x.gov", businessUnit: "census" },
-  deptAdmin: { role: "admin", email: "a1@x.gov" },
-  osAdmin: { role: "admin", email: "a2@x.gov", businessUnit: "os" },
+  alice: { role: "submitter", email: "alice@x-gov.test", businessUnit: "noaa", office: "nws" },
+  noaaNws: { role: "reviewer", email: "r1@x-gov.test", businessUnit: "noaa", office: "nws" },
+  noaa: { role: "reviewer", email: "r2@x-gov.test", businessUnit: "noaa" },
+  census: { role: "reviewer", email: "r3@x-gov.test", businessUnit: "census" },
+  deptAdmin: { role: "admin", email: "a1@x-gov.test" },
+  osAdmin: { role: "admin", email: "a2@x-gov.test", businessUnit: "os" },
 }
 
 function req(who: Who, method = "GET", body?: unknown): Request {
@@ -85,9 +85,9 @@ beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {})
   lastUpsert = null
   rows = [
-    row("a", "alice@x.gov", "noaa", "nws"),
-    row("b", "bob@x.gov", "noaa", "nos"),
-    row("c", "cat@x.gov", "census", null),
+    row("a", "alice@x-gov.test", "noaa", "nws"),
+    row("b", "bob@x-gov.test", "noaa", "nos"),
+    row("c", "cat@x-gov.test", "census", null),
   ]
 })
 
@@ -106,14 +106,14 @@ describe("GET /api/submissions body per role", () => {
     expect(await listIds("osAdmin")).toEqual(["a", "b", "c"])
   })
   it("scopes before capping: a submitter's record is found behind 60 newer others", async () => {
-    rows = [...Array.from({ length: 60 }, (_, i) => row(`o${i}`, "bob@x.gov", "noaa", "nos")), row("mine", "alice@x.gov", "noaa", "nws")]
+    rows = [...Array.from({ length: 60 }, (_, i) => row(`o${i}`, "bob@x-gov.test", "noaa", "nos")), row("mine", "alice@x-gov.test", "noaa", "nws")]
     expect(await listIds("alice")).toEqual(["mine"])
   })
 })
 
 describe("SEC-4: no silent cap on the list", () => {
   const many = (n: number) =>
-    Array.from({ length: n }, (_, i) => row(`m${String(i).padStart(4, "0")}`, "bob@x.gov", "noaa", "nos"))
+    Array.from({ length: n }, (_, i) => row(`m${String(i).padStart(4, "0")}`, "bob@x-gov.test", "noaa", "nos"))
 
   it("returns all 120 records to an admin (not 50)", async () => {
     rows = many(120)
@@ -174,9 +174,9 @@ describe("POST /api/submissions write authorization per role", () => {
     expect(lastUpsert).toBeNull()
   })
   it("submitter can create their own new submission", async () => {
-    const res = await submissions.POST(req("alice", "POST", { id: "new1", formData: { useCaseTitle: "N", submitterEmail: "someone-else@x.gov" } }))
+    const res = await submissions.POST(req("alice", "POST", { id: "new1", formData: { useCaseTitle: "N", submitterEmail: "someone-else@x-gov.test" } }))
     expect(res.status).toBe(200)
-    expect(lastUpsert!.form_data.submitterEmail).toBe("alice@x.gov")
+    expect(lastUpsert!.form_data.submitterEmail).toBe("alice@x-gov.test")
   })
   it("out-of-scope reviewer is refused", async () => {
     expect((await submissions.POST(req("census", "POST", edit("a", { reviewStatus: "approved" })))).status).toBe(403)
@@ -189,7 +189,7 @@ describe("POST /api/submissions write authorization per role", () => {
     expect(res.status).toBe(200)
     const at = new Date(lastUpsert!.form_data.bureauSignoff.signedOffAt).getTime()
     expect(at).toBeGreaterThanOrEqual(before)
-    expect(lastUpsert!.form_data.bureauSignoff.signedOffByEmail).toBe("r1@x.gov")
+    expect(lastUpsert!.form_data.bureauSignoff.signedOffByEmail).toBe("r1@x-gov.test")
     expect(lastUpsert!.submitted_at).toBe("2026-01-01T00:00:00.000Z")
   })
   it("department admin and os admin may write to any bureau", async () => {

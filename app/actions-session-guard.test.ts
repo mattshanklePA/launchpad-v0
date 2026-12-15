@@ -20,7 +20,7 @@ import { sendDashboardActionNotification } from "@/app/dashboard-actions"
 import { getOfficeDecisionTime } from "@/app/sent-actions"
 import { pushApprovedSubmission } from "@/app/systemConnector-actions"
 
-const base = { userId: "u1", email: "u@x.gov", name: "U", jobRole: "", businessUnit: "patents", office: "" }
+const base = { userId: "u1", email: "u@x-gov.test", name: "U", jobRole: "", businessUnit: "patents", office: "" }
 const as = (role: "submitter" | "reviewer" | "admin") => signSession({ ...base, role })
 
 const fd: any = {}

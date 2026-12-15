@@ -4,7 +4,7 @@ import { clearedLine, dayInStep, timelineOf, canChoose, canUpdate, canSuggest } 
 import type { NextStep } from "@/lib/nextSteps"
 import type { Submission } from "@/lib/submissions"
 
-const ME = { name: "Exec", email: "exec@x.gov" }
+const ME = { name: "Exec", email: "exec@x-gov.test" }
 function idea(nextStep?: Partial<NextStep>): Submission {
   return {
     id: "i1",
@@ -49,17 +49,17 @@ describe("timelineOf", () => {
 })
 
 describe("who sees which button", () => {
-  const owner = "own@x.gov"
+  const owner = "own@x-gov.test"
   const withOwner = idea({ owner: { name: "Own", email: owner } })
   it("only an admin can choose", () => {
     expect(canChoose("admin")).toBe(true)
     for (const r of ["reviewer", "submitter"]) expect(canChoose(r)).toBe(false)
   })
   it("the owner and admins can update, once a step is chosen", () => {
-    expect(canUpdate(withOwner, { role: "submitter", email: "OWN@x.gov" })).toBe(true)
-    expect(canUpdate(withOwner, { role: "admin", email: "a@x.gov" })).toBe(true)
-    expect(canUpdate(withOwner, { role: "reviewer", email: "r@x.gov" })).toBe(false)
-    expect(canUpdate(idea(), { role: "admin", email: "a@x.gov" })).toBe(false)
+    expect(canUpdate(withOwner, { role: "submitter", email: "OWN@x-gov.test" })).toBe(true)
+    expect(canUpdate(withOwner, { role: "admin", email: "a@x-gov.test" })).toBe(true)
+    expect(canUpdate(withOwner, { role: "reviewer", email: "r@x-gov.test" })).toBe(false)
+    expect(canUpdate(idea(), { role: "admin", email: "a@x-gov.test" })).toBe(false)
   })
   it("reviewers suggest only on a to decide idea", () => {
     expect(canSuggest(idea(), "reviewer")).toBe(true)

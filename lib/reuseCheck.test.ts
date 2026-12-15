@@ -12,10 +12,10 @@ const tools: ToolInUse[] = [{ id: "t1", name: "Real Tool Name", office: "atr", s
 const approved: Submission = { id: "i1", submittedAt: "2026-01-01T00:00:00Z", status: "approved", formData: { useCaseTitle: "Real Idea Title", reviewStatus: "approved" } as any }
 const pending: Submission = { id: "i2", submittedAt: "2026-01-01T00:00:00Z", status: "submitted", formData: { useCaseTitle: "Nope", reviewStatus: "submitted" } as any }
 
-const sess = (role: SessionClaims["role"], email = "me@x.gov"): SessionClaims =>
+const sess = (role: SessionClaims["role"], email = "me@x-gov.test"): SessionClaims =>
   ({ userId: "u", email, name: "Me", iat: 0, exp: 9e9, role }) as SessionClaims
 const idea = (reviewStatus: string, extra: Record<string, unknown> = {}): Submission => ({
-  id: "mine", submittedAt: "2026-01-01T00:00:00Z", ownerEmail: "me@x.gov", businessUnit: "atr",
+  id: "mine", submittedAt: "2026-01-01T00:00:00Z", ownerEmail: "me@x-gov.test", businessUnit: "atr",
   formData: { reviewStatus, useCaseTitle: "Mine", ...extra } as any,
 })
 const write = (existing: Submission | null, reuseCheck: unknown, role: SessionClaims["role"] = "submitter", extra: Record<string, unknown> = {}) =>
@@ -82,7 +82,7 @@ describe("saving reuseCheck", () => {
 })
 
 // FIX-10 item 2: the owner may answer on their own idea, whatever their role.
-const theirs = (reviewStatus: string): Submission => ({ ...idea(reviewStatus), ownerEmail: "other@x.gov" })
+const theirs = (reviewStatus: string): Submission => ({ ...idea(reviewStatus), ownerEmail: "other@x-gov.test" })
 describe("FIX-10: a reviewer or admin who owns the idea", () => {
   const rebuilt = {
     choice: "use_that",
@@ -140,7 +140,7 @@ describe("FIX-10: the same answer sent again is not a change", () => {
     expect(write(e, { ...sent, differenceText: "something else entirely here" })).toMatchObject({ ok: false, status: 403 })
   })
   it("a retried send of the same idea with the same answer is ok", () => {
-    const e = idea("submitted", { reuseCheck: stored, assignedReviewerName: "Rita", assignedReviewerEmail: "r@x.gov" })
+    const e = idea("submitted", { reuseCheck: stored, assignedReviewerName: "Rita", assignedReviewerEmail: "r@x-gov.test" })
     const r = authorizeWrite({
       session: sess("submitter"), existing: e, now: NOW, toolsInUse: tools, approvedIdeas: [approved],
       bureauTier: false, reviewerDecides: false, alreadyHave: true,

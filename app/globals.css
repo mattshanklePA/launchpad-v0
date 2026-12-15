@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* Keystone design system — base app theme (issue #156). Source of truth is
-   .claude/skills/ (entry point styles.css, tokens in tokens/*.css); these
+   the Keystone design system tokens; these
    are app-local copies kept in sync by hand — see app/styles/keystone/*.css
    for provenance notes on each file. */
 @import "./styles/keystone/colors.css";
@@ -102,8 +102,8 @@
     --chart-5: 27 87% 67%;
     --radius: var(--radius-md);    /* effects.css — cards/panels radius */
 
-    /* The console's fixed left rail (Shell.jsx's Rail, .claude/skills/
-       ui_kits/keystone-app/) — deeper basalt (--ks-basalt-800), chalk text,
+    /* The console's fixed left rail (the Keystone design system's
+       rail) — deeper basalt (--ks-basalt-800), chalk text,
        raised-basalt (--ks-basalt-600) hover/active, active-blue focus ring.
        Values reuse the exact HSL already verified elsewhere in this file:
        --secondary-foreground for chalk, --primary for active-blue-dark,
@@ -142,7 +142,7 @@
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
-    /* Same fixed basalt rail as light mode (.claude/skills/readme.md: the
+    /* Same fixed basalt rail as light mode (per the Keystone design system tokens: the
        nav is always dark basalt, independent of canvas theme). */
     --sidebar-background: 210 19% 14%;
     --sidebar-foreground: 45 33% 95%;

@@ -57,7 +57,7 @@ describe("readReviewerStep: high impact", () => {
     const r = readReviewerStep("highImpact", {
       ...HI,
       highImpact: "not_high_impact",
-      highImpactReview: { byName: "R", byEmail: "r@x.gov", at: "t", reason: "No decisions about people" },
+      highImpactReview: { byName: "R", byEmail: "r@x-gov.test", at: "t", reason: "No decisions about people" },
     } as any)
     expect(r.reasonNeeded).toBe(true)
     expect(r.reasonPresent).toBe(true)
@@ -84,7 +84,7 @@ describe("readReviewerStep: risk framework", () => {
   it("confirmed: the answer is the suggestion", () => {
     const r = readReviewerStep("rmf", {
       rmfProfileSnapshot: snapshot,
-      rmfProfileReview: { decision: "confirmed", proposedOverall: "attention", byName: "R", byEmail: "r@x.gov", at: "t" },
+      rmfProfileReview: { decision: "confirmed", proposedOverall: "attention", byName: "R", byEmail: "r@x-gov.test", at: "t" },
     } as any)
     expect(r.answer).toBe("attention")
     expect(r.differs).toBe(false)
@@ -93,7 +93,7 @@ describe("readReviewerStep: risk framework", () => {
   it("override without notes: differs, reason needed and missing", () => {
     const r = readReviewerStep("rmf", {
       rmfProfileSnapshot: snapshot,
-      rmfProfileReview: { decision: "overridden", proposedOverall: "attention", overriddenOverall: "on_track", byName: "R", byEmail: "r@x.gov", at: "t" },
+      rmfProfileReview: { decision: "overridden", proposedOverall: "attention", overriddenOverall: "on_track", byName: "R", byEmail: "r@x-gov.test", at: "t" },
     } as any)
     expect(r.answer).toBe("on_track")
     expect(r.differs).toBe(true)
@@ -103,14 +103,14 @@ describe("readReviewerStep: risk framework", () => {
   it("override with notes: reason present", () => {
     const r = readReviewerStep("rmf", {
       rmfProfileSnapshot: snapshot,
-      rmfProfileReview: { decision: "overridden", proposedOverall: "attention", overriddenOverall: "on_track", notes: "Controls already in place", byName: "R", byEmail: "r@x.gov", at: "t" },
+      rmfProfileReview: { decision: "overridden", proposedOverall: "attention", overriddenOverall: "on_track", notes: "Controls already in place", byName: "R", byEmail: "r@x-gov.test", at: "t" },
     } as any)
     expect(r.reasonPresent).toBe(true)
   })
   it("uses the server's own suggestion, not the proposedOverall the browser sent", () => {
     const r = readReviewerStep("rmf", {
       rmfProfileSnapshot: snapshot,
-      rmfProfileReview: { decision: "overridden", proposedOverall: "on_track", overriddenOverall: "on_track", byName: "R", byEmail: "r@x.gov", at: "t" },
+      rmfProfileReview: { decision: "overridden", proposedOverall: "on_track", overriddenOverall: "on_track", byName: "R", byEmail: "r@x-gov.test", at: "t" },
     } as any)
     expect(r.suggestion).toBe("attention")
     expect(r.differs).toBe(true)

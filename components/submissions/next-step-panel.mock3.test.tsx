@@ -7,8 +7,8 @@ import type { NextStep } from "@/lib/nextSteps"
 import type { Submission } from "@/lib/submissions"
 
 const NOW = "2026-12-02T15:00:00.000Z"
-const ME = { name: "Exec", email: "exec@x.gov" }
-const OWN = { name: "J. Rivera", email: "own@x.gov" }
+const ME = { name: "Exec", email: "exec@x-gov.test" }
+const OWN = { name: "J. Rivera", email: "own@x-gov.test" }
 const HIST = [
   { at: "2026-11-02T15:00:00.000Z", from: "to_decide", to: "buy", by: ME, reason: "Award made; prove it on Q1 holds." },
   { at: "2026-11-05T15:00:00.000Z", from: "buy", to: "pilot", by: ME },
@@ -21,7 +21,7 @@ function idea(): Submission {
   } as unknown as NextStep
   return { id: "i1", submittedAt: "2026-10-01T15:00:00.000Z", formData: { reviewStatus: "approved", bureauSignoff: { signedOffAt: "2026-11-01T15:00:00.000Z" }, nextStep: ns } as never }
 }
-const mount = () => render(<NextStepSection submission={idea()} viewer={{ role: "admin", email: "exec@x.gov" }} tenant={es2} now={NOW} />)
+const mount = () => render(<NextStepSection submission={idea()} viewer={{ role: "admin", email: "exec@x-gov.test" }} tenant={es2} now={NOW} />)
 
 describe("MOCK-3 next step panel", () => {
   it("has a blue top rule and four labelled blocks: next step, health, owner, next milestone", () => {

@@ -46,7 +46,7 @@ import * as sessionRoute from "@/app/api/session/route"
 type Who = "none" | "tampered" | "expired" | "submitter" | "reviewer" | "admin"
 type Handler = (req: Request, ctx: { params: Promise<{ id: string }> }) => Promise<Response>
 
-const base = { userId: "u1", email: "u@x.gov", name: "U", jobRole: "", businessUnit: "patents", office: "" }
+const base = { userId: "u1", email: "u@x-gov.test", name: "U", jobRole: "", businessUnit: "patents", office: "" }
 
 function cookieFor(who: Who): string | null {
   switch (who) {

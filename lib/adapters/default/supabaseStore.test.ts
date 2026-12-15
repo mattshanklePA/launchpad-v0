@@ -40,7 +40,7 @@ describe("supabaseStore.saveSubmission — cache", () => {
   // that was never stored. It must throw so the caller can keep the draft.
   // FIX-9 (#388): the server picks the reviewer. A browser that sends one is refused.
   it("does not send an assigned reviewer, even when a reviewer is on file for the unit", async () => {
-    setCachedUsers([{ id: "r", email: "r@x.gov", name: "Rita", role: "reviewer", businessUnit: "census", createdAt: "t" } as any])
+    setCachedUsers([{ id: "r", email: "r@x-gov.test", name: "Rita", role: "reviewer", businessUnit: "census", createdAt: "t" } as any])
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) })
     vi.stubGlobal("fetch", fetchMock)
 
@@ -53,11 +53,11 @@ describe("supabaseStore.saveSubmission — cache", () => {
   it("shows the reviewer the server chose on the saved record", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ ok: true, assignedReviewer: { name: "Rita", email: "r@x.gov" } }),
+      json: async () => ({ ok: true, assignedReviewer: { name: "Rita", email: "r@x-gov.test" } }),
     }))
     const saved = await supabaseStore.saveSubmission(idea)
     const found = supabaseStore.getSubmissions().find((s) => s.id === saved.id)
-    expect(found?.formData).toMatchObject({ assignedReviewerName: "Rita", assignedReviewerEmail: "r@x.gov" })
+    expect(found?.formData).toMatchObject({ assignedReviewerName: "Rita", assignedReviewerEmail: "r@x-gov.test" })
   })
 
   // FIX-10 item 3a: the browser keeps the server's copy of what it stored.

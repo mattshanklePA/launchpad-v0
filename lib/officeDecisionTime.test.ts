@@ -17,7 +17,7 @@ function decided(unit: string, ageDays: number, took: number, id = `${unit}-${ag
     submittedAt: iso(decidedAt - took * DAY),
     status: "approved",
     businessUnit: unit,
-    formData: { bureauSignoff: { bureau: unit, decision: "approved", signedOffByName: "A", signedOffByEmail: "a@x.gov", signedOffAt: iso(decidedAt) } },
+    formData: { bureauSignoff: { bureau: unit, decision: "approved", signedOffByName: "A", signedOffByEmail: "a@x-gov.test", signedOffAt: iso(decidedAt) } },
   } as unknown as Submission
 }
 

@@ -38,8 +38,8 @@ vi.mock("@/lib/supabaseClient", () => {
 import * as route from "@/app/api/next-step/route"
 
 const row = (id: string, status: string, over: Row = {}): Row => ({
-  id, submitted_at: "2026-01-01T00:00:00.000Z", status, owner_email: "own@x.gov", business_unit: "os", office: null,
-  form_data: { useCaseTitle: "Idea", reviewStatus: status, submitterEmail: "own@x.gov", submitterOffice: "os", comments: [{ id: "c" }] },
+  id, submitted_at: "2026-01-01T00:00:00.000Z", status, owner_email: "own@x-gov.test", business_unit: "os", office: null,
+  form_data: { useCaseTitle: "Idea", reviewStatus: status, submitterEmail: "own@x-gov.test", submitterOffice: "os", comments: [{ id: "c" }] },
   ...over,
 })
 
@@ -52,8 +52,8 @@ const post = (who: Who, body: unknown) => {
     body: JSON.stringify(body),
   }))
 }
-const admin: Who = { role: "admin", email: "exec@x.gov" }
-const setBuy = { submissionId: "a1", change: { type: "set_track", track: "buy", owner: { name: "Own", email: "own@x.gov" } } }
+const admin: Who = { role: "admin", email: "exec@x-gov.test" }
+const setBuy = { submissionId: "a1", change: { type: "set_track", track: "buy", owner: { name: "Own", email: "own@x-gov.test" } } }
 
 const original = process.env.NEXT_PUBLIC_TENANT
 beforeEach(() => {
@@ -82,17 +82,17 @@ describe("POST /api/next-step", () => {
     expect(res.status).toBe(401)
   })
   it("refuses a submitter, even for their own idea", async () => {
-    const res = await post({ role: "submitter", email: "own@x.gov", businessUnit: "os" }, setBuy)
+    const res = await post({ role: "submitter", email: "own@x-gov.test", businessUnit: "os" }, setBuy)
     expect(res.status).toBe(403)
     expect(updates).toHaveLength(0)
   })
   it("refuses set_track from a reviewer", async () => {
-    const res = await post({ role: "reviewer", email: "rev@x.gov", businessUnit: "os" }, setBuy)
+    const res = await post({ role: "reviewer", email: "rev@x-gov.test", businessUnit: "os" }, setBuy)
     expect(res.status).toBe(403)
     expect(updates).toHaveLength(0)
   })
   it("lets a reviewer suggest", async () => {
-    const res = await post({ role: "reviewer", email: "rev@x.gov", businessUnit: "os" }, { submissionId: "a1", change: { type: "suggest", track: "market_research" } })
+    const res = await post({ role: "reviewer", email: "rev@x-gov.test", businessUnit: "os" }, { submissionId: "a1", change: { type: "suggest", track: "market_research" } })
     expect(res.status).toBe(200)
     expect((await res.json()).nextStep.suggested.track).toBe("market_research")
   })
@@ -100,7 +100,7 @@ describe("POST /api/next-step", () => {
     const res = await post(admin, setBuy)
     expect(res.status).toBe(200)
     const body = await res.json()
-    expect(body.nextStep).toMatchObject({ track: "buy", decidedBy: { email: "exec@x.gov" } })
+    expect(body.nextStep).toMatchObject({ track: "buy", decidedBy: { email: "exec@x-gov.test" } })
     expect(updates).toHaveLength(1)
     expect(Object.keys(updates[0]).sort()).toEqual(["form_data", "id", "table"])
     const before = row("a1", "approved").form_data
@@ -109,10 +109,10 @@ describe("POST /api/next-step", () => {
   it("allows update for the owner, refuses it for another reviewer", async () => {
     await post(admin, setBuy)
     const upd = { submissionId: "a1", change: { type: "update", stepsDone: ["path"] } }
-    const own = await post({ role: "reviewer", email: "OWN@x.gov", businessUnit: "os" }, upd)
+    const own = await post({ role: "reviewer", email: "OWN@x-gov.test", businessUnit: "os" }, upd)
     expect(own.status).toBe(200)
     expect((await own.json()).nextStep.stepsDone).toEqual(["path"])
-    const other = await post({ role: "reviewer", email: "rev@x.gov", businessUnit: "os" }, upd)
+    const other = await post({ role: "reviewer", email: "rev@x-gov.test", businessUnit: "os" }, upd)
     expect(other.status).toBe(403)
   })
   it("refuses an idea that is not approved", async () => {
@@ -121,7 +121,7 @@ describe("POST /api/next-step", () => {
     expect(updates).toHaveLength(0)
   })
   it("refuses an idea outside the caller's scope", async () => {
-    const res = await post({ role: "reviewer", email: "rev@x.gov", businessUnit: "os" }, { submissionId: "o1", change: { type: "suggest", track: "buy" } })
+    const res = await post({ role: "reviewer", email: "rev@x-gov.test", businessUnit: "os" }, { submissionId: "o1", change: { type: "suggest", track: "buy" } })
     expect(res.status).toBe(403)
     expect(updates).toHaveLength(0)
   })

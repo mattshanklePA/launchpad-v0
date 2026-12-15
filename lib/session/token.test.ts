@@ -11,7 +11,7 @@ import {
 
 const claims = {
   userId: "user-1",
-  email: "a@b.gov",
+  email: "a@b-gov.test",
   name: "A B",
   role: "reviewer" as const,
   jobRole: "patent_examiner",
@@ -72,7 +72,7 @@ describe("session token sign/verify", () => {
 
   it("refuses a tampered signature for 200 tokens with different claims", () => {
     for (let i = 0; i < 200; i++) {
-      const token = signSession({ ...claims, userId: `user-${i}`, email: `u${i}@b.gov` })
+      const token = signSession({ ...claims, userId: `user-${i}`, email: `u${i}@b-gov.test` })
       expect(verifySession(token)).not.toBeNull()
       const tampered = tamperSignature(token)
       expect(tampered).not.toBe(token)

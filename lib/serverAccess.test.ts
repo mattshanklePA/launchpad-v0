@@ -18,19 +18,19 @@ function sub(id: string, p: Partial<Submission> & { fd?: Record<string, unknown>
 }
 
 function sess(p: Partial<SessionClaims> & { role: SessionClaims["role"] }): SessionClaims {
-  return { userId: "u", email: "me@x.gov", name: "Me", iat: 0, exp: 9e9, ...p }
+  return { userId: "u", email: "me@x-gov.test", name: "Me", iat: 0, exp: 9e9, ...p }
 }
 
 const all = [
-  sub("a", { ownerEmail: "alice@x.gov", businessUnit: "noaa", office: "nws" }),
-  sub("b", { ownerEmail: "bob@x.gov", businessUnit: "noaa", office: "nos" }),
-  sub("c", { ownerEmail: "cat@x.gov", businessUnit: "census" }),
+  sub("a", { ownerEmail: "alice@x-gov.test", businessUnit: "noaa", office: "nws" }),
+  sub("b", { ownerEmail: "bob@x-gov.test", businessUnit: "noaa", office: "nos" }),
+  sub("c", { ownerEmail: "cat@x-gov.test", businessUnit: "census" }),
 ]
 const ids = (r: Submission[]) => r.map((s) => s.id).sort()
 
 describe("visibleToSession (reuses visibleSubmissions with the verified session)", () => {
   it("submitter: only own records", () => {
-    expect(ids(visibleToSession(all, sess({ role: "submitter", email: "Alice@x.gov" })))).toEqual(["a"])
+    expect(ids(visibleToSession(all, sess({ role: "submitter", email: "Alice@x-gov.test" })))).toEqual(["a"])
   })
   it("office-scoped reviewer: only their office", () => {
     expect(ids(visibleToSession(all, sess({ role: "reviewer", businessUnit: "noaa", office: "nws" })))).toEqual(["a"])
@@ -52,15 +52,15 @@ describe("visibleToSession (reuses visibleSubmissions with the verified session)
 
 describe("authorizeWrite", () => {
   const owned = sub("a", {
-    ownerEmail: "me@x.gov",
+    ownerEmail: "me@x-gov.test",
     businessUnit: "noaa",
-    fd: { submitterEmail: "me@x.gov", reviewStatus: "needs_info", comments: [{ id: "c1", body: "q", authorRole: "reviewer", authorName: "R", createdAt: "t" }] },
+    fd: { submitterEmail: "me@x-gov.test", reviewStatus: "needs_info", comments: [{ id: "c1", body: "q", authorRole: "reviewer", authorName: "R", createdAt: "t" }] },
   })
 
   it("submitter can create their own record, owner forced to the session email", () => {
-    const r = authorizeWrite({ session: sess({ role: "submitter" }), existing: null, formData: { submitterEmail: "other@x.gov" }, now: NOW })
+    const r = authorizeWrite({ session: sess({ role: "submitter" }), existing: null, formData: { submitterEmail: "other@x-gov.test" }, now: NOW })
     expect(r.ok).toBe(true)
-    if (r.ok) expect(r.formData.submitterEmail).toBe("me@x.gov")
+    if (r.ok) expect(r.formData.submitterEmail).toBe("me@x-gov.test")
   })
   it("submitter cannot create a pre-approved record or carry a sign-off", () => {
     const s = sess({ role: "submitter" })
@@ -68,8 +68,8 @@ describe("authorizeWrite", () => {
     expect(authorizeWrite({ session: s, existing: null, formData: { bureauSignoff: { decision: "approved" } }, now: NOW })).toMatchObject({ ok: false, status: 403 })
   })
   it("submitter cannot touch another person's record", () => {
-    const other = sub("z", { ownerEmail: "bob@x.gov", fd: { submitterEmail: "bob@x.gov" } })
-    expect(authorizeWrite({ session: sess({ role: "submitter" }), existing: other, formData: { submitterEmail: "bob@x.gov", x: 1 }, now: NOW })).toMatchObject({ ok: false, status: 403 })
+    const other = sub("z", { ownerEmail: "bob@x-gov.test", fd: { submitterEmail: "bob@x-gov.test" } })
+    expect(authorizeWrite({ session: sess({ role: "submitter" }), existing: other, formData: { submitterEmail: "bob@x-gov.test", x: 1 }, now: NOW })).toMatchObject({ ok: false, status: 403 })
   })
   it("submitter cannot change status on their own record", () => {
     const r = authorizeWrite({ session: sess({ role: "submitter" }), existing: owned, formData: { ...(owned.formData as any), reviewStatus: "approved" }, now: NOW })
@@ -101,7 +101,7 @@ describe("authorizeWrite", () => {
     }
     const r = authorizeWrite({ session: sess({ role: "reviewer", businessUnit: "noaa", office: "nws" }), existing: rec, formData: fd, now: NOW })
     expect(r.ok).toBe(true)
-    if (r.ok) expect(r.formData.bureauSignoff).toMatchObject({ signedOffAt: NOW, signedOffByEmail: "me@x.gov", signedOffByName: "Me" })
+    if (r.ok) expect(r.formData.bureauSignoff).toMatchObject({ signedOffAt: NOW, signedOffByEmail: "me@x-gov.test", signedOffByName: "Me" })
   })
   it("an unchanged existing sign-off keeps its original timestamp", () => {
     const so = { bureau: "noaa", decision: "approved", signedOffByName: "R", signedOffByEmail: "r@x", signedOffAt: "2026-01-02T00:00:00.000Z" }
@@ -119,7 +119,7 @@ describe("authorizeWrite", () => {
     })
     expect(r.ok).toBe(true)
     if (r.ok) {
-      expect(r.formData.departmentApproval).toMatchObject({ at: NOW, byEmail: "me@x.gov" })
+      expect(r.formData.departmentApproval).toMatchObject({ at: NOW, byEmail: "me@x-gov.test" })
       expect(r.formData.rationalization).toMatchObject({ decidedAt: NOW, decidedBy: "Me" })
     }
   })
@@ -138,15 +138,15 @@ describe("authorizeWrite", () => {
 })
 
 describe("authorizeWrite: decided records are locked", () => {
-  const signoff = { bureau: "noaa", decision: "approved", signedOffByName: "R", signedOffByEmail: "r@x.gov", signedOffAt: "t" }
+  const signoff = { bureau: "noaa", decision: "approved", signedOffByName: "R", signedOffByEmail: "r@x-gov.test", signedOffAt: "t" }
   const rec = (status: string, extra: Record<string, unknown> = {}) =>
     sub("d", {
-      ownerEmail: "alice@x.gov",
+      ownerEmail: "alice@x-gov.test",
       businessUnit: "noaa",
-      fd: { reviewStatus: status, submitterEmail: "alice@x.gov", highImpact: "not_high_impact", comments: [], ...extra },
+      fd: { reviewStatus: status, submitterEmail: "alice@x-gov.test", highImpact: "not_high_impact", comments: [], ...extra },
     })
-  const reviewer = sess({ role: "reviewer", email: "r@x.gov", name: "R", businessUnit: "noaa" })
-  const admin = sess({ role: "admin", email: "a@x.gov", name: "A" })
+  const reviewer = sess({ role: "reviewer", email: "r@x-gov.test", name: "R", businessUnit: "noaa" })
+  const admin = sess({ role: "admin", email: "a@x-gov.test", name: "A" })
   const edit = (existing: Submission, patch: Record<string, unknown>, session = reviewer) =>
     authorizeWrite({ session, existing, formData: { ...(existing.formData as object), ...patch }, now: NOW, bureauTier: true, reviewerDecides: false })
 
@@ -200,20 +200,20 @@ describe("authorizeWrite: decided records are locked", () => {
 })
 
 describe("authorizeWrite: decisions allowed after sign-off (FIX-1)", () => {
-  const signoff = { bureau: "noaa", decision: "approved", signedOffByName: "R", signedOffByEmail: "r@x.gov", signedOffAt: "t" }
+  const signoff = { bureau: "noaa", decision: "approved", signedOffByName: "R", signedOffByEmail: "r@x-gov.test", signedOffAt: "t" }
   const rec = (extra: Record<string, unknown> = {}) =>
     sub("d", {
-      ownerEmail: "alice@x.gov",
+      ownerEmail: "alice@x-gov.test",
       businessUnit: "noaa",
-      fd: { reviewStatus: "approved", submitterEmail: "alice@x.gov", comments: [], bureauSignoff: signoff, ...extra },
+      fd: { reviewStatus: "approved", submitterEmail: "alice@x-gov.test", comments: [], bureauSignoff: signoff, ...extra },
     })
-  const reviewer = sess({ role: "reviewer", email: "r@x.gov", name: "R", businessUnit: "noaa" })
-  const otherReviewer = sess({ role: "reviewer", email: "o@x.gov", name: "O", businessUnit: "census" })
-  const deptAdmin = sess({ role: "admin", email: "dept@x.gov", name: "Dept Admin" })
-  const osAdmin = sess({ role: "admin", email: "os@x.gov", name: "OS Admin", businessUnit: "os" })
-  const bureauAdmin = sess({ role: "admin", email: "ba@x.gov", name: "Bureau Admin", businessUnit: "noaa" })
-  const submitter = sess({ role: "submitter", email: "alice@x.gov", name: "Alice" })
-  const DA = { decision: "approved", byName: "browser", byEmail: "browser@x.gov", at: "browser-time" }
+  const reviewer = sess({ role: "reviewer", email: "r@x-gov.test", name: "R", businessUnit: "noaa" })
+  const otherReviewer = sess({ role: "reviewer", email: "o@x-gov.test", name: "O", businessUnit: "census" })
+  const deptAdmin = sess({ role: "admin", email: "dept@x-gov.test", name: "Dept Admin" })
+  const osAdmin = sess({ role: "admin", email: "os@x-gov.test", name: "OS Admin", businessUnit: "os" })
+  const bureauAdmin = sess({ role: "admin", email: "ba@x-gov.test", name: "Bureau Admin", businessUnit: "noaa" })
+  const submitter = sess({ role: "submitter", email: "alice@x-gov.test", name: "Alice" })
+  const DA = { decision: "approved", byName: "browser", byEmail: "browser@x-gov.test", at: "browser-time" }
   const RA = { decision: "consolidate", decidedBy: "browser", decidedAt: "browser-time" }
   const write = (
     existing: Submission,
@@ -235,7 +235,7 @@ describe("authorizeWrite: decisions allowed after sign-off (FIX-1)", () => {
   it("lets the department-level admin set departmentApproval, stamped by the server", () => {
     const r = write(rec(), { departmentApproval: DA }, deptAdmin)
     expect(r.ok).toBe(true)
-    if (r.ok) expect(r.formData.departmentApproval).toMatchObject({ byName: "Dept Admin", byEmail: "dept@x.gov", at: NOW })
+    if (r.ok) expect(r.formData.departmentApproval).toMatchObject({ byName: "Dept Admin", byEmail: "dept@x-gov.test", at: NOW })
   })
   it("lets an OS admin set departmentApproval", () => {
     expect(write(rec(), { departmentApproval: DA }, osAdmin).ok).toBe(true)
@@ -271,8 +271,8 @@ describe("authorizeWrite: decisions allowed after sign-off (FIX-1)", () => {
     expect(write(rec(), { reviewStatus: "in_review", highImpact: "high_impact" }, deptAdmin).ok).toBe(true)
   })
   it("no bureau tier (USPTO, DoW): a reviewer in scope may set rationalization on an approved record", () => {
-    const existing = sub("u", { ownerEmail: "alice@x.gov", fd: { reviewStatus: "approved", submitterEmail: "alice@x.gov", comments: [] } })
-    expect(write(existing, { rationalization: RA }, sess({ role: "reviewer", email: "r@x.gov", name: "R" }), { bureauTier: false, departmentFinalApproval: false }).ok).toBe(true)
+    const existing = sub("u", { ownerEmail: "alice@x-gov.test", fd: { reviewStatus: "approved", submitterEmail: "alice@x-gov.test", comments: [] } })
+    expect(write(existing, { rationalization: RA }, sess({ role: "reviewer", email: "r@x-gov.test", name: "R" }), { bureauTier: false, departmentFinalApproval: false }).ok).toBe(true)
   })
 
   describe("flows under the real tenant setting", () => {
@@ -291,21 +291,21 @@ describe("authorizeWrite: decisions allowed after sign-off (FIX-1)", () => {
 
     it("Commerce (doc): approve, bureau sign-off, then department approval is stored", () => {
       withTenant("doc", () => {
-        const open = sub("f", { ownerEmail: "alice@x.gov", businessUnit: "noaa", fd: { reviewStatus: "in_review", submitterEmail: "alice@x.gov", comments: [] } })
+        const open = sub("f", { ownerEmail: "alice@x-gov.test", businessUnit: "noaa", fd: { reviewStatus: "in_review", submitterEmail: "alice@x-gov.test", comments: [] } })
         const step1 = raw(open, { reviewStatus: "approved", bureauSignoff: { bureau: "noaa", decision: "approved" } }, reviewer)
         expect(step1.ok).toBe(true)
         if (!step1.ok) return
-        const signed = sub("f", { ownerEmail: "alice@x.gov", businessUnit: "noaa", fd: step1.formData })
+        const signed = sub("f", { ownerEmail: "alice@x-gov.test", businessUnit: "noaa", fd: step1.formData })
         const step2 = raw(signed, { departmentApproval: DA }, deptAdmin)
         expect(step2.ok).toBe(true)
-        if (step2.ok) expect(step2.formData.departmentApproval).toMatchObject({ byEmail: "dept@x.gov", at: NOW })
+        if (step2.ok) expect(step2.formData.departmentApproval).toMatchObject({ byEmail: "dept@x-gov.test", at: NOW })
       })
     })
 
     it("ES2: a group decision is saved on a decided, signed-off member and an undecided one", () => {
       withTenant("es2", () => {
         const decided = rec()
-        const undecided = sub("g", { ownerEmail: "bob@x.gov", businessUnit: "noaa", fd: { reviewStatus: "in_review", submitterEmail: "bob@x.gov", comments: [] } })
+        const undecided = sub("g", { ownerEmail: "bob@x-gov.test", businessUnit: "noaa", fd: { reviewStatus: "in_review", submitterEmail: "bob@x-gov.test", comments: [] } })
         for (const m of [decided, undecided]) {
           const r = raw(m, { rationalization: RA }, reviewer)
           expect(r.ok).toBe(true)
@@ -323,12 +323,12 @@ describe("authorizeWrite: reviewer decides (F7-1)", () => {
   // Plumb's rule says high impact (a ticked factor); the saved risk read is "attention".
   const base = () =>
     sub("r1", {
-      ownerEmail: "alice@x.gov",
+      ownerEmail: "alice@x-gov.test",
       businessUnit: "noaa",
       office: "nws",
       fd: {
         reviewStatus: "in_review",
-        submitterEmail: "alice@x.gov",
+        submitterEmail: "alice@x-gov.test",
         submitterOffice: "noaa",
         submitterSubOffice: "nws",
         comments: [],
@@ -337,10 +337,10 @@ describe("authorizeWrite: reviewer decides (F7-1)", () => {
         rmfProfileSnapshot: SNAP,
       },
     })
-  const reviewer = sess({ role: "reviewer", email: "r@x.gov", name: "Rita Reviewer", businessUnit: "noaa", office: "nws" })
-  const admin = sess({ role: "admin", email: "a@x.gov", name: "Ann Admin" })
-  const otherOffice = sess({ role: "reviewer", email: "o@x.gov", name: "O", businessUnit: "noaa", office: "nos" })
-  const submitter = sess({ role: "submitter", email: "alice@x.gov", name: "Alice" })
+  const reviewer = sess({ role: "reviewer", email: "r@x-gov.test", name: "Rita Reviewer", businessUnit: "noaa", office: "nws" })
+  const admin = sess({ role: "admin", email: "a@x-gov.test", name: "Ann Admin" })
+  const otherOffice = sess({ role: "reviewer", email: "o@x-gov.test", name: "O", businessUnit: "noaa", office: "nos" })
+  const submitter = sess({ role: "submitter", email: "alice@x-gov.test", name: "Alice" })
   const write = (patch: Record<string, unknown>, session: SessionClaims, on = true, existing = base()) =>
     authorizeWrite({
       session,
@@ -353,9 +353,9 @@ describe("authorizeWrite: reviewer decides (F7-1)", () => {
     })
 
   it("same as the suggestion: saved, no reason, stamped by the server (not the browser)", () => {
-    const r = write({ highImpact: "high_impact", highImpactReview: { byName: "browser", byEmail: "b@x.gov", at: "browser-time" } }, reviewer)
+    const r = write({ highImpact: "high_impact", highImpactReview: { byName: "browser", byEmail: "b@x-gov.test", at: "browser-time" } }, reviewer)
     expect(r.ok).toBe(true)
-    if (r.ok) expect(r.formData.highImpactReview).toMatchObject({ byName: "Rita Reviewer", byEmail: "r@x.gov", at: NOW })
+    if (r.ok) expect(r.formData.highImpactReview).toMatchObject({ byName: "Rita Reviewer", byEmail: "r@x-gov.test", at: NOW })
   })
   it("different with no reason: refused with the plain message", () => {
     expect(write({ highImpact: "not_high_impact" }, reviewer)).toMatchObject({ ok: false, error: REFUSAL })
@@ -370,7 +370,7 @@ describe("authorizeWrite: reviewer decides (F7-1)", () => {
       expect(r.formData.highImpactReview).toMatchObject({
         reason: "No decisions about people",
         byName: "Ann Admin",
-        byEmail: "a@x.gov",
+        byEmail: "a@x-gov.test",
         at: NOW,
       })
   })
@@ -380,7 +380,7 @@ describe("authorizeWrite: reviewer decides (F7-1)", () => {
 
   // FIX-6 (#365): the lock and the reopen with the setting on.
   describe("a decided, signed-off record", () => {
-    const signoff = { bureau: "noaa", decision: "approved", signedOffByName: "R", signedOffByEmail: "r@x.gov", signedOffAt: "t" }
+    const signoff = { bureau: "noaa", decision: "approved", signedOffByName: "R", signedOffByEmail: "r@x-gov.test", signedOffAt: "t" }
     const decided = () => {
       const existing = base()
       existing.formData = { ...(existing.formData as object), reviewStatus: "approved", bureauSignoff: signoff, highImpact: "high_impact" } as any
@@ -407,7 +407,7 @@ describe("authorizeWrite: reviewer decides (F7-1)", () => {
 
   // F7-2 (#345): the fields save.
   const review = (entries: unknown[], extra: Record<string, unknown> = {}) => ({
-    governanceCaptureReview: { entries, byName: "browser", byEmail: "b@x.gov", at: "browser-time", ...extra },
+    governanceCaptureReview: { entries, byName: "browser", byEmail: "b@x-gov.test", at: "browser-time", ...extra },
   })
   const chosen = (field: string, finalValue: string, extra: Record<string, unknown> = {}) => ({
     field, decision: "chosen", proposedValue: finalValue, finalValue, rationale: "", ...extra,
@@ -418,7 +418,7 @@ describe("authorizeWrite: reviewer decides (F7-1)", () => {
     expect(r.ok).toBe(true)
     if (r.ok) {
       const rev = r.formData.governanceCaptureReview as any
-      expect(rev).toMatchObject({ byName: "Rita Reviewer", byEmail: "r@x.gov", at: NOW })
+      expect(rev).toMatchObject({ byName: "Rita Reviewer", byEmail: "r@x-gov.test", at: NOW })
       expect(rev.entries[0]).toMatchObject({ field: "topicArea", decision: "chosen", byName: "Rita Reviewer", at: NOW })
     }
   })
@@ -464,7 +464,7 @@ describe("authorizeWrite: reviewer decides (F7-1)", () => {
     expect(r).toMatchObject({ ok: false, error: REFUSAL })
   })
   it("an unchanged saved answer is not re-stamped or re-checked", () => {
-    const stamped = { byName: "Old", byEmail: "old@x.gov", at: "2026-01-01T00:00:00.000Z" }
+    const stamped = { byName: "Old", byEmail: "old@x-gov.test", at: "2026-01-01T00:00:00.000Z" }
     const existing = sub("r2", { ...base(), fd: { ...(base().formData as object), highImpact: "not_high_impact", highImpactReview: stamped } })
     const r = write({ comments: [] }, reviewer, true, existing)
     expect(r.ok).toBe(true)
@@ -482,7 +482,7 @@ describe("authorizeWrite: reviewer decides (F7-1)", () => {
     expect(write({ rmfProfileReview: review }, reviewer)).toMatchObject({ ok: false, error: REFUSAL })
   })
   it("risk framework: an override with a reason is saved, stamped by the server", () => {
-    const review = { decision: "overridden", proposedOverall: "on_track", overriddenOverall: "on_track", notes: "Controls already in place", byName: "browser", byEmail: "b@x.gov", at: "browser-time" }
+    const review = { decision: "overridden", proposedOverall: "on_track", overriddenOverall: "on_track", notes: "Controls already in place", byName: "browser", byEmail: "b@x-gov.test", at: "browser-time" }
     const r = write({ rmfProfileReview: review }, reviewer)
     expect(r.ok).toBe(true)
     if (r.ok)
@@ -491,14 +491,14 @@ describe("authorizeWrite: reviewer decides (F7-1)", () => {
         proposedOverall: "attention",
         notes: "Controls already in place",
         byName: "Rita Reviewer",
-        byEmail: "r@x.gov",
+        byEmail: "r@x-gov.test",
         at: NOW,
       })
   })
   it("risk framework: a confirm needs no reason and is stamped by the server", () => {
     const r = write({ rmfProfileReview: { decision: "confirmed", proposedOverall: "attention", byName: "browser", at: "browser-time" } }, reviewer)
     expect(r.ok).toBe(true)
-    if (r.ok) expect(r.formData.rmfProfileReview).toMatchObject({ byName: "Rita Reviewer", byEmail: "r@x.gov", at: NOW })
+    if (r.ok) expect(r.formData.rmfProfileReview).toMatchObject({ byName: "Rita Reviewer", byEmail: "r@x-gov.test", at: NOW })
   })
   it("risk framework: a reviewer from another office is refused", () => {
     expect(write({ rmfProfileReview: { decision: "confirmed", proposedOverall: "attention" } }, otherOffice).ok).toBe(false)
@@ -551,30 +551,30 @@ describe("authorizeWrite: reviewer decides (F7-1)", () => {
 
 // FIX-9 (#388): the server, not the browser, picks the reviewer for a sent idea.
 describe("authorizeWrite: the server routes the reviewer on a submitter send (FIX-9)", () => {
-  const submitter = sess({ role: "submitter", email: "dana@x.gov" })
-  const nora = { name: "Nora Quist", email: "nora@x.gov" }
+  const submitter = sess({ role: "submitter", email: "dana@x-gov.test" })
+  const nora = { name: "Nora Quist", email: "nora@x-gov.test" }
   const route = (unit: string) => (unit === "atr" ? nora : null)
   const send = (existing: Submission | null, fd: Record<string, unknown>) =>
     authorizeWrite({ session: submitter, existing, formData: fd, now: NOW, reviewerForUnit: route })
-  const idea = { submitterEmail: "dana@x.gov", submitterOffice: "atr", highImpact: "" }
+  const idea = { submitterEmail: "dana@x-gov.test", submitterOffice: "atr", highImpact: "" }
   const stored = (status: string, extra: Record<string, unknown> = {}) =>
-    sub("s", { ownerEmail: "dana@x.gov", fd: { ...idea, reviewStatus: status, ...extra } })
+    sub("s", { ownerEmail: "dana@x-gov.test", fd: { ...idea, reviewStatus: status, ...extra } })
 
   it("a first send of a new idea is accepted and carries the routed reviewer", () => {
     const r = send(null, { ...idea, reviewStatus: "submitted" })
     expect(r.ok).toBe(true)
-    if (r.ok) expect(r.formData).toMatchObject({ assignedReviewerName: "Nora Quist", assignedReviewerEmail: "nora@x.gov" })
+    if (r.ok) expect(r.formData).toMatchObject({ assignedReviewerName: "Nora Quist", assignedReviewerEmail: "nora@x-gov.test" })
   })
   it("a new idea with no status (the guided send) is routed too", () => {
     const r = send(null, { ...idea })
     expect(r.ok).toBe(true)
-    if (r.ok) expect(r.formData.assignedReviewerEmail).toBe("nora@x.gov")
+    if (r.ok) expect(r.formData.assignedReviewerEmail).toBe("nora@x-gov.test")
   })
   it("moving a draft or needs_info record to submitted routes the reviewer", () => {
     for (const from of ["draft", "needs_info"]) {
       const r = send(stored(from), { ...idea, reviewStatus: "submitted" })
       expect(r.ok).toBe(true)
-      if (r.ok) expect(r.formData.assignedReviewerEmail).toBe("nora@x.gov")
+      if (r.ok) expect(r.formData.assignedReviewerEmail).toBe("nora@x-gov.test")
     }
   })
   it("a draft save is not routed", () => {
@@ -588,22 +588,22 @@ describe("authorizeWrite: the server routes the reviewer on a submitter send (FI
     if (r.ok) expect(r.formData.assignedReviewerEmail).toBeUndefined()
   })
   it("a reviewer already on the record is kept on a resend", () => {
-    const keep = { assignedReviewerName: "Other", assignedReviewerEmail: "other@x.gov" }
+    const keep = { assignedReviewerName: "Other", assignedReviewerEmail: "other@x-gov.test" }
     const r = send(stored("needs_info", keep), { ...idea, ...keep, reviewStatus: "submitted" })
     expect(r.ok).toBe(true)
-    if (r.ok) expect(r.formData.assignedReviewerEmail).toBe("other@x.gov")
+    if (r.ok) expect(r.formData.assignedReviewerEmail).toBe("other@x-gov.test")
   })
   it("a submitter who sends assignedReviewerEmail or Name is still refused", () => {
-    expect(send(null, { ...idea, reviewStatus: "submitted", assignedReviewerEmail: "me@x.gov" })).toMatchObject({ ok: false, status: 403 })
+    expect(send(null, { ...idea, reviewStatus: "submitted", assignedReviewerEmail: "me@x-gov.test" })).toMatchObject({ ok: false, status: 403 })
     expect(send(null, { ...idea, reviewStatus: "submitted", assignedReviewerName: "Me" })).toMatchObject({ ok: false, status: 403 })
-    expect(send(stored("draft"), { ...idea, reviewStatus: "submitted", assignedReviewerEmail: "me@x.gov" })).toMatchObject({ ok: false, status: 403 })
+    expect(send(stored("draft"), { ...idea, reviewStatus: "submitted", assignedReviewerEmail: "me@x-gov.test" })).toMatchObject({ ok: false, status: 403 })
   })
   it("a reviewer can still reassign", () => {
-    const reviewer = sess({ role: "reviewer", email: "nora@x.gov" })
-    const existing = stored("submitted", { assignedReviewerEmail: "nora@x.gov" })
-    const r = authorizeWrite({ session: reviewer, existing, formData: { ...idea, reviewStatus: "submitted", assignedReviewerEmail: "z@x.gov" }, now: NOW, reviewerForUnit: route })
+    const reviewer = sess({ role: "reviewer", email: "nora@x-gov.test" })
+    const existing = stored("submitted", { assignedReviewerEmail: "nora@x-gov.test" })
+    const r = authorizeWrite({ session: reviewer, existing, formData: { ...idea, reviewStatus: "submitted", assignedReviewerEmail: "z@x-gov.test" }, now: NOW, reviewerForUnit: route })
     expect(r.ok).toBe(true)
-    if (r.ok) expect(r.formData.assignedReviewerEmail).toBe("z@x.gov")
+    if (r.ok) expect(r.formData.assignedReviewerEmail).toBe("z@x-gov.test")
   })
   for (const t of ["uspto", "doc", "dow", "es2"]) {
     it(`${t}: the same first send is accepted`, () => {
@@ -622,8 +622,8 @@ describe("authorizeWrite: the server routes the reviewer on a submitter send (FI
 describe("authorizeWrite and nextStep (IB-1)", () => {
   const stored = { track: "buy", updatedAt: "t1", history: [] }
   const decided = sub("d", {
-    ownerEmail: "me@x.gov", businessUnit: "noaa", status: "approved",
-    fd: { submitterEmail: "me@x.gov", reviewStatus: "approved", bureauSignoff: { signedOffAt: "2026-11-01T00:00:00.000Z" }, nextStep: stored, comments: [] },
+    ownerEmail: "me@x-gov.test", businessUnit: "noaa", status: "approved",
+    fd: { submitterEmail: "me@x-gov.test", reviewStatus: "approved", bureauSignoff: { signedOffAt: "2026-11-01T00:00:00.000Z" }, nextStep: stored, comments: [] },
   })
   const admin = sess({ role: "admin" })
 
@@ -640,14 +640,14 @@ describe("authorizeWrite and nextStep (IB-1)", () => {
     if (r.ok) expect((r.formData as any).nextStep).toEqual(stored)
   })
   it("with nothing stored, the key is dropped", () => {
-    const none = sub("n", { ownerEmail: "me@x.gov", businessUnit: "noaa", status: "approved", fd: { submitterEmail: "me@x.gov", reviewStatus: "approved", bureauSignoff: { signedOffAt: "2026-11-01T00:00:00.000Z" }, comments: [] } })
+    const none = sub("n", { ownerEmail: "me@x-gov.test", businessUnit: "noaa", status: "approved", fd: { submitterEmail: "me@x-gov.test", reviewStatus: "approved", bureauSignoff: { signedOffAt: "2026-11-01T00:00:00.000Z" }, comments: [] } })
     const fd = { ...(none.formData as any), nextStep: { track: "buy" } }
     const r = authorizeWrite({ session: admin, existing: none, formData: fd, now: NOW, bureauTier: true })
     expect(r.ok).toBe(true)
     if (r.ok) expect(r.formData).not.toHaveProperty("nextStep")
   })
   it("a submitter's save cannot add one either", () => {
-    const mine = sub("m", { ownerEmail: "me@x.gov", fd: { submitterEmail: "me@x.gov", reviewStatus: "draft" } })
+    const mine = sub("m", { ownerEmail: "me@x-gov.test", fd: { submitterEmail: "me@x-gov.test", reviewStatus: "draft" } })
     const r = authorizeWrite({ session: sess({ role: "submitter" }), existing: mine, formData: { ...(mine.formData as any), nextStep: { track: "buy" } }, now: NOW })
     expect(r.ok).toBe(true)
     if (r.ok) expect(r.formData).not.toHaveProperty("nextStep")

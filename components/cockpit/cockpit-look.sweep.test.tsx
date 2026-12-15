@@ -24,7 +24,7 @@ if (!window.matchMedia) {
 }
 
 // One session object, so a page that keeps it in an effect dependency settles.
-const SESSION = { userId: "u1", email: "a@x.demo", name: "Admin user", role: "admin", loggedInAt: "2026-11-14T00:00:00Z" }
+const SESSION = { userId: "u1", email: "a@x-demo.test", name: "Admin user", role: "admin", loggedInAt: "2026-11-14T00:00:00Z" }
 vi.mock("@/lib/auth", () => ({
   getSession: () => SESSION,
   hasAdminAccess: () => true,

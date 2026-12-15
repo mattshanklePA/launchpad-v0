@@ -10,7 +10,7 @@ import { getTenant } from "@/lib/tenant"
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 vi.mock("@/lib/auth", () => ({
-  getSession: () => ({ userId: "u1", email: "a@x.demo", name: "Admin user", role: "admin", loggedInAt: "2026-11-14T00:00:00Z" }),
+  getSession: () => ({ userId: "u1", email: "a@x-demo.test", name: "Admin user", role: "admin", loggedInAt: "2026-11-14T00:00:00Z" }),
 }))
 vi.mock("@/components/data-provider", () => ({ useDataProvider: () => ({ refetchSubmissions: async () => {} }) }))
 vi.mock("@/lib/rationalizationActions", () => ({ applyRationalizationDecision: async () => {} }))

@@ -23,7 +23,7 @@ const confirmed = {
   profile,
   isProposal: false,
   effectiveOverall: "attention",
-  review: { decision: "confirmed", proposedOverall: "attention", byName: "Priya", byEmail: "p@x.gov", at: "2026-02-01T12:00:00.000Z" },
+  review: { decision: "confirmed", proposedOverall: "attention", byName: "Priya", byEmail: "p@x-gov.test", at: "2026-02-01T12:00:00.000Z" },
 } as never
 const props = { decision: "approved" as const, highImpact: "not_high_impact", fieldsSentence: "12 of 12 fields answered." }
 

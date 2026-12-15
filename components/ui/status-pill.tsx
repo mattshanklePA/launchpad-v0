@@ -1,4 +1,4 @@
-// Keystone DS StatusPill (.claude/skills/components/core/StatusPill.jsx) —
+// Keystone DS StatusPill (the Keystone design system tokens) —
 // the app's single status vocabulary: a dot + mono uppercase word, healthy
 // (on-track green) / attention (amber) / alert (red) / neutral (ink). Status
 // is always carried by color + text together, never color alone.

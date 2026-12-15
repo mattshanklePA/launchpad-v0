@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest"
 import { isDecisionLocked } from "@/lib/decisionLock"
 
-const signoff = { bureau: "noaa", decision: "approved", signedOffByName: "R", signedOffByEmail: "r@x.gov", signedOffAt: "t" }
+const signoff = { bureau: "noaa", decision: "approved", signedOffByName: "R", signedOffByEmail: "r@x-gov.test", signedOffAt: "t" }
 
 describe("isDecisionLocked", () => {
   it("never locks an in-review record", () => {

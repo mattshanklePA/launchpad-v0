@@ -37,7 +37,7 @@ describe("isExcluded", () => {
 
 describe("findLeaks", () => {
   it("flags the maker name, a model id and a real email", () => {
-    const kinds = findLeaks("a.ts", `x ${maker}\n${modelId}\nwho@acme.com`).map((l) => l.kind)
+    const kinds = findLeaks("a.ts", `x ${maker}\n${modelId}\nwho@uspto.gov`).map((l) => l.kind)
     expect(kinds).toEqual(expect.arrayContaining(["maker", "model-id", "email"]))
   })
   it("reports file and line", () => {
@@ -45,6 +45,23 @@ describe("findLeaks", () => {
   })
   it("allows emails at example domains", () => {
     expect(findLeaks("a.ts", "a@example.com b@mail.example.org c@example.gov")).toEqual([])
+  })
+  it.each(["a@mail.example", "a@host.test", "a@host.invalid", "a@es2.demo", "a@packagedagile.com", "a@sub.packagedagile.com"])(
+    "allows an address at %s",
+    (addr) => expect(findLeaks("a.ts", addr)).toEqual([]),
+  )
+  it.each(["a@uspto.gov", "a@army.mil", "a@doc.gov", "a@notpackagedagile.com", "a@packagedagile.com.evil.io", "a@es2.demo.evil.io"])(
+    "still flags an address at %s",
+    (addr) => expect(findLeaks("a.ts", addr).map((l) => l.kind)).toEqual(["email"]),
+  )
+  it("still flags the maker's name in an ordinary file", () => {
+    expect(findLeaks("lib/ordinary.ts", `// ${maker}`).map((l) => l.kind)).toEqual(["maker"])
+  })
+  it("skips the maker and model-id checks in a listed banned-word file", () => {
+    expect(findLeaks("lib/tenant/modelNeutrality.test.ts", `${maker} ${modelId}`)).toEqual([])
+  })
+  it("still checks addresses in a listed banned-word file", () => {
+    expect(findLeaks("lib/tenant/modelNeutrality.test.ts", `${maker} a@uspto.gov`).map((l) => l.kind)).toEqual(["email"])
   })
   it("ignores scoped package names", () => {
     expect(findLeaks("a.ts", 'import x from "@radix-ui/react-slot"')).toEqual([])
