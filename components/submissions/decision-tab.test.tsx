@@ -1,7 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest"
 import { plumbAgreementSentence, DecisionTab } from "@/components/submissions/decision-tab"
 import { render } from "@/components/cockpit/test-utils"
-import { tenantCopy } from "@/lib/tenant/copy"
 import { es2 } from "@/lib/tenant/es2"
 import { demo } from "@/lib/tenant/demo"
 import { doc } from "@/lib/tenant/doc"
@@ -12,7 +11,7 @@ const assist = {
   verdict: "Solid, decision-ready submission.",
   strengths: [],
   gaps: [],
-  suggestedDisposition: "reject" as const,
+  suggestedDisposition: "reject" as "approve" | "reject" | "request_info",
   draftRequestInfo: "",
 }
 
@@ -50,7 +49,7 @@ describe("plumbAgreementSentence", () => {
 
 describe("DecisionTab agreement line per site (FIX-58)", () => {
   const read = { ...assist, suggestedDisposition: "request_info" as const }
-  const renderTab = (cockpit: boolean) =>
+  const renderTab = (cockpit: boolean, theRead: typeof assist = read) =>
     render(
       <DecisionTab
         reasonText="Because."
@@ -64,7 +63,7 @@ describe("DecisionTab agreement line per site (FIX-58)", () => {
         showDispositionButtons={false}
         assistantName="Plumb"
         assisting={false}
-        assist={read}
+        assist={theRead}
         comments={[]}
         submitterFirstName="Sam"
         onSeeAllConversation={() => {}}
@@ -77,20 +76,17 @@ describe("DecisionTab agreement line per site (FIX-58)", () => {
     else process.env.NEXT_PUBLIC_TENANT = prev
   })
 
-  it("ES2 (cockpit) shows the new sentence, read from its own setup, and never says 'recommended'", () => {
-    process.env.NEXT_PUBLIC_TENANT = "es2"
-    const lead = tenantCopy(es2).decisionAgreementLead.replace("{assistant}", "Plumb")
-    const el = renderTab(true)
-    expect(el.textContent).toContain(`${lead} requesting more info; the reviewer decided otherwise.`)
-    expect(el.textContent).toContain("Plumb's earlier read suggested requesting more info")
-    expect(el.textContent).not.toContain("recommended")
-  })
-
-  it("the demo site (cockpit) shows the same new sentence", () => {
-    process.env.NEXT_PUBLIC_TENANT = "demo"
-    const lead = tenantCopy(demo).decisionAgreementLead.replace("{assistant}", "Plumb")
-    expect(renderTab(true).textContent).toContain(`${lead} requesting more info; the reviewer decided otherwise.`)
-  })
+  const GONE = ["earlier read suggested", "decided otherwise", "decision agrees"]
+  for (const [name, t] of [["ES2", es2], ["the demo site", demo]] as const) {
+    for (const suggestion of ["request_info", "approve"] as const) {
+      it(`${name} (cockpit) shows the read's verdict and no comparison sentence (suggestion ${suggestion}, approved)`, () => {
+        process.env.NEXT_PUBLIC_TENANT = t.id
+        const el = renderTab(true, { ...assist, suggestedDisposition: suggestion })
+        expect(el.textContent).toContain(assist.verdict)
+        for (const phrase of GONE) expect(el.textContent).not.toContain(phrase)
+      })
+    }
+  }
 
   it("USPTO, Commerce and DoW keep today's sentence word for word", () => {
     for (const t of [uspto, doc, dow]) {

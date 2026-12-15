@@ -87,7 +87,6 @@ export function DecisionTab({
     const copy = tenantCopy(getTenant())
     const word = copy.decisionRejectedWord.toLowerCase()
     const said = (t: string) => t.replace("{assistant}", assistantName)
-    const cockpitAgreement = plumbAgreementSentence(assist, decision, said(copy.decisionAgreementLead))
     const readLabel = assistSavedAt ? said(copy.decisionReadLabel).replace("{date}", formatKeystoneDate(assistSavedAt)) : said(copy.decisionReadLabelNoDate)
     const count = comments.length === 1 ? copy.decisionMessagesOne : copy.decisionMessages.replace("{n}", String(comments.length))
     const BOX = "border border-[var(--ks-limestone-dark)] bg-white p-5"
@@ -112,7 +111,7 @@ export function DecisionTab({
             {assisting ? (
               <p className="m-0 text-[15px] text-[var(--ks-ink-700)]">{assistantName} is reading this submission…</p>
             ) : assist ? (
-              <p className="m-0 max-w-[880px] text-[15px] leading-[1.6] text-[var(--ks-ink-900)]">{assist.verdict} {cockpitAgreement}</p>
+              <p className="m-0 max-w-[880px] text-[15px] leading-[1.6] text-[var(--ks-ink-900)]">{assist.verdict}</p>
             ) : onProduceRead ? (
               <p className="m-0 flex flex-wrap items-center gap-3 text-[15px] text-[var(--ks-ink-700)]">
                 No saved read

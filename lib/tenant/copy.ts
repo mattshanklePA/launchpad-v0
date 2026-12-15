@@ -360,8 +360,6 @@ export const DEFAULT_COPY: TenantCopy = {
   stepOf: "",
   decisionReadLabel: "",
   decisionReadLabelNoDate: "",
-  // FIX-58: the lead of the decided record's agreement line, read only in the cockpit branch (ES2 and the demo site). Shared default; no site overrides it.
-  decisionAgreementLead: "{assistant}'s earlier read suggested",
   decisionMessages: "",
   decisionMessagesOne: "",
   stepRecordSaysLabel: "",
