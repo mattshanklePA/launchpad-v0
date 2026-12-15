@@ -3,16 +3,12 @@
 // the migration has run on a site the table is missing, and the record must
 // behave exactly as before (read on open, nothing saved).
 
-import { getSupabaseAdmin } from "@/lib/supabaseClient"
+import { getSavedRead, upsertSavedRead } from "@/lib/db/plumbReads"
 import type { PlumbRead, SavedPlumbRead } from "@/lib/plumbRead"
 
 export async function loadSavedPlumbRead(submissionId: string): Promise<SavedPlumbRead | null> {
   try {
-    const { data, error } = await getSupabaseAdmin()
-      .from("plumb_reads")
-      .select("read, fingerprint, saved_at")
-      .eq("submission_id", submissionId)
-      .maybeSingle()
+    const { data, error } = await getSavedRead(submissionId)
     if (error) {
       console.warn("[plumbRead] load skipped:", error.message)
       return null
@@ -27,9 +23,7 @@ export async function loadSavedPlumbRead(submissionId: string): Promise<SavedPlu
 
 export async function savePlumbRead(submissionId: string, saved: SavedPlumbRead): Promise<void> {
   try {
-    const { error } = await getSupabaseAdmin()
-      .from("plumb_reads")
-      .upsert({ submission_id: submissionId, read: saved.read, fingerprint: saved.fingerprint, saved_at: saved.savedAt }, { onConflict: "submission_id" })
+    const { error } = await upsertSavedRead({ submission_id: submissionId, read: saved.read, fingerprint: saved.fingerprint, saved_at: saved.savedAt })
     if (error) console.warn("[plumbRead] save skipped:", error.message)
   } catch (error) {
     console.warn("[plumbRead] save skipped:", error instanceof Error ? error.message : error)

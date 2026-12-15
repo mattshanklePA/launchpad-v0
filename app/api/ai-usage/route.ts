@@ -7,7 +7,7 @@
 
 import { NextResponse } from "next/server"
 import { requireSession } from "@/lib/session/guard"
-import { getSupabaseAdmin } from "@/lib/supabaseClient"
+import { listAiUsageSince } from "@/lib/db/aiUsage"
 import { getTenant } from "@/lib/tenant"
 import { summarizeAiUsage, type AiUsageRow } from "@/lib/aiUsageLog"
 
@@ -27,13 +27,7 @@ export async function GET(req: Request) {
 
   let rows: AiUsageRow[] = []
   try {
-    const { data, error } = await getSupabaseAdmin()
-      .from("ai_usage")
-      .select("created_at, action, tokens_in, tokens_out, duration_ms, success")
-      .eq("tenant", getTenant().id)
-      .gte("created_at", since)
-      .order("created_at", { ascending: false })
-      .limit(50000)
+    const { data, error } = await listAiUsageSince(getTenant().id, since)
     if (error) console.warn("[api/ai-usage] read skipped:", error.message)
     else rows = (data ?? []) as AiUsageRow[]
   } catch (error) {

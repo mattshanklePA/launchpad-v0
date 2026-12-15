@@ -10,7 +10,7 @@
 // Never throws: a missing table, missing env, or a network blip must not turn
 // a recoverable AI hiccup into a user-visible error.
 
-import { getSupabaseAdmin } from "@/lib/supabaseClient"
+import { logAiFailure } from "@/lib/db/aiFailures"
 import { getTenant } from "@/lib/tenant"
 import { getModelId } from "@/lib/modelProvider"
 
@@ -31,9 +31,7 @@ export async function recordAiFailure(event: AiFailureEvent): Promise<void> {
   const errorMessage = event.error instanceof Error ? event.error.message : null
   console.warn(`[aiFailureLog] ${event.label}: ${event.outcome} (attempt ${event.attempt})${errorMessage ? ` — ${errorMessage}` : ""}`)
   try {
-    const { error } = await getSupabaseAdmin()
-      .from("ai_failures")
-      .insert({
+    const { error } = await logAiFailure({
         tenant: getTenant().id,
         label: event.label,
         outcome: event.outcome,
