@@ -11,7 +11,7 @@
 // recordAiUsage never throws: until the migration has been run on a site the
 // table is missing, and an AI call must still succeed. It logs and moves on.
 
-import { getSupabaseAdmin } from "@/lib/supabaseClient"
+import { logAiUsage } from "@/lib/db/aiUsage"
 import { getTenant } from "@/lib/tenant"
 
 export type AiUsageEvent = {
@@ -25,9 +25,7 @@ export type AiUsageEvent = {
 
 export async function recordAiUsage(event: AiUsageEvent): Promise<void> {
   try {
-    const { error } = await getSupabaseAdmin()
-      .from("ai_usage")
-      .insert({
+    const { error } = await logAiUsage({
         tenant: getTenant().id,
         action: event.action,
         submission_id: event.submissionId ?? null,

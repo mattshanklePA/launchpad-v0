@@ -2,15 +2,11 @@
 // db/migrations/0007_demo_reset_stamp.sql). Both never throw: an unmigrated
 // tenant just behaves as if no reset was ever stamped.
 
-import { getSupabaseAdmin } from "@/lib/supabaseClient"
+import { getDemoResetStamp, upsertDemoResetStamp } from "@/lib/db/demoState"
 
 export async function readLastDemoReset(): Promise<string | null> {
   try {
-    const { data, error } = await getSupabaseAdmin()
-      .from("demo_state")
-      .select("last_reset_at")
-      .eq("id", 1)
-      .maybeSingle()
+    const { data, error } = await getDemoResetStamp()
     if (error) {
       console.warn("[demoResetStamp] read skipped:", error.message)
       return null
@@ -26,9 +22,7 @@ export async function readLastDemoReset(): Promise<string | null> {
 export async function stampDemoReset(at: Date = new Date()): Promise<string | null> {
   const iso = at.toISOString()
   try {
-    const { error } = await getSupabaseAdmin()
-      .from("demo_state")
-      .upsert({ id: 1, last_reset_at: iso }, { onConflict: "id" })
+    const { error } = await upsertDemoResetStamp(iso)
     if (error) {
       console.warn("[demoResetStamp] write skipped:", error.message)
       return null

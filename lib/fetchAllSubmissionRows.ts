@@ -7,17 +7,10 @@
 // reports `truncated: true` so callers can tell the user instead of hiding it.
 
 import type { DbSubmissionRow } from "@/lib/supabaseClient"
+import { getSubmissionsPage } from "@/lib/db/submissions"
 
 export const SUBMISSIONS_PAGE_SIZE = 1000
 export const SUBMISSIONS_CEILING = 5000
-
-type PageQuery = {
-  select: (cols: string) => {
-    order: (col: string, opts: { ascending: boolean }) => {
-      range: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: unknown }>
-    }
-  }
-}
 
 export async function fetchAllSubmissionRows(
   supabase: { from: (table: string) => unknown },
@@ -27,12 +20,7 @@ export async function fetchAllSubmissionRows(
   while (rows.length < ceiling) {
     const from = rows.length
     const size = Math.min(SUBMISSIONS_PAGE_SIZE, ceiling - from)
-    const { data, error } = await (supabase.from("submissions") as PageQuery)
-      .select("*")
-      // id as a tiebreak is not available through this chain; submitted_at plus
-      // stable page boundaries is sufficient for a read-only listing.
-      .order("submitted_at", { ascending: false })
-      .range(from, from + size - 1)
+    const { data, error } = await getSubmissionsPage(supabase, from, from + size - 1)
     if (error) throw error
     const page = (data || []) as DbSubmissionRow[]
     rows.push(...page)
