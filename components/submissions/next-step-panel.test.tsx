@@ -9,9 +9,9 @@ import type { NextStep } from "@/lib/nextSteps"
 import type { Submission } from "@/lib/submissions"
 
 const NOW = "2026-12-02T15:00:00.000Z"
-const ME = { name: "Exec", email: "exec@x.gov" }
-const OWN = { name: "J. Rivera", email: "own@x.gov" }
-const PEOPLE = [OWN, ME, { name: "R. Reviewer", email: "rev@x.gov" }]
+const ME = { name: "Exec", email: "exec@x-gov.test" }
+const OWN = { name: "J. Rivera", email: "own@x-gov.test" }
+const PEOPLE = [OWN, ME, { name: "R. Reviewer", email: "rev@x-gov.test" }]
 
 function idea(opts: { status?: string; nextStep?: Partial<NextStep> | null } = {}): Submission {
   const ns = opts.nextStep === undefined || opts.nextStep === null ? null : {
@@ -50,7 +50,7 @@ describe("panel visibility", () => {
     expect(el.textContent).toBe("")
   })
   it("shows the track, health word, owner, milestone and day count", () => {
-    const el = mount(idea({ nextStep: {} }), { role: "submitter", email: "s@x.gov" })
+    const el = mount(idea({ nextStep: {} }), { role: "submitter", email: "s@x-gov.test" })
     const t = el.textContent!
     expect(t).toContain("Pilot")
     expect(t).toContain("On track")
@@ -73,19 +73,19 @@ describe("buttons by role", () => {
     expect(buttons()).toEqual(["Change next step", "Update a step"])
   })
   it("owner: Update only", () => {
-    mount(idea({ nextStep: {} }), { role: "submitter", email: "OWN@x.gov" })
+    mount(idea({ nextStep: {} }), { role: "submitter", email: "OWN@x-gov.test" })
     expect(buttons()).toEqual(["Update a step"])
   })
   it("reviewer: Suggest on to decide, nothing once chosen", () => {
-    mount(idea(), { role: "reviewer", email: "rev@x.gov" })
+    mount(idea(), { role: "reviewer", email: "rev@x-gov.test" })
     expect(buttons()).toEqual(["Suggest a next step"])
   })
   it("reviewer sees nothing to press once chosen; submitter never does", () => {
-    mount(idea({ nextStep: {} }), { role: "reviewer", email: "rev@x.gov" })
+    mount(idea({ nextStep: {} }), { role: "reviewer", email: "rev@x-gov.test" })
     expect(buttons()).toEqual([])
   })
   it("submitter is read-only", () => {
-    mount(idea(), { role: "submitter", email: "s@x.gov" })
+    mount(idea(), { role: "submitter", email: "s@x-gov.test" })
     expect(buttons()).toEqual([])
   })
 })
@@ -111,7 +111,7 @@ describe("Choose a next step", () => {
     expect(document.body.textContent).not.toContain("Suggested by rule")
   })
   it("shows a reviewer's suggestion", async () => {
-    mount(idea({ nextStep: { track: "to_decide", suggested: { track: "buy", by: { name: "R. Reviewer", email: "rev@x.gov" }, at: NOW }, owner: null, milestone: null } }), { role: "admin" })
+    mount(idea({ nextStep: { track: "to_decide", suggested: { track: "buy", by: { name: "R. Reviewer", email: "rev@x-gov.test" }, at: NOW }, owner: null, milestone: null } }), { role: "admin" })
     click("Choose a next step")
     await flush()
     expect(document.body.textContent).toContain("R. Reviewer suggested Buy.")
@@ -197,14 +197,14 @@ describe("history list", () => {
 describe("FIX-15: Cleared line and advice heading", () => {
   const CLEARED = "Cleared. It is in the Decision Center for a next step."
   it("shows the Cleared line above the panel for a reviewer, with the board link", () => {
-    const el = mount(idea(), { role: "reviewer", email: "rev@x.gov" })
+    const el = mount(idea(), { role: "reviewer", email: "rev@x-gov.test" })
     expect(el.textContent).toContain(CLEARED)
     const a = Array.from(el.querySelectorAll("a")).find((x) => x.textContent === "See it on the board")
     expect(a?.getAttribute("href")).toBe("/decisions?track=to_decide")
     expect(el.textContent!.indexOf(CLEARED)).toBeLessThan(el.textContent!.indexOf("Needs a call"))
   })
   it("does not show it to a submitter, once chosen, or on doc", () => {
-    expect(mount(idea(), { role: "submitter", email: "s@x.gov" }).textContent).not.toContain(CLEARED)
+    expect(mount(idea(), { role: "submitter", email: "s@x-gov.test" }).textContent).not.toContain(CLEARED)
     expect(mount(idea({ nextStep: {} }), { role: "admin" }).textContent).not.toContain(CLEARED)
     expect(mount(idea(), { role: "admin" }, {}, doc).textContent).not.toContain(CLEARED)
   })

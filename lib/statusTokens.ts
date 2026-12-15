@@ -1,4 +1,4 @@
-// Keystone DS status vocabulary (.claude/skills/tokens/colors.css's
+// Keystone DS status vocabulary (the Keystone design system tokens'
 // --status-* aliases; tailwind.config.ts's healthy/attention/alert/neutral
 // colors) — exactly four states, reused by every status-driving badge
 // helper (lib/reviewWorkflow.ts, lib/riskProfile.ts, lib/nistRmf.ts) so they

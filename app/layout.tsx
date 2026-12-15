@@ -6,8 +6,7 @@ import { Toaster } from "@/components/ui/toaster"
 import { DraftResetSync } from "@/components/draft-reset-sync"
 import { getTenant } from "@/lib/tenant"
 
-// Keystone base brand type system (.claude/skills/tokens/typography.css /
-// fonts.css): Hanken Grotesk (body/UI), Chivo (headings/wordmark), JetBrains
+// Keystone base brand type system (the Keystone design system tokens): Hanken Grotesk (body/UI), Chivo (headings/wordmark), JetBrains
 // Mono (mono/labels). Self-hosted from app/fonts via next/font/local (no network fetch at
 // build time, no runtime font CDN),
 // consistent with the public-landing font work

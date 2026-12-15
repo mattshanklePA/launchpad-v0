@@ -50,8 +50,8 @@ const config: Config = {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",
         },
-        // Keystone status vocabulary (.claude/skills/tokens/colors.css's
-        // --status-* aliases / .claude/skills/components/core/StatusPill) —
+        // Keystone status vocabulary (the Keystone design system tokens'
+        // --status-* aliases and StatusPill) —
         // exactly four states, the DS's deliberate governance-status
         // language. Each carries a light `subtle` fill + a darkened
         // `foreground` text color so badges clear 4.5:1 text contrast
@@ -89,8 +89,8 @@ const config: Config = {
         // slot — `bg-sidebar`/`border-sidebar-border`/`bg-sidebar-accent` etc.
         // — was never registered here, so those utility classes silently
         // generated no CSS and the console's left rail fell back to
-        // unstyled/inherited colors instead of the fixed basalt rail Shell.jsx
-        // (.claude/skills/ui_kits/keystone-app/) specifies. The CSS custom
+        // unstyled/inherited colors instead of the fixed basalt rail the Keystone
+        // design system specifies. The CSS custom
         // properties themselves (app/globals.css) are repointed at the
         // Keystone basalt/chalk/active-blue tokens; this just wires them up.
         sidebar: {
@@ -119,7 +119,7 @@ const config: Config = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        // Keystone brand palette (.claude/skills/tokens/colors.css's
+        // Keystone brand palette (the Keystone design system tokens'
         // --ks-* base palette) — literal brand hex values for non-text/
         // decorative uses (marks, large fills, chart accents). Semantic
         // tokens above (primary/secondary/destructive/healthy/attention/
@@ -166,7 +166,7 @@ const config: Config = {
         },
       },
       fontFamily: {
-        // Keystone base type system (.claude/skills/tokens/typography.css):
+        // Keystone base type system (the Keystone design system tokens):
         // Hanken Grotesk (body/UI), Chivo (headings/wordmark), JetBrains
         // Mono (mono/labels). Self-hosted via next/font in app/layout.tsx —
         // no runtime font CDN. Tenants can still override per-surface via
@@ -186,7 +186,7 @@ const config: Config = {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
-      // Keystone shadows (.claude/skills/tokens/effects.css) — soft, low,
+      // Keystone shadows (the Keystone design system tokens) — soft, low,
       // basalt-tinted; overriding Tailwind's own sm/md/lg/xl keys means
       // every existing `shadow-sm`/`shadow-md`/etc. usage picks these up
       // automatically. Keystone leans on hairline borders over shadow, so

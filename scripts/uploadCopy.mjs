@@ -56,19 +56,60 @@ const MODEL_ID = new RegExp(
 )
 const EMAIL = /[A-Za-z0-9._%+-]+@((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})\b/g
 
-const isExampleDomain = (domain) => {
-  const labels = domain.toLowerCase().split(".")
-  return labels.length >= 2 && labels[labels.length - 2] === "example"
+// Address domains that pass the email check. Each name is listed once, with why.
+// An ending matches the domain itself and anything under it.
+const ALLOWED_ENDINGS = [
+  [".example", "reserved by RFC 2606 for examples"],
+  [".test", "reserved by RFC 2606 for tests"],
+  [".invalid", "reserved by RFC 2606 as never resolvable"],
+]
+// Exact names (or a domain and its subdomains) that pass.
+const ALLOWED_DOMAINS = [
+  ["es2.demo", "the ES2 demo tenant's fictional address space"],
+  ["packagedagile.com", "our own company domain"],
+]
+
+const isAllowedDomain = (domain) => {
+  const d = domain.toLowerCase()
+  const labels = d.split(".")
+  // Today's rule: `example` as the second-to-last label (example.com, a.example.org).
+  if (labels.length >= 2 && labels[labels.length - 2] === "example") return true
+  if (ALLOWED_ENDINGS.some(([end]) => d.endsWith(end))) return true
+  return ALLOWED_DOMAINS.some(([name]) => d === name || d.endsWith(`.${name}`))
 }
+
+// Files whose maker-name and model-id checks are skipped, because they exist to
+// hold banned-word lists or are the scan itself. Addresses are still checked.
+// (Chosen over building each list from fragments: one reviewed list here, no
+// edits to a dozen test files.) Only these exact paths; nothing by pattern.
+const BANNED_WORD_FILES = [
+  ["scripts/uploadCopy.mjs", "the scan's own script"],
+  ["lib/uploadCopy.test.ts", "the scan's own test"],
+  ["lib/tenant/modelNeutrality.test.ts", "the model-neutrality test"],
+  ["lib/tenant/demoGeneric.test.ts", "test: banned-word lists for the generic demo copy"],
+  ["lib/tenant/tenant.test.ts", "test: banned-word list for tenant copy"],
+  ["lib/tenant/es2Copy.test.ts", "test: banned-word list for ES2 copy"],
+  ["lib/seedSubmissionsEs2.test.ts", "test: banned-word list for ES2 sample data"],
+  ["lib/portfolioReport.test.ts", "test: banned-word list for the portfolio report"],
+  ["lib/portfolioReportCsv.test.ts", "test: banned-word list for the CSV export"],
+  ["lib/portfolioReportPdf.test.ts", "test: banned-word list for the PDF export"],
+  ["lib/nextStepAdvice.test.ts", "test: banned-word list for next-step advice"],
+  ["lib/alreadyHave.test.ts", "test: banned-word list for already-have wording"],
+  ["components/clusters/cluster-profiles.test.tsx", "test: banned-word list for cluster profiles"],
+  ["app/next-step-actions.test.ts", "test: banned-word list for the next-step prompt"],
+]
+const SKIP_NAME_CHECKS = new Set(BANNED_WORD_FILES.map(([f]) => f))
 
 /** Every leak in one file's text: [{ file, line, kind }]. */
 export function findLeaks(file, text) {
   const leaks = []
   text.split("\n").forEach((ln, i) => {
     const add = (kind) => leaks.push({ file, line: i + 1, kind })
-    if (MAKER.test(ln)) add("maker")
-    if (MODEL_ID.test(ln)) add("model-id")
-    for (const m of ln.matchAll(EMAIL)) if (!isExampleDomain(m[1])) add("email")
+    if (!SKIP_NAME_CHECKS.has(file)) {
+      if (MAKER.test(ln)) add("maker")
+      if (MODEL_ID.test(ln)) add("model-id")
+    }
+    for (const m of ln.matchAll(EMAIL)) if (!isAllowedDomain(m[1])) add("email")
   })
   return leaks
 }

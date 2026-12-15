@@ -18,19 +18,19 @@ afterAll(() => { if (prevTenant === undefined) delete process.env.NEXT_PUBLIC_TE
 const existing = {
   id: "d1",
   submittedAt: NOW,
-  ownerEmail: "dana@x.gov",
+  ownerEmail: "dana@x-gov.test",
   businessUnit: "atr",
   office: "acws",
   formData: {
     reviewStatus: "in_review",
-    submitterEmail: "dana@x.gov",
+    submitterEmail: "dana@x-gov.test",
     submitterOffice: "atr",
     submitterSubOffice: "acws",
     comments: [],
     highImpact: "not_high_impact",
   },
 } as unknown as Submission
-const alan = { role: "reviewer", email: "alan@x.gov", name: "Alan Brooks", businessUnit: "atr", sub: "u", iat: 0, exp: 9e9 } as unknown as SessionClaims
+const alan = { role: "reviewer", email: "alan@x-gov.test", name: "Alan Brooks", businessUnit: "atr", sub: "u", iat: 0, exp: 9e9 } as unknown as SessionClaims
 const RISK = { involvesSensitiveData: "no", aiDecisionalImpact: "no", aiHumanReview: "yes", aiModelSourcing: "american_built" }
 const write = (patch: Record<string, unknown>) =>
   authorizeWrite({ session: alan, existing, formData: { ...(existing.formData as object), ...patch }, now: NOW, bureauTier: true, departmentFinalApproval: false, reviewerDecides: true })

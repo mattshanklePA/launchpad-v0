@@ -39,9 +39,9 @@ describe("FIX-39 #1: the expected business impact carries through", () => {
   it("the Success measures box under the next step shows it", () => {
     const sub = {
       id: "i1", submittedAt: "2026-10-01T15:00:00.000Z",
-      formData: { reviewStatus: "approved", businessValue: IMPACT, bureauSignoff: { signedOffAt: "2026-11-01T15:00:00.000Z" }, nextStep: { track: "build_in_house", owner: null, milestone: null, revisitOn: null, reason: "", stepsDone: [], blocked: null, decidedBy: { name: "A", email: "a@x.gov" }, decidedAt: "2026-11-20T15:00:00.000Z", updatedAt: "2026-12-01T15:00:00.000Z", suggested: null, history: [{ at: "2026-11-20T15:00:00.000Z", from: null, to: "build_in_house", by: { name: "A", email: "a@x.gov" }, reason: "" }] } } as never,
+      formData: { reviewStatus: "approved", businessValue: IMPACT, bureauSignoff: { signedOffAt: "2026-11-01T15:00:00.000Z" }, nextStep: { track: "build_in_house", owner: null, milestone: null, revisitOn: null, reason: "", stepsDone: [], blocked: null, decidedBy: { name: "A", email: "a@x-gov.test" }, decidedAt: "2026-11-20T15:00:00.000Z", updatedAt: "2026-12-01T15:00:00.000Z", suggested: null, history: [{ at: "2026-11-20T15:00:00.000Z", from: null, to: "build_in_house", by: { name: "A", email: "a@x-gov.test" }, reason: "" }] } } as never,
     } as Submission
-    const c = render(<NextStepSection submission={sub} viewer={{ role: "admin", email: "a@x.gov" }} tenant={es2} now="2026-12-04T15:00:00.000Z" />)
+    const c = render(<NextStepSection submission={sub} viewer={{ role: "admin", email: "a@x-gov.test" }} tenant={es2} now="2026-12-04T15:00:00.000Z" />)
     const boxes = Array.from(c.querySelectorAll('[data-ns="box"]')).map((b) => b.textContent)
     expect(boxes[0]).toBe(`Success measures${IMPACT}`)
   })

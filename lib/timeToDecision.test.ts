@@ -22,7 +22,7 @@ function sub(opts: {
               bureau: "x",
               decision: "approved",
               signedOffByName: "A",
-              signedOffByEmail: "a@x.gov",
+              signedOffByEmail: "a@x-gov.test",
               signedOffAt: opts.signedOffAt,
             },
           }

@@ -1,6 +1,5 @@
 /* Keystone design-system color tokens — copied from
-   .claude/skills/tokens/colors.css (the authoritative DS source; see
-   .claude/skills/readme.md). Keep in sync by hand if that file changes.
+   the Keystone design system tokens (the authoritative DS source). Keep in sync by hand if that file changes.
 
    --ks-chalk-light is kept defined for parity with the DS export but is not
    referenced anywhere in this app — --surface-canvas resolves to --ks-chalk,

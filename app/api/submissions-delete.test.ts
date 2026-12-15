@@ -35,7 +35,7 @@ vi.mock("@/lib/supabaseClient", () => ({
   }),
 }))
 vi.mock("@/lib/session/guard", () => ({
-  requireSession: () => ({ ok: true, session: { role: "admin", email: "a@x.gov" } }),
+  requireSession: () => ({ ok: true, session: { role: "admin", email: "a@x-gov.test" } }),
 }))
 
 import { DELETE } from "@/app/api/submissions/route"

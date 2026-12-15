@@ -14,7 +14,7 @@ import { getGlossary } from "@/lib/glossary"
 import { plumbLine } from "@/lib/dashboard/plumbLine"
 import { proposeIsWithheld } from "@/lib/ombAutofill"
 
-// F3-2 (#269). Reg Shuford and Billy McCain read every word on the ES2 screens:
+// F3-2 (#269). The ES2 reviewers read every word on the ES2 screens:
 // no mandate framing, no unmeasured time claims, no OMB cited as authority, no
 // internal jargon. This walks every ES2 string that is built as data and fails
 // on a banned phrase. Strings in shared JSX are covered by component tests that

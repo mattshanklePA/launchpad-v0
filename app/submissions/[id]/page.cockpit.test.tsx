@@ -254,10 +254,10 @@ describe("review record before a decision (NL-6, #287)", () => {
   })
 
   it("ES2 submitter keeps the three tabs and the ?tab= deep link", async () => {
-    mockSession = { ...mockSession!, role: "submitter", email: "andre@es2.gov", businessUnit: undefined }
+    mockSession = { ...mockSession!, role: "submitter", email: "andre@es2-gov.test", businessUnit: undefined }
     process.env.NEXT_PUBLIC_TENANT = "es2"
     window.history.pushState({}, "", "/submissions/s1?tab=conversation")
-    const sub = submission({ id: "s1", status: "in_review", submitterEmail: "andre@es2.gov" } as never)
+    const sub = submission({ id: "s1", status: "in_review", submitterEmail: "andre@es2-gov.test" } as never)
     submissions = [sub]
     const el = render(<SubmissionDetailPage />)
     await flush(el)

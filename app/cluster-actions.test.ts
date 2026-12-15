@@ -32,7 +32,7 @@ import { clusterFallback } from "@/lib/clusterFallback"
 
 let assessCluster: typeof import("@/app/cluster-actions").assessCluster
 
-const base = { userId: "u1", email: "me@x.gov", name: "Me", jobRole: "", businessUnit: "", office: "" }
+const base = { userId: "u1", email: "me@x-gov.test", name: "Me", jobRole: "", businessUnit: "", office: "" }
 const as = (role: "submitter" | "reviewer" | "admin", extra: Partial<typeof base> = {}) => signSession({ ...base, ...extra, role })
 
 const row = (id: string, title: string, office: string): Row => ({
@@ -40,7 +40,7 @@ const row = (id: string, title: string, office: string): Row => ({
   submitted_at: "2026-01-01T00:00:00Z",
   form_data: { useCaseTitle: title, coreProblem: `Problem of ${title}`, reviewStatus: "submitted" },
   status: null,
-  owner_email: "owner@x.gov",
+  owner_email: "owner@x-gov.test",
   business_unit: "patents",
   office,
 })

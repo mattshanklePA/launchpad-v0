@@ -1,7 +1,7 @@
 // Demo-grade auth — now backed by Supabase via /api/users* routes.
 //
 // Sessions remain in localStorage (per-user, not shared) so a login on
-// Matt's laptop doesn't show as logged in on Ramesh's laptop. User records
+// one person's laptop doesn't show as logged in on another's. User records
 // live in Supabase so admin lists + user management are consistent across
 // all visitors.
 //

@@ -1,5 +1,5 @@
 /* Keystone design-system radii/shadow/motion tokens — copied verbatim from
-   .claude/skills/tokens/effects.css. Keep in sync by hand if that file
+   the Keystone design system tokens. Keep in sync by hand if that file
    changes. Consumed by tailwind.config.ts's borderRadius/boxShadow
    extensions so shadcn's default radius/shadow utilities render on-brand. */
 :root {

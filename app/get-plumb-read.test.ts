@@ -43,7 +43,7 @@ vi.mock("@/lib/aiResilience", () => ({ generateObjectResilient: (...a: unknown[]
 
 import { getPlumbRead, assistReviewer, draftGovernanceFields } from "@/app/actions"
 
-const base = { userId: "u1", email: "me@x.gov", name: "Me", jobRole: "", businessUnit: "", office: "" }
+const base = { userId: "u1", email: "me@x-gov.test", name: "Me", jobRole: "", businessUnit: "", office: "" }
 const as = (role: "submitter" | "reviewer" | "admin", extra: Partial<typeof base> = {}) => signSession({ ...base, ...extra, role })
 
 const row = (id: string, formData: Record<string, unknown>, extra: Partial<Row> = {}): Row => ({
@@ -51,7 +51,7 @@ const row = (id: string, formData: Record<string, unknown>, extra: Partial<Row> 
   submitted_at: "2026-01-01T00:00:00Z",
   form_data: formData,
   status: null,
-  owner_email: "owner@x.gov",
+  owner_email: "owner@x-gov.test",
   business_unit: "patents",
   office: null,
   ...extra,
@@ -76,7 +76,7 @@ beforeEach(() => {
 
 describe("getPlumbRead", () => {
   it("refuses a submitter for their own idea and someone else's, before any lookup or AI call", async () => {
-    jar = as("submitter", { email: "owner@x.gov" })
+    jar = as("submitter", { email: "owner@x-gov.test" })
     await expect(getPlumbRead("a")).rejects.toMatchObject({ name: "SessionError", status: 403 })
     await expect(getPlumbRead("b")).rejects.toMatchObject({ name: "SessionError", status: 403 })
     expect(lookups).toEqual([])

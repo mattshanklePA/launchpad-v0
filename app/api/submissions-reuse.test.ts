@@ -45,12 +45,12 @@ vi.mock("@/lib/supabaseClient", () => {
 import * as submissions from "@/app/api/submissions/route"
 
 const approvedRow: Row = {
-  id: "ap", submitted_at: "2026-01-01T00:00:00.000Z", status: "approved", owner_email: "x@x.gov", business_unit: "os", office: null,
-  form_data: { useCaseTitle: "Another Office Idea", reviewStatus: "approved", submitterEmail: "x@x.gov", submitterOffice: "os" },
+  id: "ap", submitted_at: "2026-01-01T00:00:00.000Z", status: "approved", owner_email: "x@x-gov.test", business_unit: "os", office: null,
+  form_data: { useCaseTitle: "Another Office Idea", reviewStatus: "approved", submitterEmail: "x@x-gov.test", submitterOffice: "os" },
 }
 
 const post = (body: unknown) => {
-  const token = signSession({ userId: "u", name: "Me", email: "me@x.gov", role: "submitter", businessUnit: "os" } as any)
+  const token = signSession({ userId: "u", name: "Me", email: "me@x-gov.test", role: "submitter", businessUnit: "os" } as any)
   return submissions.POST(new Request("http://localhost/api/submissions", {
     method: "POST",
     headers: { cookie: `${SESSION_COOKIE_NAME}=${token}`, "content-type": "application/json" },
@@ -58,7 +58,7 @@ const post = (body: unknown) => {
   }))
 }
 const draft = { id: "d1", submittedAt: "2026-02-01T00:00:00.000Z", formData: {
-  reviewStatus: "draft", useCaseTitle: "Mine", submitterEmail: "me@x.gov", submitterOffice: "os",
+  reviewStatus: "draft", useCaseTitle: "Mine", submitterEmail: "me@x-gov.test", submitterOffice: "os",
   reuseCheck: { choice: "use_that", ids: ["ap"] },
 } }
 

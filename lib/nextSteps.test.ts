@@ -12,7 +12,7 @@ import {
 import type { Submission } from "@/lib/submissions"
 
 const NOW = "2026-12-02T15:00:00.000Z" // 10:00 in New York
-const ME = { name: "Exec", email: "exec@x.gov" }
+const ME = { name: "Exec", email: "exec@x-gov.test" }
 
 function idea(status: string, nextStep?: Partial<NextStep>, extra: Record<string, unknown> = {}): Submission {
   return {
@@ -29,7 +29,7 @@ function idea(status: string, nextStep?: Partial<NextStep>, extra: Record<string
 function step(p: Partial<NextStep> = {}): NextStep {
   return {
     track: "pilot",
-    owner: { name: "Own", email: "own@x.gov" },
+    owner: { name: "Own", email: "own@x-gov.test" },
     milestone: null,
     revisitOn: null,
     reason: "",
@@ -183,7 +183,7 @@ describe("applyNextStepChange", () => {
     expect(r.ok).toBe(true)
     return r.nextStep as NextStep
   }
-  const owner = { name: "Own", email: "own@x.gov" }
+  const owner = { name: "Own", email: "own@x-gov.test" }
 
   it("set_track stamps decision, history, updatedAt", () => {
     const n = ok(applyNextStepChange(null, { type: "set_track", track: "buy", owner, milestone: { text: "Pick path", due: "2026-12-20" } }, ME, NOW))

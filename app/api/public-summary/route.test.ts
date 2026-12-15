@@ -43,9 +43,9 @@ import { GET } from "@/app/api/public-summary/route"
 const row = (id: string, status: string | null, extra: Record<string, unknown> = {}) => ({
   id,
   submitted_at: "2026-01-01T00:00:00.000Z",
-  form_data: { useCaseTitle: "SECRET TITLE", submitterName: "Jane Secret", submitterEmail: "jane@secret.gov" },
+  form_data: { useCaseTitle: "SECRET TITLE", submitterName: "Jane Secret", submitterEmail: "jane@secret-gov.test" },
   status,
-  owner_email: "jane@secret.gov",
+  owner_email: "jane@secret-gov.test",
   business_unit: "noaa",
   office: "nws",
   ...extra,

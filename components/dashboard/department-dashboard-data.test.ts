@@ -174,7 +174,7 @@ describe("resolveDrillScope", () => {
   })
 
   it("ignores a selection a personal-scoped base is too narrow to see", () => {
-    const personal: DashboardScope = { level: "personal", email: "a@b.com" }
+    const personal: DashboardScope = { level: "personal", email: "a@b-com.test" }
     expect(resolveDrillScope(personal, { businessUnit: "census" })).toEqual(personal)
   })
 })
@@ -201,7 +201,7 @@ describe("scopeLabel", () => {
   })
 
   it("labels personal scope with the org name", () => {
-    expect(scopeLabel({ level: "personal", email: "a@b.com" }, doc)).toBe("Department of Commerce")
+    expect(scopeLabel({ level: "personal", email: "a@b-com.test" }, doc)).toBe("Department of Commerce")
   })
 })
 

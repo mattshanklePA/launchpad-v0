@@ -8,8 +8,8 @@ import type { Submission } from "@/lib/submissions"
 import type { SessionClaims } from "@/lib/session/token"
 
 const approved: Submission = { id: "i1", submittedAt: "2026-01-01T00:00:00Z", status: "approved", formData: { useCaseTitle: "Another Office Idea", reviewStatus: "approved" } as any }
-const mine: Submission = { id: "mine", submittedAt: "2026-01-01T00:00:00Z", ownerEmail: "me@x.gov", businessUnit: "atr", formData: { reviewStatus: "draft", useCaseTitle: "Mine" } as any }
-const session = { userId: "u", email: "me@x.gov", name: "Me", iat: 0, exp: 9e9, role: "submitter" } as SessionClaims
+const mine: Submission = { id: "mine", submittedAt: "2026-01-01T00:00:00Z", ownerEmail: "me@x-gov.test", businessUnit: "atr", formData: { reviewStatus: "draft", useCaseTitle: "Mine" } as any }
+const session = { userId: "u", email: "me@x-gov.test", name: "Me", iat: 0, exp: 9e9, role: "submitter" } as SessionClaims
 
 const save = () =>
   authorizeWrite({
@@ -48,8 +48,8 @@ describe("FIX-10: reuseCheck on each site's own setting", () => {
 })
 
 describe("FIX-11: an open idea the route passed in may be named", () => {
-  const open: Submission = { id: "o1", submittedAt: "2026-01-01T00:00:00Z", ownerEmail: "me@x.gov", businessUnit: "atr", formData: { useCaseTitle: "My Earlier Idea", reviewStatus: "in_review" } as any }
-  const draftIdea: Submission = { id: "d1", submittedAt: "2026-01-01T00:00:00Z", ownerEmail: "me@x.gov", businessUnit: "atr", formData: { useCaseTitle: "A Draft", reviewStatus: "draft" } as any }
+  const open: Submission = { id: "o1", submittedAt: "2026-01-01T00:00:00Z", ownerEmail: "me@x-gov.test", businessUnit: "atr", formData: { useCaseTitle: "My Earlier Idea", reviewStatus: "in_review" } as any }
+  const draftIdea: Submission = { id: "d1", submittedAt: "2026-01-01T00:00:00Z", ownerEmail: "me@x-gov.test", businessUnit: "atr", formData: { useCaseTitle: "A Draft", reviewStatus: "draft" } as any }
   const run = (ids: string[], list: Submission[]) =>
     authorizeWrite({
       session, existing: mine, now: "2026-11-10T12:00:00.000Z", bureauTier: false, reviewerDecides: false, alreadyHave: true,

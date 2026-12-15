@@ -32,14 +32,14 @@ vi.mock("@/lib/supabaseClient", () => ({
 import { checkAlreadyHave } from "@/app/already-have-actions"
 
 const TEXT = "review the contract file closeout checklist and flag every missing signature before the audit begins"
-const base = { userId: "u1", email: "me@x.gov", name: "Me", jobRole: "", businessUnit: "atr", office: "" }
+const base = { userId: "u1", email: "me@x-gov.test", name: "Me", jobRole: "", businessUnit: "atr", office: "" }
 const as = (role: "submitter" | "reviewer" | "admin", extra: Partial<typeof base> = {}) => signSession({ ...base, ...extra, role })
 
 function idea(id: string, status: string, unit: string, extra: Record<string, unknown> = {}): Row {
   return {
-    id, submitted_at: "2026-01-01T00:00:00.000Z", status, owner_email: "other@x.gov", business_unit: unit, office: null,
+    id, submitted_at: "2026-01-01T00:00:00.000Z", status, owner_email: "other@x-gov.test", business_unit: unit, office: null,
     form_data: {
-      useCaseTitle: `Title ${id}`, useCaseDescription: TEXT, reviewStatus: status, secretNote: "PRIVATE", submitterEmail: "other@x.gov",
+      useCaseTitle: `Title ${id}`, useCaseDescription: TEXT, reviewStatus: status, secretNote: "PRIVATE", submitterEmail: "other@x-gov.test",
       ...extra,
     },
   }
@@ -62,7 +62,7 @@ describe("checkAlreadyHave", () => {
     expect(hit).toMatchObject({ id: "b1", title: "Title b1", inMyScope: false })
     expect(hit.statusLine).toBe("Approved 2 Aug 2026")
     expect(JSON.stringify(r)).not.toContain("PRIVATE")
-    expect(JSON.stringify(r)).not.toContain("other@x.gov")
+    expect(JSON.stringify(r)).not.toContain("other@x-gov.test")
   })
 
   for (const status of ["draft", "submitted", "in_review", "needs_info", "rejected"]) {
@@ -73,7 +73,7 @@ describe("checkAlreadyHave", () => {
   }
 
   it("says the flag is true for an approved idea the caller can open", async () => {
-    rows = [{ ...idea("mine1", "approved", "atr", signed), owner_email: "me@x.gov" }]
+    rows = [{ ...idea("mine1", "approved", "atr", signed), owner_email: "me@x-gov.test" }]
     const r = await checkAlreadyHave(TEXT)
     expect(r.find((m) => m.id === "mine1")?.inMyScope).toBe(true)
   })

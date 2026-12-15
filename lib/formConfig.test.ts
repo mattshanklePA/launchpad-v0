@@ -26,7 +26,7 @@ describe("setFieldMandatory — permission message wording", () => {
       id: "es2",
       tierLabels: { department: "Command", unit: "Directorate", unitPlural: "Directorates", subUnit: "Branch", subUnitPlural: "Branches" },
     } as TenantConfig
-    const result = await setFieldMandatory("coreProblem", true, "a@es2.mil", bureauAdmin, es2)
+    const result = await setFieldMandatory("coreProblem", true, "a@es2-mil.test", bureauAdmin, es2)
     expect(result.error).toBe("Only a command-level admin can mark a field mandatory for all directorates")
   })
 })

@@ -91,7 +91,7 @@ describe("/rollup", () => {
   // crashed the browser (ES2 preview, 14 Nov). Signed in without the role now
   // goes home.
   it("sends a signed-in submitter home, the same way /decisions does", () => {
-    mockSession = { userId: "u1", email: "sub@x.gov", name: "Sub", role: "submitter", loggedInAt: new Date().toISOString() }
+    mockSession = { userId: "u1", email: "sub@x-gov.test", name: "Sub", role: "submitter", loggedInAt: new Date().toISOString() }
     render(<RollupPage />)
     expect(replaced).toBe("/home")
   })
@@ -103,7 +103,7 @@ describe("/rollup", () => {
   })
 
   it("renders BureauRollup before ApprovalTransparency before RationalizationPanel for an admin session", () => {
-    mockSession = { userId: "u1", email: "admin@x.gov", name: "Admin", role: "admin", loggedInAt: new Date().toISOString() }
+    mockSession = { userId: "u1", email: "admin@x-gov.test", name: "Admin", role: "admin", loggedInAt: new Date().toISOString() }
     const el = render(<RollupPage />)
     expect(replaced).toBeNull()
 
@@ -112,14 +112,14 @@ describe("/rollup", () => {
   })
 
   it("also renders for a reviewer session (same gate as /decisions)", () => {
-    mockSession = { userId: "u2", email: "rev@x.gov", name: "Reviewer", role: "reviewer", loggedInAt: new Date().toISOString() }
+    mockSession = { userId: "u2", email: "rev@x-gov.test", name: "Reviewer", role: "reviewer", loggedInAt: new Date().toISOString() }
     const el = render(<RollupPage />)
     expect(replaced).toBeNull()
     expect(el.querySelector('[data-testid="bureau-rollup"]')).not.toBeNull()
   })
 
   it("meta line reports the real consolidated count, not the words 'inventory count' (RD-8, issue #218)", () => {
-    mockSession = { userId: "u1", email: "admin@x.gov", name: "Admin", role: "admin", loggedInAt: new Date().toISOString() }
+    mockSession = { userId: "u1", email: "admin@x-gov.test", name: "Admin", role: "admin", loggedInAt: new Date().toISOString() }
     const codeGenFormData = {
       useCaseTitle: "Dev Copilot",
       coreProblem: "Engineers spend too long writing boilerplate code.",
@@ -142,7 +142,7 @@ describe("/rollup", () => {
   })
 
   it("omits the consolidation clause entirely when nothing on the page consolidates", () => {
-    mockSession = { userId: "u1", email: "admin@x.gov", name: "Admin", role: "admin", loggedInAt: new Date().toISOString() }
+    mockSession = { userId: "u1", email: "admin@x-gov.test", name: "Admin", role: "admin", loggedInAt: new Date().toISOString() }
     submissions = [
       { id: "s1", formData: { useCaseTitle: "Patent Triage Assistant", coreProblem: "Examiners spend too long triaging incoming patent applications.", highImpact: "not_high_impact" } },
     ]
@@ -154,7 +154,7 @@ describe("/rollup", () => {
 
 // NL-4 (#285): ES2 gets the K3 title with today's context line; doc keeps the band.
 describe("/rollup header by tenant (NL-4)", () => {
-  const admin = { userId: "u1", email: "admin@x.gov", name: "Admin", role: "admin" as const, loggedInAt: new Date().toISOString() }
+  const admin = { userId: "u1", email: "admin@x-gov.test", name: "Admin", role: "admin" as const, loggedInAt: new Date().toISOString() }
   const withTenant = (id: string, run: () => void) => {
     const prev = process.env.NEXT_PUBLIC_TENANT
     process.env.NEXT_PUBLIC_TENANT = id
